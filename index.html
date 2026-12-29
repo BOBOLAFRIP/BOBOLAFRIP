@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hors Orbite</title>
-<meta name="claude:search" content="Hors Orbite is a 3D arcade street-racing game set on neon tracks floating in space, in the spirit of Need for Speed. The player races five rivals over three laps, drifting to fill the nitro, then spends credits on cars, paint and upgrades in a garage. Three circuits: a ringed planet, an asteroid belt and a black hole. Works with keyboard, gamepad or touch. In French.">
+<meta name="claude:search" content="Hors Orbite is a 3D arcade street-racing game set on neon tracks floating in space, in the spirit of Need for Speed. The player races five rivals over three laps, drifting to fill the nitro, then spends credits on cars, paint and upgrades in a garage. Wet reflective roads, volumetric light and glossy car paint, with an adjustable graphics level. Three circuits: a ringed planet, an asteroid belt and a black hole. Works with keyboard, gamepad or touch. In French.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05080f">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;1,600;1,700&display=swap">
@@ -23,6 +23,7 @@
   <section id="paneRace" role="tabpanel" aria-labelledby="tabRace">
     <h2>Circuit</h2><div id="tracks"></div>
     <h2>Rivaux</h2><div id="levels" class="seg"></div>
+    <h2>Graphismes</h2><div id="gfx" class="seg four"></div>
     <details><summary>Commandes</summary>
       <dl class="keys">
         <dt>Accélérer, freiner</dt><dd>↑ ↓ ou Z S</dd><dt>Tourner</dt><dd>← → ou Q D</dd>
@@ -62,6 +63,9 @@
 <script src="js/data.js"></script>
 <script src="js/track.js"></script>
 <script src="js/physics.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/mirror.js"></script>
+<script src="js/particles.js"></script>
 <script src="js/world.js"></script>
 <script src="js/carmesh.js"></script>
 <script src="js/postfx.js"></script>
