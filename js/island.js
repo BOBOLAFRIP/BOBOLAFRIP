@@ -196,7 +196,7 @@
       },
       // Mini-carte vue du dessus
       map(ctx, w) { const im = ctx.createImageData(w, w); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const x = (i / w - 0.5) * 250, z = (j / w - 0.5) * 250, q = (j * w + i) * 4; if (!I.inside(x, z) || Math.hypot(x, z) > 119) continue; const h = I.at(I.H, x, z), l = 0.75 + (I.at(I.H, x + 2, z + 2) - I.at(I.H, x - 2, z - 2)) * -0.09 + h * 0.012, r = I.at(I.road, x, z); let c = I.slope(x, z) > 0.85 ? [128, 110, 100] : [86, 116, 62]; if (h < I.WATER) c = [46, 118, 132]; if (r > 0.45) c = [206, 168, 112]; im.data.set([c[0] * l, c[1] * l, c[2] * l, 255], q); } ctx.putImageData(im, 0, 0); },
-      dispose() { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); if (sun.shadow.map) sun.shadow.map.dispose(); junk.forEach((x) => x.dispose()); },
+      dispose() { scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); }); if (sun.shadow.map) sun.shadow.map.dispose(); junk.forEach((x) => x.dispose()); },
     };
   };
 })(window.HO);

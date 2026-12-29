@@ -57,7 +57,7 @@
       fin: fin.uniforms, vol: vol.uniforms,
       size(W, H, samples, steps, volScale) {
         const k = [W, H, samples, steps, volScale].join(); if (k === key) return;
-        key = k; w = W; h = H; for (const x of [main, vA, vB]) if (x) x.dispose();
+        key = k; w = W; h = H; for (const x of [main, vA, vB]) if (x) x.dispose(); fin.uniforms.z.value = fin.uniforms.gi.value = vol.uniforms.z.value = null; // sinon l'ancien tampon serait recréé
         if (vol.defines.STEPS !== steps && steps) { vol.defines.STEPS = steps; vol.needsUpdate = true; }
         const vt = () => new T3.WebGLRenderTarget(Math.max(2, Math.round(W * volScale)), Math.max(2, Math.round(H * volScale)), { type: T3.HalfFloatType, depthBuffer: false }); vA = steps ? vt() : null; vB = steps ? vt() : null; fin.uniforms.vOn.value = steps ? 1 : 0; lv.forEach((x) => x.dispose());
         main = new T3.WebGLRenderTarget(W, H, { type: T3.HalfFloatType, samples, depthTexture: new T3.DepthTexture(W, H, T3.UnsignedIntType) });

@@ -34,10 +34,20 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 ## Fichiers
 
 - `js/adv-core.js` : île, règles, ennemis, énigme, sauvegarde (aucun affichage)
-- `js/island.js`, `js/hero.js` : décor et personnages, modélisés en code
+- `js/island.js` : décor, modélisé en code
+- `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
+- `js/hero.js` : matières et animation des personnages, sentinelles
 - `js/postfx.js`, `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
 - `js/audio.js` : musique et bruitages synthétisés
 - `js/main.js` : commandes, caméra, interface, boucle
+
+## Personnages
+
+Les corps, vêtements et textures de peau partent des données de base de [MakeHuman](https://github.com/makehumancommunity/makehuman) (Data Collection AB, Joel Palmius, Jonas Hauquier), placées dans le domaine public (CC0). `tools/build-cast.py` les ajuste, les recolore, ajoute protections, barbe, cape et armure, puis écrit `js/cast.js` :
+
+`python3 tools/build-cast.py <dossier assets du paquet ara3d-data>` (numpy, scipy, pillow, trimesh, embreex)
+
+La marche et la course suivent des courbes d'angles d'articulations, calculées en direct.
 
 ## Test
 
