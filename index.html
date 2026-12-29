@@ -3,71 +3,53 @@
 <head>
 <meta charset="utf-8">
 <title>Hors Orbite</title>
-<meta name="claude:search" content="Hors Orbite is a 3D arcade street-racing game set on neon tracks floating in space, in the spirit of Need for Speed. The player races five rivals over three laps, drifting to fill the nitro, then spends credits on cars, paint and upgrades in a garage. Wet reflective roads, volumetric light and glossy car paint, with an adjustable graphics level. Three circuits: a ringed planet, an asteroid belt and a black hole. Works with keyboard, gamepad or touch. In French.">
+<meta name="claude:search" content="Hors Orbite is a 3D third-person adventure game. The player, a stranded pilot, explores a floating island at dusk under a ringed planet, talks to its keeper, solves a rune puzzle, crosses floating islets, fights sentinels and a guardian boss, and gathers shards for upgrades. Ray-traced indirect light and reflections, 4K procedural textures. Keyboard and mouse, gamepad, or touch with an on-screen joystick. In French.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#05080f">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,500;1,600;1,700&display=swap">
+<meta name="theme-color" content="#0d1c24">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-screen="load">
-<canvas id="view" aria-label="Vue 3D de la course"></canvas>
-
-<div id="load"><h1>Hors Orbite</h1><p id="loadMsg">Mise sur orbite de la piste…</p></div>
+<canvas id="view" aria-label="Vue 3D de l’aventure"></canvas>
+<div id="load"><h1>Hors Orbite</h1><p id="loadMsg">Préparation de l’île…</p><i id="bar"><u></u></i></div>
 
 <main id="menu">
-  <header><h1>Hors Orbite</h1><p><b id="credits">0</b> crédits</p></header>
-  <nav role="tablist">
-    <button id="tabRace" role="tab" aria-controls="paneRace">Course</button>
-    <button id="tabGarage" role="tab" aria-controls="paneGarage">Garage</button>
-  </nav>
-  <section id="paneRace" role="tabpanel" aria-labelledby="tabRace">
-    <h2>Circuit</h2><div id="tracks"></div>
-    <h2>Rivaux</h2><div id="levels" class="seg"></div>
-    <h2>Graphismes</h2><div id="gfx" class="seg four"></div>
-    <details><summary>Commandes</summary>
-      <dl class="keys">
-        <dt>Accélérer, freiner</dt><dd>↑ ↓ ou Z S</dd><dt>Tourner</dt><dd>← → ou Q D</dd>
-        <dt>Drift</dt><dd>Espace, en tournant</dd><dt>Nitro</dt><dd>Maj ou N</dd>
-        <dt>Caméra, son, pause</dt><dd>C, M, Échap</dd>
-      </dl>
-      <p>Au téléphone, la voiture accélère toute seule. Drifter remplit la nitro, et les flèches au sol te propulsent.</p>
-    </details>
-  </section>
-  <section id="paneGarage" role="tabpanel" aria-labelledby="tabGarage">
-    <div class="pick"><button id="prevCar" aria-label="Voiture précédente">‹</button><div><h2 id="carName"></h2><p id="carDesc"></p></div><button id="nextCar" aria-label="Voiture suivante">›</button></div>
-    <div id="stats"></div>
-    <h2>Peinture</h2><div id="paints"></div>
-    <h2>Améliorations</h2><div id="ups"></div>
-  </section>
-  <footer><button id="go" class="main">Courir</button></footer>
+  <h1>Hors Orbite</h1>
+  <p id="pitch">Ton vaisseau s’est écrasé sur une île suspendue entre les nuages. Trois cœurs d’étoile peuvent rallumer le Phare et te ramener chez toi.</p>
+  <button id="go" class="main">Partir à l’aventure</button>
+  <button id="fresh">Nouvelle partie</button>
+  <h2>Graphismes</h2><div id="gfx" class="seg"></div><p id="gfxT" class="hint"></p>
+  <details><summary>Commandes</summary><dl>
+    <dt>Marcher, courir</dt><dd>ZQSD ou flèches, Maj</dd><dt>Regarder</dt><dd>souris</dd><dt>Sauter</dt><dd>Espace, deux fois pour planer plus loin</dd><dt>Frapper</dt><dd>clic gauche ou J</dd><dt>Agir, parler</dt><dd>E</dd><dt>Pause, son</dt><dd>Échap, M</dd></dl>
+    <p class="hint">Au téléphone : joystick à gauche, glisse à droite pour regarder. Frappe un tir au bon moment pour le renvoyer.</p></details>
 </main>
 
-<div id="hud" aria-hidden="true">
-  <div id="pos"><b id="rank">6</b><span id="rankS">e</span><i>sur 6</i></div>
-  <div id="lap">Tour <b id="lapN">1</b> sur 3</div>
-  <div id="clock"><b id="time">0:00.0</b><span id="best"></span></div>
-  <canvas id="map" width="300" height="300"></canvas>
-  <div id="speed"><svg viewBox="0 0 200 200"><path id="arcBg" d="M38 162A88 88 0 1 1 162 162"/><path id="arc" d="M38 162A88 88 0 1 1 162 162" pathLength="100"/><path id="nBg" d="M52 148A68 68 0 1 1 148 148"/><path id="nArc" d="M52 148A68 68 0 1 1 148 148" pathLength="100"/></svg><b id="kmh">0</b><span>km/h</span><em>Nitro</em></div>
-  <div id="drift"></div><div id="msg"></div><div id="count"></div>
+<div id="hud">
+  <div id="life"></div>
+  <div id="bag"><span class="star"></span><b id="nHeart">0</b><span class="shard"></span><b id="nShard">0</b></div>
+  <p id="goal"></p>
+  <div id="boss"><b>Le Gardien</b><i><u></u></i></div>
+  <canvas id="map" width="240" height="240"></canvas>
+  <div id="marks"></div><div id="msg"></div><div id="act"></div>
 </div>
+<div id="talk" role="dialog" aria-live="polite"><b></b><p></p><button id="next">Suite</button></div>
 <div id="tools"><button id="snd" aria-label="Couper ou remettre le son"></button><button id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
-<div id="touch">
-  <button data-k="left" aria-label="Gauche"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8z"/></svg></button><button data-k="right" aria-label="Droite"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8z"/></svg></button>
-  <button data-k="brake">Frein</button><button data-k="drift">Drift</button><button data-k="nitro">Nitro</button>
-</div>
-
-<div id="pause" class="sheet"><h2>Pause</h2><button id="resume" class="main">Reprendre</button><button id="restart">Recommencer</button><button id="quit">Quitter la course</button></div>
-<div id="end" class="sheet"><h2 id="endT"></h2><p id="endP"></p><ol id="table"></ol><p id="gain"></p><button id="again" class="main">Rejouer</button><button id="back">Retour au garage</button></div>
+<div id="touch"><div id="zone" aria-label="Joystick de déplacement"><div id="stick"><i></i></div></div>
+  <button data-k="jump">Sauter</button><button data-k="atk">Frapper</button><button data-k="act">Agir</button></div>
+<div id="veil"></div>
+<div id="pause" class="sheet"><h2>Pause</h2><button id="resume" class="main">Reprendre</button><button id="quit">Revenir au menu</button></div>
+<div id="end" class="sheet"><h2>Tu rentres chez toi</h2><p id="endP"></p><button id="stay" class="main">Continuer d’explorer</button><button id="back">Revenir au menu</button></div>
 
 <script src="vendor/three.min.js"></script>
-<script src="js/data.js"></script>
-<script src="js/track.js"></script>
-<script src="js/physics.js"></script>
+<script src="js/adv-core.js"></script>
+<script src="js/geo.js"></script>
 <script src="js/textures.js"></script>
+<script src="js/tex4k.js"></script>
 <script src="js/mirror.js"></script>
+<script src="js/rt.js"></script>
 <script src="js/particles.js"></script>
-<script src="js/world.js"></script>
-<script src="js/carmesh.js"></script>
+<script src="js/island.js"></script>
+<script src="js/hero.js"></script>
 <script src="js/postfx.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/main.js"></script>

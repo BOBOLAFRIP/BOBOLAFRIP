@@ -1,65 +1,26 @@
-// Tout le son est synthétisé : moteur, pneus, nitro, musique synthwave.
+// Son entièrement synthétisé : musique qui suit l'action, vent, feu, pas et combats.
 (function (HO) {
-  let ac, out, eng, noise, music, step = 0, next = 0, song = 0;
-  const A = HO.audio = { on: true };
-  const hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
-
+  let ac, out, noise, music, wind, fire, step = 0, next = 0, tense = 0; const A = HO.audio = { on: true }, hz = (n) => 440 * Math.pow(2, (n - 69) / 12);
   A.start = function () {
-    if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; }
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    ac = new C(); out = ac.createDynamicsCompressor(); const master = A.master = ac.createGain(); master.gain.value = A.on ? 0.8 : 0;
-    out.connect(master); master.connect(ac.destination);
-    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    noise = buf;
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 3; const g = ac.createGain(); g.gain.value = 0; lp.connect(g); g.connect(out);
-    const osc = [['sawtooth', 1], ['square', 0.5], ['sawtooth', 1.505]].map(([t, m]) => { const o = ac.createOscillator(), v = ac.createGain(); o.type = t; v.gain.value = t === 'square' ? 0.5 : 0.35; o.connect(v); v.connect(lp); o.start(); return [o, m]; });
-    const loop = (type, f, q) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; v.gain.value = 0; s.connect(b); b.connect(v); v.connect(out); s.start(); return { b, v }; };
-    eng = { osc, lp, g, wind: loop('bandpass', 700, 0.6), skid: loop('bandpass', 1500, 5), jet: loop('lowpass', 900, 1) };
-    music = ac.createGain(); music.gain.value = 0.3; music.connect(out); next = ac.currentTime + 0.1;
-    setInterval(tick, 60);
+    if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ac = new C();
+    out = ac.createDynamicsCompressor(); const m = A.master = ac.createGain(); m.gain.value = A.on ? 0.85 : 0; out.connect(m); m.connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    music = ac.createGain(); music.gain.value = 0.5; const dl = ac.createDelay(1), fb = ac.createGain(); dl.delayTime.value = 0.42; fb.gain.value = 0.38; music.connect(out); music.connect(dl); dl.connect(fb); fb.connect(dl); fb.connect(out);
+    const loop = (type, f, q) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; v.gain.value = 0; s.connect(b); b.connect(v); v.connect(out); s.start(); return { b, v }; }; wind = loop('bandpass', 420, 0.7); fire = loop('bandpass', 1500, 0.5); next = ac.currentTime + 0.1; setInterval(tick, 80);
   };
-  A.mute = (on) => { A.on = on; if (A.master) A.master.gain.setTargetAtTime(on ? 0.8 : 0, ac.currentTime, 0.03); };
-  A.sleep = (z) => { if (ac) (z ? ac.suspend() : ac.resume()).catch(() => {}); };
-  A.song = (i) => { song = i; };
-
-  A.drive = function (c, live) { // appelé à chaque image
-    if (!eng) return;
-    const t = ac.currentTime, v = Math.abs(c.v), gears = [0, 16, 31, 47, 63, 200]; let k = 0; while (v > gears[k + 1]) k++;
-    const f = k === 4 ? Math.min(1, (v - 63) / 45) : (v - gears[k]) / (gears[k + 1] - gears[k]), hzE = 52 + 74 * f + k * 9;
-    const set = (p, x, s) => p.setTargetAtTime(x, t, s || 0.05);
-    for (const [o, m] of eng.osc) set(o.frequency, hzE * m, 0.04);
-    set(eng.lp.frequency, 320 + 1500 * f + (c.boosting ? 1300 : 0)); set(eng.g.gain, live ? 0.15 + 0.05 * f : 0, 0.1);
-    set(eng.wind.v.gain, live ? Math.pow(v / 100, 2) * 0.22 : 0); set(eng.wind.b.frequency, 400 + v * 9);
-    set(eng.skid.v.gain, live && c.drift ? 0.2 * Math.min(1, Math.abs(c.slip) * 2) : live && c.scrape ? 0.22 : 0, 0.03); set(eng.skid.b.frequency, c.drift ? 1300 + Math.abs(c.slip) * 900 : 3200);
-    set(eng.jet.v.gain, live && (c.boosting || c.padT > 0) ? 0.4 : 0, 0.06);
-  };
-  function tone(f, t, len, type, vol, to, dest) {
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); o.connect(g); g.connect(dest || out); o.start(t); o.stop(t + len + 0.02);
-  }
-  function puff(t, len, f, vol, type, dest) {
-    const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = type || 'highpass'; b.frequency.value = f;
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(b); b.connect(g); g.connect(dest || out); s.start(t, Math.random()); s.stop(t + len);
-  }
-  A.beep = (go) => ac && tone(go ? 880 : 440, ac.currentTime, go ? 0.6 : 0.22, 'square', 0.16);
-  A.hit = (p) => { if (!ac) return; tone(130, ac.currentTime, 0.22, 'sine', 0.5 * p, 40); puff(ac.currentTime, 0.16, 900, 0.35 * p, 'lowpass'); };
-  A.pad = () => { if (ac) { tone(330, ac.currentTime, 0.3, 'sawtooth', 0.09, 1320); } };
-  A.click = () => ac && tone(620, ac.currentTime, 0.07, 'triangle', 0.14, 900);
-  A.win = () => ac && [0, 4, 7, 12, 16].forEach((n, i) => tone(hz(64 + n), ac.currentTime + i * 0.11, 0.5, 'square', 0.1));
-
-  const SONGS = [[[45, 45, 41, 43], [57, 60, 64, 69]], [[42, 38, 45, 40], [54, 57, 61, 66]], [[38, 46, 41, 36], [62, 65, 69, 74]]];
-  function tick() {
-    if (ac.state !== 'running') { next = ac.currentTime + 0.1; return; }
-    if (next < ac.currentTime - 0.5) next = ac.currentTime + 0.05;
-    while (next < ac.currentTime + 0.18) {
-      const s16 = 60 / [118, 126, 122][song] / 4, i = step % 16, bar = Math.floor(step / 16), [roots, arp] = SONGS[song], root = roots[Math.floor(bar / 2) % 4], t = next;
-      if (i % 4 === 0) tone(140, t, 0.17, 'sine', 0.95, 42, music);
-      if (i % 8 === 4) { puff(t, 0.17, 1400, 0.5, 'highpass', music); tone(210, t, 0.09, 'triangle', 0.3, 120, music); }
-      if (i % 2 === 0) puff(t, i % 4 === 2 ? 0.09 : 0.03, 8000, 0.18, 'highpass', music);
-      if (i % 4) tone(hz(root - (i % 8 === 6 ? 0 : 12)), t, s16 * 1.1, 'sawtooth', 0.2, 0, music);
-      if (bar % 8 > 1) tone(hz(arp[(i * 3 + bar) % 4] + (root - roots[0]) + (i % 8 > 5 ? 12 : 0)), t, 0.2, 'square', 0.05, 0, music);
-      if (i === 0 && bar % 2 === 0) [0, 7, 12, 15].forEach((n) => tone(hz(root + 12 + n), t, s16 * 30, 'sawtooth', 0.032, 0, music));
-      next += s16; step++;
-    }
-  }
+  A.mute = (on) => { A.on = on; if (A.master) A.master.gain.setTargetAtTime(on ? 0.85 : 0, ac.currentTime, 0.03); }; A.sleep = (z) => { if (ac) (z ? ac.suspend() : ac.resume()).catch(() => {}); };
+  A.scene = (o) => { if (!ac) return; const t = ac.currentTime; tense = o.fight; wind.v.gain.setTargetAtTime(0.05 + o.high * 0.12, t, 0.5); wind.b.frequency.setTargetAtTime(330 + 260 * Math.sin(t * 0.3) + o.high * 300, t, 0.6); fire.v.gain.setTargetAtTime(o.fire * 0.09 * (0.6 + Math.random() * 0.8), t, 0.05); };
+  function tone(f, t, len, type, vol, to, dest, soft) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len); if (soft) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + soft); } else g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len); o.connect(g); g.connect(dest || out); o.start(t); o.stop(t + len + 0.03); }
+  function puff(t, len, f, vol, type, to, dest) { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; b.type = type || 'highpass'; b.frequency.setValueAtTime(f, t); if (to) b.frequency.exponentialRampToValueAtTime(to, t + len); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + len); s.connect(b); b.connect(g); g.connect(dest || out); s.start(t, Math.random()); s.stop(t + len); }
+  const chime = (list, v, gap) => { const t = ac.currentTime; list.forEach((n, i) => tone(hz(n), t + i * (gap || 0.09), 0.9, 'triangle', v || 0.16, 0, music)); }, now = () => ac.currentTime;
+  const FX = {
+    click: () => tone(620, now(), 0.07, 'triangle', 0.14, 900), step: (k) => puff(now(), 0.07, k === 'pierre' ? 1900 : 700, 0.07 + Math.random() * 0.03, 'bandpass'), jump: (n) => { puff(now(), 0.18, n > 1 ? 900 : 500, n > 1 ? 0.3 : 0.12, 'bandpass', n > 1 ? 2600 : 900); }, land: () => { tone(95, now(), 0.14, 'sine', 0.3, 45); puff(now(), 0.12, 500, 0.16, 'lowpass'); },
+    swing: (k) => { puff(now(), 0.2, 900 + k * 300, 0.24, 'bandpass', 3200); tone(300 + k * 60, now(), 0.16, 'sawtooth', 0.05, 760); }, hit: () => { tone(210, now(), 0.16, 'square', 0.2, 60); puff(now(), 0.12, 2400, 0.3); }, kill: () => { tone(320, now(), 0.55, 'sawtooth', 0.2, 34); puff(now(), 0.6, 1800, 0.4, 'lowpass', 100); }, hurt: () => { tone(260, now(), 0.28, 'sawtooth', 0.22, 80); puff(now(), 0.14, 700, 0.3, 'lowpass'); }, dead: () => [57, 53, 50, 45].forEach((n, i) => tone(hz(n), now() + i * 0.2, 0.6, 'triangle', 0.2)),
+    warn: () => tone(880, now(), 0.14, 'square', 0.05, 1240), shoot: () => tone(980, now(), 0.24, 'sawtooth', 0.1, 170), slam: () => { tone(80, now(), 0.7, 'sine', 0.8, 26); puff(now(), 0.7, 500, 0.6, 'lowpass', 80); }, parry: () => tone(1300, now(), 0.24, 'triangle', 0.2, 2300), pop: () => puff(now(), 0.08, 3000, 0.08), shard: () => chime([81, 88], 0.13, 0.06), rune: (i) => tone(hz([64, 67, 71, 76][i]), now(), 1, 'triangle', 0.3, 0, music), wrong: () => tone(130, now(), 0.5, 'sawtooth', 0.14, 90), good: () => chime([64, 71, 76, 83]), heart: () => chime([57, 64, 69, 73, 76, 81, 88], 0.2, 0.11), rest: () => chime([60, 64, 67], 0.12), talk: () => tone(150 + Math.random() * 70, now(), 0.06, 'triangle', 0.1, 130), boss: () => { tone(55, now(), 1.6, 'sawtooth', 0.4, 36); puff(now(), 1.4, 300, 0.5, 'lowpass', 90); }, end: () => chime([57, 61, 64, 69, 73, 76, 81, 85, 88], 0.2, 0.16) };
+  A.fx = (n, a) => { if (ac && ac.state === 'running' && FX[n]) FX[n](a); };
+  const CH = [[45, 57, 60, 64, 71], [41, 57, 60, 65, 72], [48, 55, 60, 64, 71], [43, 55, 59, 62, 69]];
+  function tick() { if (ac.state !== 'running') { next = ac.currentTime + 0.1; return; } if (next < ac.currentTime - 0.5) next = ac.currentTime + 0.05;
+    while (next < ac.currentTime + 0.2) { const beat = tense ? 0.125 : 0.21, t = next, i = step % 16, bar = Math.floor(step / 16), c = CH[Math.floor(bar / (tense ? 1 : 2)) % 4];
+      if (i === 0 && (tense || bar % 2 === 0)) c.slice(1).forEach((n) => tone(hz(n), t, beat * (tense ? 16 : 32), 'triangle', 0.05, 0, music, tense ? 0.1 : 1.4)); if (i === 0) tone(hz(c[0]), t, beat * 15, 'sine', 0.2, 0, music, 0.08);
+      if (!tense && [0, 3, 6, 10, 13].includes(i) && (step * 7919) % 11 > 2) tone(hz(c[1 + (step * 31 + bar) % 4] + 12), t, 1.5, 'sine', 0.085, 0, music); if (tense) { if (i % 4 === 0) tone(120, t, 0.18, 'sine', 0.6, 40, music); if (i % 8 === 4) puff(t, 0.15, 1500, 0.3, 'highpass', 0, music); if (i % 2 === 0) tone(hz(c[0] + (i % 8 === 6 ? 12 : 0)), t, 0.14, 'sawtooth', 0.12, 0, music); if (i % 4 === 2) puff(t, 0.04, 7000, 0.12, 'highpass', 0, music); }
+      next += beat; step++; } }
 })(window.HO);

@@ -1,45 +1,46 @@
 # Hors Orbite
 
-Course arcade en 3D sur des circuits néon suspendus dans l'espace. Cinq rivaux, trois tours, du drift, de la nitro et un garage. Jouable au clavier, à la manette ou au doigt.
+Jeu d'aventure en 3D dans le navigateur, sur PC et sur téléphone. Un pilote échoué sur une île suspendue doit retrouver trois cœurs d'étoile, affronter le Gardien et rallumer le Phare pour rentrer chez lui.
 
-## Jouer
+Pour jouer : ouvrir `index.html` (rien à installer).
 
-Ouvre `index.html` dans un navigateur récent. Rien à installer.
+## Commandes
 
-| Action | Clavier | Manette |
-| --- | --- | --- |
-| Accélérer, freiner | ↑ ↓ ou Z S | RT, LT |
-| Tourner | ← → ou Q D | stick gauche |
-| Drift (recharge la nitro) | Espace en tournant | A ou RB |
-| Nitro | Maj ou N | B ou X |
-| Caméra, son, pause | C, M, Échap | |
+| | PC | Téléphone | Manette |
+|---|---|---|---|
+| Marcher, courir | ZQSD ou flèches, Maj | joystick à gauche, poussé à fond pour courir | stick gauche |
+| Regarder | souris | glisser à droite | stick droit |
+| Sauter (deux fois : jetpack) | Espace | Sauter | A |
+| Frapper, renvoyer un tir | clic gauche ou J | Frapper | X |
+| Agir, parler | E | Agir | B ou Y |
+| Pause, son | Échap, M | boutons en haut | Start |
 
-Sur téléphone, la voiture accélère toute seule et des boutons apparaissent à l'écran.
+La partie se sauvegarde toute seule dans le navigateur.
 
-## Graphismes
+## Rendu
 
-Le menu Course propose quatre réglages. **Auto** choisit selon l'appareil et baisse la qualité si l'image saccade.
+- **Ray tracing** (`js/rt.js`) : reflets sur les dalles et les cristaux, lumière indirecte et ombrage de contact. Les rayons sont calculés dans un shader à travers un arbre de volumes (BVH) ; les navigateurs ne donnent pas accès aux unités RTX.
+- **Textures 4K** (`js/tex4k.js`) : sol, roche et pierre peints en 4096 × 4096 par la carte graphique au chargement, donc rien à télécharger.
+- PBR, normal et alpha mapping, ombres portées, éclairage par image, vernis, émissif, miroir plan du lac, lumière volumétrique, particules sur carte graphique.
 
-| Niveau | Ombres | Reflets au sol | Lumière volumétrique | Particules |
-| --- | --- | --- | --- | --- |
-| Léger | non | ciel seulement | non | 1 000 |
-| Moyen | 1024 px | 35 % | 10 pas | 2 500 |
-| Maximum | 2048 px | 50 % | 22 pas | 6 000 |
+| Niveau | Textures | Ray tracing |
+|---|---|---|
+| Léger | 1K | non |
+| Moyen (Auto sur téléphone) | 2K | allégé |
+| Maximum (Auto sur PC) | 4K, relief en 2K sur téléphone | complet |
 
-Les valeurs se règlent dans `GFX`, en haut de `js/main.js`.
+En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 
-## Modifier le jeu
+## Fichiers
 
-- `js/data.js` : voitures, prix, rivaux, difficulté et circuits. Pour créer un circuit, il suffit d'ajouter une liste de points.
-- `js/track.js` et `js/physics.js` : tracé de la route et conduite.
-- `js/world.js`, `js/carmesh.js` : décor et voitures.
-- `js/textures.js` : textures PBR générées en code (relief, rugosité, métal, transparence).
-- `js/mirror.js` : réflexion planaire de la route mouillée.
-- `js/particles.js` : particules calculées par la carte graphique.
-- `js/postfx.js` : lumière volumétrique, halo, flou de vitesse.
-- `js/audio.js` : moteur et musique, entièrement synthétisés.
-- `js/main.js` : menus, caméra, commandes, sauvegarde (dans le navigateur).
+- `js/adv-core.js` : île, règles, ennemis, énigme, sauvegarde (aucun affichage)
+- `js/island.js`, `js/hero.js` : décor et personnages, modélisés en code
+- `js/postfx.js`, `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
+- `js/audio.js` : musique et bruitages synthétisés
+- `js/main.js` : commandes, caméra, interface, boucle
 
-Après un réglage, `node tests/sim.js` fait courir des voitures virtuelles sur chaque circuit et vérifie que tout reste jouable.
+## Test
 
-Three.js (licence MIT) est inclus dans `vendor/`.
+`node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
+
+L'ancienne version, un jeu de course, reste dans l'historique git (commit `d5dd425`).

@@ -35,13 +35,16 @@
         gl_FragColor=vec4(L,exp(-od));}`, { defines: { STEPS: 20 } });
     const soft = mat({ s: { value: null }, px: { value: new T3.Vector2() } }, `varying vec2 q;uniform sampler2D s;uniform vec2 px;
       void main(){vec4 c=vec4(0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++)c+=texture2D(s,q+vec2(float(x),float(y))*px*1.3);gl_FragColor=c/9.;}`);
-    const fin = mat({ s: { value: null }, b: { value: null }, v: { value: null }, vOn: { value: 0 }, speed: { value: 0 }, hit: { value: 0 }, fade: { value: 1 } }, `varying vec2 q;uniform sampler2D s,b,v;uniform float speed,hit,fade,vOn;
+    const fin = mat({ s: { value: null }, b: { value: null }, v: { value: null }, vOn: { value: 0 }, gi: { value: null }, giOn: { value: 0 }, z: { value: null }, nf: { value: new T3.Vector2(0.1, 6500) }, gpx: { value: new T3.Vector2() }, speed: { value: 0 }, hit: { value: 0 }, fade: { value: 1 } }, `varying vec2 q;uniform sampler2D s,b,v,gi,z;uniform float speed,hit,fade,vOn,giOn;uniform vec2 nf,gpx;
+      // Lumière indirecte tracée : agrandie en respectant les contours
+      vec3 bounce(vec2 u){float d=texture2D(z,u).r;if(d>=1.)return vec3(1.);float l=nf.x*nf.y/(nf.y-d*(nf.y-nf.x));vec3 a=vec3(0.);float w=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec4 t=texture2D(gi,u+vec2(float(x),float(y))*gpx*.8);float k=1./(.02+abs(t.a-l)/l);a+=t.rgb*k;w+=k;}return a/w;}
       vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       void main(){vec2 d=q-vec2(.5,.52);float r=dot(d,d);vec3 c;
         float k=speed*smoothstep(.03,.4,r)*.085+hit*.012;
         if(k>.0005){c=vec3(0.);for(int i=0;i<7;i++){float f=float(i)/6.;vec2 o=q-d*k*f;
             c+=vec3(texture2D(s,o-d*k*.25).r,texture2D(s,o).g,texture2D(s,o+d*k*.18).b);}c/=7.;}
         else c=texture2D(s,q).rgb;
+        if(giOn>.5)c*=mix(vec3(1.),bounce(q),.85);
         if(vOn>.5){vec4 m=texture2D(v,q);c=c*m.a+m.rgb;}
         c+=texture2D(b,q).rgb*.5;
         c*=1.-r*.75;
@@ -60,8 +63,9 @@
         main = new T3.WebGLRenderTarget(W, H, { type: T3.HalfFloatType, samples, depthTexture: new T3.DepthTexture(W, H, T3.UnsignedIntType) });
         lv = []; for (let i = 0; i < 5; i++) { W = Math.max(2, W >> 1); H = Math.max(2, H >> 1); lv.push(new T3.WebGLRenderTarget(W, H, { type: T3.HalfFloatType, depthBuffer: false })); }
       },
-      render(scene, camera, sun) {
+      render(scene, camera, sun, rt) {
         renderer.autoClear = true; renderer.setRenderTarget(main); renderer.render(scene, camera);
+        const g = rt && rt.run(main.depthTexture, camera); fin.uniforms.giOn.value = g ? 1 : 0; if (g) { fin.uniforms.gi.value = g; fin.uniforms.z.value = main.depthTexture; fin.uniforms.gpx.value.set(1 / g.image.width, 1 / g.image.height); fin.uniforms.nf.value.set(camera.near, camera.far); }
         if (vA) {
           const u = vol.uniforms, map = sun.castShadow && sun.shadow.map; u.z.value = main.depthTexture; u.sh.value = map ? map.texture : null; u.shOn.value = map ? 1 : 0; u.shM.value.copy(sun.shadow.matrix);
           u.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); u.eye.value.copy(camera.position); pass(vol, vA);
