@@ -1,5 +1,5 @@
 // Un robot joue l'aventure du début à la fin : node tests/adv.js
-const assert = require('assert'); require('../js/adv-core.js');
+const assert = require('assert'); require('../js/adv-core.js'); require('../js/powers.js');
 const HO = globalThis.HO, I = HO.makeIsland(), hyp = Math.hypot, dt = 1 / 60;
 console.log(`Île : ${I.solids.length} obstacles, ${I.shards.length} éclats, sommet ${Math.max(...I.H).toFixed(0)} m`);
 for (const r of HO.ROADS) for (let i = 0; i < r.length - 1; i++) for (let t = 0; t <= 1; t += 0.05) { const x = r[i][0] + (r[i + 1][0] - r[i][0]) * t, z = r[i][1] + (r[i + 1][1] - r[i][1]) * t; assert(I.inside(x, z) && I.height(x, z) > I.WATER, 'chemin noyé'); assert(I.slope(x, z) < 1, 'chemin trop raide'); }

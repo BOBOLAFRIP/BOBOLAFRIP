@@ -73,7 +73,7 @@
         gl_FragColor=vec4(M,dist);}`, { RT_STEPS: 90, RT_GROUND: 9 });
     const blur = mat({ s: { value: null }, px: { value: new T3.Vector2() } }, `varying vec2 q;uniform sampler2D s;uniform vec2 px;
       void main(){vec4 c=texture2D(s,q);vec3 a=c.rgb;float w=1.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(x==0&&y==0)continue;vec4 t=texture2D(s,q+vec2(float(x),float(y))*px);float k=exp(-abs(t.a-c.a)/(.03*c.a+.05))*exp(-float(x*x+y*y)*.18);a+=t.rgb*k;w+=k;}gl_FragColor=vec4(a/w,c.a);}`);
-    let A, B, C1, C2, tex, on = false, frame = 0; const vp = new T3.Matrix4();
+    let A, B, C1, C2, tex, keep = null, on = false, frame = 0; const vp = new T3.Matrix4();
     const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); };
     return {
       uniforms: U, defines: { RT_STEPS: 90, RT_GROUND: 26 }, get on() { return on; }, get texture() { return C2 && C2.texture; },
@@ -86,11 +86,14 @@
         const nodes = bvh(prims), n = nodes.length * 2, W = 256, rows = Math.ceil((n + prims.length * 4) / W), d = new Float32Array(W * rows * 4);
         nodes.forEach((o, i) => { d.set([o.m[0], o.m[1], o.m[2], o.skip, o.m[3], o.m[4], o.m[5], o.prim], i * 8); });
         prims.forEach((p, i) => d.set([...p.c, { box: 0, sph: 1, cyl: 2 }[p.t], ...p.h, p.yaw || 0, ...p.col, 0, ...p.emi, 0], (n + i * 4) * 4));
-        if (tex) tex.dispose(); tex = new T3.DataTexture(d, W, rows, T3.RGBAFormat, T3.FloatType); tex.needsUpdate = true;
+        keep = { d, n, prims, full: d.slice() }; if (tex) tex.dispose(); tex = new T3.DataTexture(d, W, rows, T3.RGBAFormat, T3.FloatType); tex.needsUpdate = true;
         U.rtT.value = tex; U.rtH.value = ground; U.rtSky.value = sky; U.rtN.value = nodes.length; U.rtBase.value = n; U.rtSize.value = sizeM; U.rtSun.value.copy(sun); U.rtSunC.value.copy(sunC); U.rtAmb.value.copy(amb); cu.fresh.value = 1;
       },
       // Personnages et objets mobiles : [x, y, z, rayon, demi-hauteur (0 = sphère), couleur, émission]
       moving(list) { const n = U.rtDn.value = Math.min(DYN, list.length); for (let i = 0; i < n; i++) { const o = list[i]; U.rtDa.value[i].set(o[0], o[1], o[2], o[3]); U.rtDb.value[i].set(o[5][0], o[5][1], o[5][2], o[4]); U.rtDe.value[i].set(o[6][0], o[6][1], o[6][2]); } },
+      // Objet détruit : son volume disparaît des rayons
+      kill(id) { let hit = false; keep.prims.forEach((p, i) => { if (p.id !== id) return; const o = (keep.n + i * 4) * 4; for (let k = 4; k < 7; k++) keep.d[o + k] = 0; hit = true; }); if (hit) tex.needsUpdate = true; },
+      revive() { if (keep) { keep.d.set(keep.full); tex.needsUpdate = true; } },
       cut() { cu.fresh.value = 1; },
       run(depth, camera) {
         if (!on || !tex) return null; [A, B] = [B, A]; cu.z.value = depth; cu.hist.value = B.texture; cu.px.value.set(1 / A.width, 1 / A.height); cu.fr.value = frame = (frame + 1) % 1024; cu.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); cu.eye.value.copy(camera.position);

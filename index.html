@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hors Orbite</title>
-<meta name="claude:search" content="Hors Orbite is a 3D third-person adventure game. The player, a stranded pilot, explores a floating island at dusk under a ringed planet, talks to its keeper, solves a rune puzzle, crosses floating islets, fights sentinels and a guardian boss, and gathers shards for upgrades. Realistic skinned characters with cloth, hair and skin shading. Ray-traced indirect light and reflections, 4K procedural textures. Keyboard and mouse, gamepad, or touch with an on-screen joystick. In French.">
+<meta name="claude:search" content="Hors Orbite is a 3D third-person adventure game. The player, a stranded pilot, explores a floating island at dusk under a ringed planet, talks to its keeper, solves a rune puzzle, crosses floating islets, fights sentinels and a guardian boss. A sandbox mode makes the whole island destructible: trees, ruins and the ground itself, with a rune sword and six powers (meteor, black hole, beam, quake, levitation, cataclysm). Skinned characters, ray-traced light, 4K procedural textures. Keyboard and mouse, gamepad, or touch with an on-screen joystick. In French.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0d1c24">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&display=swap">
@@ -18,10 +18,11 @@
   <p id="pitch">Ton vaisseau s’est écrasé sur une île suspendue entre les nuages. Trois cœurs d’étoile peuvent rallumer le Phare et te ramener chez toi.</p>
   <button id="go" class="main">Partir à l’aventure</button>
   <button id="fresh">Nouvelle partie</button>
+  <button id="sandB"><b>Bac à sable</b><span>Tous les pouvoirs, énergie sans fin, île entièrement destructible</span></button>
   <h2>Graphismes</h2><div id="gfx" class="seg"></div><p id="gfxT" class="hint"></p>
   <details><summary>Commandes</summary><dl>
-    <dt>Marcher, courir</dt><dd>ZQSD ou flèches, Maj</dd><dt>Regarder</dt><dd>souris</dd><dt>Sauter</dt><dd>Espace, deux fois pour planer plus loin</dd><dt>Frapper</dt><dd>clic gauche ou J</dd><dt>Agir, parler</dt><dd>E</dd><dt>Pause, son</dt><dd>Échap, M</dd></dl>
-    <p class="hint">Au téléphone : joystick à gauche, glisse à droite pour regarder. Frappe un tir au bon moment pour le renvoyer.</p></details>
+    <dt>Marcher, courir</dt><dd>ZQSD ou flèches, Maj</dd><dt>Regarder, viser</dt><dd>souris</dd><dt>Sauter</dt><dd>Espace, deux fois pour aller plus loin</dd><dt>Voler</dt><dd>garde Espace en l’air</dd><dt>Se hisser</dt><dd>saute contre un rebord</dd><dt>Esquiver</dt><dd>C, au sol ou en l’air</dd><dt>Frapper</dt><dd>clic gauche ou J, à enchaîner. Deux fois en l’air pour plonger</dd><dt>Pouvoirs</dt><dd>1 à 6, clic droit pour le dernier utilisé</dd><dt>Agir, parler</dt><dd>E</dd><dt>Pause, son</dt><dd>Échap, M</dd></dl>
+    <p class="hint">Au téléphone : joystick à gauche, glisse à droite pour viser, touche un pouvoir pour le lancer. Garde le doigt sur le Rayon pour le prolonger, et sur Sauter pour voler. Lévitation soulève un objet, puis un second appui le lance.</p></details>
 </main>
 
 <div id="hud">
@@ -30,18 +31,20 @@
   <p id="goal"></p>
   <div id="boss"><b>Le Gardien</b><i><u></u></i></div>
   <canvas id="map" width="240" height="240"></canvas>
-  <div id="marks"></div><div id="msg"></div><div id="act"></div>
+  <div id="marks"></div><div id="dot"></div><div id="msg"></div><div id="act"></div>
 </div>
+<div id="magic"><i id="mana"><u></u></i><div id="powers"></div></div>
 <div id="talk" role="dialog" aria-live="polite"><b></b><p></p><button id="next">Suite</button></div>
 <div id="tools"><button id="snd" aria-label="Couper ou remettre le son"></button><button id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
 <div id="touch"><div id="zone" aria-label="Joystick de déplacement"><div id="stick"><i></i></div></div>
-  <button data-k="jump">Sauter</button><button data-k="atk">Frapper</button><button data-k="act">Agir</button></div>
+  <button data-k="jump">Sauter</button><button data-k="atk">Frapper</button><button data-k="dash">Esquive</button><button data-k="act">Agir</button></div>
 <div id="veil"></div>
-<div id="pause" class="sheet"><h2>Pause</h2><button id="resume" class="main">Reprendre</button><button id="quit">Revenir au menu</button></div>
+<div id="pause" class="sheet"><h2>Pause</h2><button id="resume" class="main">Reprendre</button><button id="redo" class="s">Reconstruire l’île</button><button id="mob" class="s">Envoyer des sentinelles</button><button id="bossB" class="s">Appeler le Gardien</button><button id="quit">Revenir au menu</button></div>
 <div id="end" class="sheet"><h2>Tu rentres chez toi</h2><p id="endP"></p><button id="stay" class="main">Continuer d’explorer</button><button id="back">Revenir au menu</button></div>
 
 <script src="vendor/three.min.js"></script>
 <script src="js/adv-core.js"></script>
+<script src="js/powers.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/textures.js"></script>
 <script src="js/tex4k.js"></script>
@@ -50,7 +53,9 @@
 <script src="js/particles.js"></script>
 <script src="js/island.js"></script>
 <script src="js/cast.js"></script>
+<script src="js/moves.js"></script>
 <script src="js/hero.js"></script>
+<script src="js/ruin.js"></script>
 <script src="js/postfx.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/main.js"></script>

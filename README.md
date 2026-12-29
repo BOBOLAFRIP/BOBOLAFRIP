@@ -2,6 +2,8 @@
 
 Jeu d'aventure en 3D dans le navigateur, sur PC et sur téléphone. Un pilote échoué sur une île suspendue doit retrouver trois cœurs d'étoile, affronter le Gardien et rallumer le Phare pour rentrer chez lui.
 
+Un mode **bac à sable** ouvre toute l'île à la destruction : arbres, ruines, dalles et sol, qu'on peut percer jusqu'aux nuages. Énergie sans fin, vol illimité, et l'île se rebâtit depuis le menu Pause.
+
 Pour jouer : ouvrir `index.html` (rien à installer).
 
 ## Commandes
@@ -9,13 +11,33 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | | PC | Téléphone | Manette |
 |---|---|---|---|
 | Marcher, courir | ZQSD ou flèches, Maj | joystick à gauche, poussé à fond pour courir | stick gauche |
-| Regarder | souris | glisser à droite | stick droit |
+| Regarder, viser | souris | glisser à droite | stick droit |
 | Sauter (deux fois : jetpack) | Espace | Sauter | A |
-| Frapper, renvoyer un tir | clic gauche ou J | Frapper | X |
-| Agir, parler | E | Agir | B ou Y |
+| Voler | garder Espace en l'air | garder Sauter | garder A |
+| Se hisser | sauter contre un rebord | idem | idem |
+| Esquiver (roulade ou élan en l'air) | C | Esquive | B |
+| Frapper, renvoyer un tir | clic gauche ou J, à enchaîner | Frapper | X |
+| Plonger | frapper deux fois en l'air | idem | idem |
+| Pouvoirs | 1 à 6, clic droit ou F pour le dernier | icônes | RB pour choisir, LB ou LT pour lancer |
+| Agir, parler | E | Agir | Y |
 | Pause, son | Échap, M | boutons en haut | Start |
 
 La partie se sauvegarde toute seule dans le navigateur.
+
+## L'épée et les six pouvoirs
+
+Le pilote possède dès le départ **Brise-Monde**, une épée runique qui flotte dans son dos et vient à sa main.
+
+| Pouvoir | Effet |
+|---|---|
+| Météore | cratère en fusion au point visé |
+| Trou noir | aspire objets, débris et ennemis, puis implose |
+| Rayon | tranche et creuse tant qu'on le tient |
+| Séisme | onde circulaire et failles |
+| Lévitation | soulève un objet ou un bloc de terre, un second appui le lance |
+| Cataclysme | pluie de météores, puis un géant |
+
+En aventure, les pouvoirs coûtent de l'énergie et ce qui sert à la quête reste intact.
 
 ## Rendu
 
@@ -34,7 +56,10 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 ## Fichiers
 
 - `js/adv-core.js` : île, règles, ennemis, énigme, sauvegarde (aucun affichage)
-- `js/island.js` : décor, modélisé en code
+- `js/powers.js` : destruction et pouvoirs (aucun affichage)
+- `js/island.js` : décor, modélisé en code, relief modifiable en direct
+- `js/ruin.js` : débris, objets qui basculent, effets des pouvoirs
+- `js/moves.js` : gestes du pilote (frappes, appuis, roulade, vol, incantations)
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
 - `js/hero.js` : matières et animation des personnages, sentinelles
 - `js/postfx.js`, `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
@@ -47,10 +72,11 @@ Les corps, vêtements et textures de peau partent des données de base de [MakeH
 
 `python3 tools/build-cast.py <dossier assets du paquet ara3d-data>` (numpy, scipy, pillow, trimesh, embreex)
 
-La marche et la course suivent des courbes d'angles d'articulations, calculées en direct.
+La marche et la course suivent des courbes d'angles d'articulations. Les frappes sont décrites par la trajectoire de l'épée ; bras et jambes sont résolus par cinématique inverse, pieds plantés au sol. Tout est calculé en direct, sans capture de mouvement.
 
 ## Test
 
-`node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
+- `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
+- `node tests/sand.js` : lance les six pouvoirs, rase l'île entière, la perce, puis vérifie qu'elle se rebâtit.
 
 L'ancienne version, un jeu de course, reste dans l'historique git (commit `d5dd425`).

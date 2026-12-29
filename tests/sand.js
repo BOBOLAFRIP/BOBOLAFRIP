@@ -1,0 +1,18 @@
+// Bac à sable : lance tous les pouvoirs partout, vérifie que l'île se détruit puis se rebâtit : node tests/sand.js
+const assert = require('assert'); require('../js/adv-core.js'); require('../js/powers.js');
+const HO = globalThis.HO, I = HO.makeIsland(), dt = 1 / 60; let s = 5; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+const run = (G, n, o) => { for (let i = 0; i < n; i++) { HO.stepAdventure(G, Object.assign({ mx: 0, mz: 0, cast: -1 }, i ? Object.assign({}, o, { cast: -1, jump: false, dash: false, atk: false }) : o), dt); assert(Number.isFinite(G.p.x + G.p.y + G.p.z + G.p.face), 'position invalide'); for (const e of G.ev) seen[e[0]] = (seen[e[0]] || 0) + 1; G.ev.length = 0; } }, seen = {};
+const at = (x, z) => ({ x, y: Math.max(I.height(x, z), -40), z });
+let G = HO.newAdventure(I, null, true); const p = G.p, t0 = I.solids.find((q) => q.kind === 'tree');
+// Chaque pouvoir casse quelque chose
+for (let k = 0; k < 6; k++) { G = HO.newAdventure(I, null, true); const q = G.p; q.x = t0.x + 7; q.z = t0.z; q.y = I.height(q.x, q.z); run(G, 5, {}); const h = I.height(t0.x, t0.z); run(G, k === 2 ? 120 : 460, { cast: k, beam: true, aim: at(t0.x, t0.z) }); if (k === 4) { assert(q.held, 'rien de soulevé'); run(G, 200, { cast: 4, aim: at(t0.x - 14, t0.z) }); assert(!q.held); } assert(t0.dead, HO.POWERS[k].name + ' : l’arbre tient encore'); console.log(`${HO.POWERS[k].name.padEnd(11)} ${G.broken.toFixed(0)} objets cassés, sol creusé de ${(h - I.height(t0.x, t0.z)).toFixed(1)} m`); }
+// Percer l'île près du bord, tomber, revenir
+G = HO.newAdventure(I, null, true); for (let i = 0; i < 9; i++) HO.dig(G, 95, 0, 7, 4, 1); assert(I.height(95, 0) < -100, 'le bord ne se perce pas'); Object.assign(G.p, { x: 95, z: 0, y: 5 }); run(G, 400, {}); assert(G.p.y > -9 && seen.fell, 'pas de retour après la chute');
+// Tout raser
+G = HO.newAdventure(I, null, true); for (let i = 0; i < 260; i++) { const a = i * 2.4, r = Math.sqrt(i / 260) * 108; HO.blast(G, Math.cos(a) * r, Math.max(I.height(Math.cos(a) * r, Math.sin(a) * r), 0), Math.sin(a) * r, 10, 12, { dig: 3, burn: 1 }); run(G, 8, {}); } run(G, 300, { mx: 1, run: true }); const left = I.solids.filter((q) => !q.dead && q.t !== 'sph' && !q.gone && !['npc', 'isle'].includes(q.kind)); console.log(`Tout raser : ${HO.ruined(G)} %, reste ${left.length} objets`); assert(left.length < 12);
+// Voler, rouler, plonger, se hisser
+G = HO.newAdventure(I, null, true); run(G, 40, {}); run(G, 90, { jump: true, hold: true }); assert(G.p.y > I.height(G.p.x, G.p.z) + 7, 'ne vole pas'); run(G, 1, { atk: true }); run(G, 40, {}); run(G, 1, { atk: true }); run(G, 90, {}); assert(G.p.ground); const x0 = G.p.x; run(G, 40, { dash: true, mx: 1 }); assert(G.p.x - x0 > 3.5, 'roulade trop courte'); 
+const c = I.solids.filter((q) => q.kind === 'rock' && I.wet && !I.wet(q.x, q.z)).find((q) => { const g = I.height(q.x - q.r - 1.2, q.z); return q.y1 - g > 1.9 && q.y1 - g < 2.7 && I.slope(q.x - q.r - 1.2, q.z) < 0.4; }); assert(c); Object.assign(G.p, { x: c.x - c.r - 1.2, z: c.z, y: I.height(c.x - c.r - 1.2, c.z), vx: 0, vz: 0, vy: 0, ground: true, atk: 0, roll: null }); run(G, 60, { jump: true, mx: 1 }); assert(seen.climb, 'ne se hisse pas');
+// Reconstruction, puis règles de l'aventure
+G = HO.newAdventure(I, {}); assert(I.H.every((h, i) => h === I.H0[i]) && !I.solids.some((q) => q.dead) && !I.hole.some((h) => h), 'île mal rebâtie'); HO.blast(G, I.altar.x, I.altar.y0, I.altar.z, 9, 50, { dig: 9 }); assert(!I.altar.dead && I.solids.every((q) => !q.gone || !q.gone.size) && I.H.every((h, i) => h >= I.H0[i] - 1.51), 'la quête doit rester possible');
+console.log('OK', JSON.stringify(seen));
