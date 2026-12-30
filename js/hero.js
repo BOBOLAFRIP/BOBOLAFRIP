@@ -6,7 +6,7 @@
 
   HO.loadCast = async function (renderer, matter, rt) {
     env = { matter, rt }; if (tex.ready) return; const D = HO.CAST.tex, an = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    await Promise.all(Object.keys(D).map((k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new T3.Texture(i); t.anisotropy = an; t.encoding = /N$/.test(k) ? T3.LinearEncoding : T3.sRGBEncoding; t.wrapS = t.wrapT = T3.RepeatWrapping; t.needsUpdate = true; tex[k] = t; ok(); }; i.onerror = () => no(new Error('texture ' + k)); i.src = D[k]; }))); tex.ready = true; HO.CAST.tex = {};
+    await Promise.all(Object.keys(D).map((k) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new T3.Texture(HO.taille(i, k)); t.anisotropy = an; t.encoding = /N$/.test(k) ? T3.LinearEncoding : T3.sRGBEncoding; t.wrapS = t.wrapT = T3.RepeatWrapping; t.needsUpdate = true; tex[k] = t; ok(); }; i.onerror = () => no(new Error('texture ' + k)); i.src = D[k]; }))); tex.ready = true; HO.CAST.tex = {};
   };
 
   // ---------------------------------------------------------------- Matières

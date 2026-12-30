@@ -6,13 +6,13 @@
 <meta name="claude:search" content="Hors Orbite is a 3D third-person adventure game in French. A stranded pilot explores a floating continent over 4 km wide: forests, dunes, snow, lava fields, marshes, crystal plains, 27 sanctuaries to discover. 12 weapons (sword, hammer, bow, spear, scythe, cannon...) and 24 powers (meteor, tornado, volcano, tidal wave, supernova...). Hoverboard, fast travel, world map. Sandbox mode makes the whole world destructible. Skinned characters, ray-traced light, 4K textures. Keyboard and mouse, gamepad, or touch joystick.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0d1c24">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/image.css">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="Vue 3D de l’aventure"></canvas>
-<div id="load"><h1>Hors Orbite</h1><p id="loadMsg">Préparation de l’île…</p><i id="bar"><u></u></i></div>
+<div id="load"><h1>Hors Orbite</h1><p id="loadMsg">Téléchargement du continent…</p><i id="bar"><u></u></i></div>
 
 <main id="menu">
   <h1>Hors Orbite</h1>
@@ -48,6 +48,14 @@
 <div id="world" class="big"><header><div><h2>Le continent</h2></div><button id="worldX" class="x">Fermer</button></header><div id="wBox"><canvas id="wmap" width="700" height="700" aria-label="Carte du monde"></canvas><div id="wInfo"><h3 id="wName"></h3><p id="wTxt"></p><button id="wGo" class="main">Y aller</button></div></div></div>
 <div id="end" class="sheet"><h2>Tu rentres chez toi</h2><p id="endP"></p><button id="stay" class="main">Continuer d’explorer</button><button id="back">Revenir au menu</button></div>
 
+<script>
+// Pendant le téléchargement (16 Mo) : la barre avance fichier par fichier, et une coupure de réseau se dit clairement
+(function () {
+  var poids = { 'cast.js': 17, 'people.js': 15, 'beasts.js': 5 }, n = 0, b = document.querySelector('#bar u'), est = function (e) { return e.target && e.target.tagName === 'SCRIPT' && e.target.src; };
+  document.addEventListener('load', function (e) { var s = est(e); if (s) b.style.width = Math.min(40, n += poids[s.split('/').pop()] || 0.1) + '%'; }, true);
+  document.addEventListener('error', function (e) { if (est(e)) { window.COUPE = 1; document.getElementById('loadMsg').textContent = 'Un fichier n’a pas pu être téléchargé. Vérifie ta connexion, puis recharge la page.'; } }, true);
+})();
+</script>
 <script src="vendor/three.min.js"></script>
 <script src="js/land.js"></script>
 <script src="js/arsenal.js"></script>
@@ -81,6 +89,7 @@
 <script src="js/audio.js"></script>
 <script src="js/beasts.js"></script>
 <script src="js/bestiary.js"></script>
+<script src="js/regie.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

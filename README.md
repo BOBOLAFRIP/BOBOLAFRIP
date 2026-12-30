@@ -116,9 +116,13 @@ Elles broutent, dorment, se suivent en troupeau et fuient les courses, les armes
 |---|---|---|
 | Léger | 14 × 512², 39 Mo | non |
 | Moyen (Auto sur téléphone) | 14 × 1024², 157 Mo | allégé |
-| Maximum (Auto sur PC) | 14 × 1792², 480 Mo (relief en 1024² sur téléphone) | complet |
+| Maximum (Auto sur PC) | 14 × 1792², 480 Mo (1024², 157 Mo sur téléphone) | complet |
 
-En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
+En Auto, le jeu part d'un niveau adapté à la puce, puis baisse la définition ou le niveau si l'image ralentit (`js/regie.js`) : une dizaine de secondes au plus sur un appareil très lent (simulé), et le niveau tenu est retenu une semaine. Choisir un niveau dans le menu remet tout à zéro.
+
+Mémoire graphique mesurée en jeu, tout compris, sur un écran de téléphone de 1080 × 2340 : 265 Mo en Léger, 500 Mo en Moyen. Sur PC en Maximum : 1,1 Go en 1080p, 1,4 Go en 4K (rendu limité à 6 millions de pixels).
+
+Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()` dans `js/main.js`) : un nouveau matériau doit donc exister, même caché, dans la scène à ce moment-là. Si le système reprend la carte graphique (contexte WebGL perdu), le jeu l'explique et se relance seul, un niveau plus bas si la mémoire manquait.
 
 ## Fichiers
 
@@ -146,6 +150,7 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 - `js/people.js` : corps et vêtements des habitants (6 Mo, produit par `tools/build-people.py`)
 - `js/villagers.js` : assemblage, gestes et affichage des habitants
 - `js/audio.js` : musique et bruitages synthétisés
+- `js/regie.js` : qualité automatique (aucun affichage)
 - `js/main.js` : commandes, caméra, interface, boucle
 
 ## Personnages
@@ -168,6 +173,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 - `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les neuf quêtes avec sauvegardes.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
+- `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
 - `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
 
 L'ancienne version, un jeu de course, reste dans l'historique git (commit `d5dd425`).
