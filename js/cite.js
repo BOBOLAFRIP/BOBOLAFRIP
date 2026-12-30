@@ -41,7 +41,7 @@
       rang(-w, D - G, (u, e, v) => P(u, d - T, e, T, 0, v), true); rang(D + G, w, (u, e, v) => P(u, d - T, e, T, 0, v), true);
       const lat = (i, n) => !o.plein && i >= n / 2; for (const k of [-1, 1]) rang(-d + 2 * T, d - 2 * T, (q, e, v) => P(k * (w - T), q, e, T, k * PI / 2, v), k > 0 ? (i, n) => lat(n - 1 - i, n) : lat);
       rang(-w, w, (u, e) => P(u, -d + T, e, T, PI, false), false);
-      const hw = Math.min(2.3, w * 0.34), hd = o.fin ? 0.9 : 1.25, noyau = bloc('noyau', o.nu || 0, -d + 2 * T + hd, hw, hd, s.y - 0.8, y + h, Object.assign({}, col, { f: 'noyau', sol: [w, d], haut2: h, tapis: o.fin ? null : [2 * d - 2 * hd - 2.2, D], lustre: h > 5.5 ? [[-7, 6], [7, 6], [0, 12], [-7, 15], [7, 15]] : null, st: ST.cloison }));
+      const hw = Math.min(2.3, w * 0.34), hd = o.fin ? 0.9 : 1.25, noyau = bloc('noyau', o.nu || 0, -d + 2 * T + hd, hw, hd, s.y - 0.8, y + h, Object.assign({}, col, { f: 'noyau', nom: o.nom, lum: o.lum, sol: [w, d], haut2: h, tapis: o.fin ? null : [2 * d - 2 * hd - 2.2, D], lustre: h > 5.5 ? [[-7, 6], [7, 6], [0, 12], [-7, 15], [7, 15]] : null, st: ST.cloison }));
       const lint = bloc('mur', D, d - T, G, T, y + dh, y + h, Object.assign({}, col, { f: 'linteau', nom: o.nom, lum: o.lum, ouvre: dh }), noyau);
       const [px, pz] = loc(bat, D, d + 0.6), [qx, qz] = loc(bat, D, d - 2.2); portes.push({ x: px, z: pz, a: bat.a, nom: o.nom, theme: o.theme, bat: bat.id, ix: qx, iz: qz, larg: 2 * G, haut: dh }); bat.creux = { w, d, h, porte: D }; meubler(w, d, o.theme, D, hd * 2 + 2 * T); lint.enseigne = o.nom; return noyau;
     }
