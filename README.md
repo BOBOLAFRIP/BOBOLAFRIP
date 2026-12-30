@@ -4,7 +4,7 @@ Jeu d'aventure en 3D dans le navigateur, sur PC et sur téléphone. Un pilote é
 
 Le continent mesure environ 4,4 km de large (15 km²) : forêts, dunes, neige, terres de lave, marais et plaines de cristal. Ses 27 sanctuaires, signalés par des colonnes de lumière, donnent chacun une arme ou un pouvoir.
 
-Un mode **bac à sable** ouvre tout le continent à la destruction : arbres, villages, forts et sol, qu'on peut percer jusqu'aux nuages. Les 12 armes et les 24 pouvoirs y sont disponibles d'emblée, l'énergie est sans fin, et le monde se rebâtit depuis le menu Pause.
+Un mode **bac à sable** ouvre tout le continent à la destruction : arbres, villages, forts et sol, qu'on peut percer jusqu'aux nuages. Les 12 armes et les 24 pouvoirs y sont disponibles d'emblée, l'énergie est sans fin, et le monde se rebâtit depuis le menu Pause, sans quitter l'endroit où l'on est.
 
 Pour jouer : ouvrir `index.html` (rien à installer).
 
@@ -24,11 +24,11 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | Changer d'arme | molette ou A | nom de l'arme | croix droite |
 | Pouvoirs | 1 à 6, R pour la page suivante, clic droit ou F pour le dernier | icônes, nom de la page pour la suivante | RB pour choisir, LB ou LT pour lancer |
 | Arsenal, carte du monde | Tab, G | icône d'armes, mini-carte | croix haut, croix bas |
-| Agir, parler | E | Agir | Y |
-| Pause, son | Échap, M | boutons en haut | Start |
+| Agir : parler, caresser, ramasser | E | Agir, ou l'étiquette à l'écran | Y |
+| Pause et journal des quêtes, son | Échap, M | boutons en haut | Start |
 | Ambiance d'image suivante | I | menu ou pause, Image et effets | |
 
-La partie se sauvegarde toute seule dans le navigateur. Depuis la carte, on voyage vers tout lieu déjà découvert (tous en bac à sable).
+La partie se sauvegarde toute seule dans le navigateur. Depuis la carte, on voyage vers tout lieu déjà découvert (tous en bac à sable) ; toucher un losange montre aussi qui habite là, qui a une quête à confier et quelles bêtes vivent autour.
 
 ## Les douze armes
 
@@ -96,6 +96,10 @@ L'aventure commence avec les trois premières, les neuf autres se trouvent dans 
 | Supernova | Une étoile gonfle, puis efface tout le paysage. |
 
 En aventure, la page Origine est connue dès le départ, les autres s'apprennent dans les sanctuaires. Les pouvoirs coûtent de l'énergie et ce qui sert à la quête reste intact.
+
+## Habitants et quêtes
+
+Soixante-douze habitants vivent dans sept lieux (Brumeval, Ashkar, Hutte des Lucioles, Citadelle de Prisme, Forge de Cendrelune, Monastère, Observatoire), en ermites et sur les routes. Ils travaillent, se promènent, bavardent, se cachent quand ça explose. Un **losange doré** au-dessus d'une tête : une quête à prendre ; un losange bleu : une quête à rendre. Neuf petites quêtes rapportent éclats, cœurs de vie et teintures. L'objectif principal s'affiche en or, la quête suivie en bleu ; la pause les liste toutes et permet de choisir celle à suivre. Pendant un dialogue, rien ne peut blesser le pilote.
 
 ## Animaux
 

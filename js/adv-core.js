@@ -144,7 +144,7 @@
     return touch;
   }
   function hurt(G, x, z, n) {
-    const p = G.p; if (G.sand || G.dome > 0 || p.safe > 0 || p.inv > 0 || p.dead) return; p.roll = p.cast = null;
+    const p = G.p; if (G.sand || G.talk || G.dome > 0 || p.safe > 0 || p.inv > 0 || p.dead) return; p.roll = p.cast = null;
     p.hp -= n; p.safe = 1.1; const d = hyp(p.x - x, p.z - z) || 1; p.vx += (p.x - x) / d * 9; p.vz += (p.z - z) / d * 9; p.vy = Math.max(p.vy, 4); p.ground = false; G.ev.push(['hurt']);
     if (p.hp <= 0) { p.dead = 2.4; G.ev.push(['dead']); }
   }
@@ -170,8 +170,9 @@
     if (!q.placed && near(I.shrine, 3) && Object.keys(q.hearts).length === 3) return { id: 'shrine', name: 'Poser les cœurs' };
     if (q.boss && !q.done && near(I.gate, 3.2)) return { id: 'gate', name: 'Franchir le portail' };
     if (!I.fire.out && near(I.fire, 2.4) && p.hp < p.max) return { id: 'fire', name: 'Se reposer' };
-    if (HO.petAction) return HO.petAction(G);
-    return null;
+    const pet = HO.petAction && HO.petAction(G), who = pet && HO.folkAction && HO.folkAction(G); if (!who) return pet || null;
+    // Un animal et un habitant à portée : celui que le pilote regarde. Une bête qui le suit, ou un objet de quête, ne vole jamais la place
+    const s = (o) => { const x = o.x - p.x, z = o.z - p.z, d = hyp(x, z) || 1; return d - (x * Math.sin(p.face) + z * Math.cos(p.face)) / d; }; return who.id === 'folk' && !(pet.a.follow > 0) && s(pet.a) + 0.4 < s(who.v) ? pet : null;
   };
   const heartFree = HO.heartFree = (G, id) => (id === 'ruines' ? G.puzzle.state === 'won' : id === 'poste' ? !G.foes.some((f) => f.kind === 'drone' && f.hp > 0 && hyp(f.hx - HO.PLACES.poste[0], f.hz - HO.PLACES.poste[1]) < 12) : true);
 
