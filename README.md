@@ -155,6 +155,7 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/moves.js` : gestes du pilote (frappes, appuis, roulade, vol, incantations)
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
 - `js/hero.js` : matières et animation des personnages, sentinelles
+- `js/armure.js` : armure de nanites, modelée en code : plaques, casque, marée qui la forme, souffles et rayon
 - `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, ambiances et panneau Image
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
 - `js/folk.js` : habitants, dialogues et petites quêtes (aucun affichage)
@@ -185,6 +186,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 - `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les douze quêtes avec sauvegardes.
 - `node tests/trafic.js` : fait rouler la ville : à droite, sans collision, arrêt devant le joueur, épaves, rue détruite, départ et retour.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
+- `node tests/armure-image.js` : la coque de l'armure est saine : poids, instants d'arrivée, symétrie, budget de triangles.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 - `node tests/ville.js` : rues libres, immeubles bien posés, portes et escaliers praticables, écroulement d'une tour, temps de calcul, et le reste du monde inchangé.
 - `node tests/rues.js` : chaussées, trottoirs et accès de la place dégagés, tout le mobilier dessiné et cassable, chaussée creusable.
