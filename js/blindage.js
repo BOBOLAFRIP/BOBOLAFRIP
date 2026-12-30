@@ -52,9 +52,9 @@
 
   HO.stepArmure = function (G, inp, dt) {
     const p = G.p, a = p.arm || (p.arm = HO.newArmure()), say = (t) => G.ev.push(['deny'], ['say', t]); let lutte = false; for (const f of G.foes) if (f.hp > 0 && f.aware) lutte = true;
-    const nx = G.found.has(NEXUS); if (nx && a.nexus === false) { a.e = 1; a.cd = 0; G.ev.push(['nexus'], ['say', 'Nexus : ton armure encaisse moitié plus et se répare plus vite']); } a.nexus = nx;
+    const nx = G.found.has(NEXUS); if (nx && a.nexus === false) { a.e = 1; a.cd = 0; G.ev.push(['nexus'], ['say', 'Nexus : armure renforcée']); } a.nexus = nx;
     if (inp.suit) { // l'appui ne compte qu'une fois, même si l'image est découpée en plusieurs pas
-      inp.suit = false; if (p.dead || G.talk) { /* sans effet */ } else if (!a.on && a.cd > 0) say(`Les nanites se réparent : encore ${Math.ceil(a.cd)}\u00a0s`); else { a.on = !a.on; if (!a.on) a.tir = 0; G.ev.push(['armure', a.on], ['save']); } }
+      inp.suit = false; if (p.dead || G.talk) { /* sans effet */ } else if (!a.on && a.cd > 0) say(`Armure prête dans ${Math.ceil(a.cd)}\u00a0s`); else { a.on = !a.on; if (!a.on) a.tir = 0; G.ev.push(['armure', a.on], ['save']); } }
     if (p.dead && a.on) { a.on = false; a.e = Math.max(a.e, 0.6); }
     a.k = clamp(a.k + (a.on ? dt / MET : -dt / (a.brise > 0 ? 0.35 : OTE)), 0, 1); a.choc = Math.max(0, a.choc - dt * 2.4); a.brise = a.on ? 0 : Math.max(0, a.brise - dt * 0.8); a.recharge = Math.max(0, a.recharge - dt);
     if (a.k >= 1 && !a.plein) { a.plein = true; recule(G, 6, 8); G.ev.push(['verrou']); } else if (!a.on) a.plein = false;
@@ -63,7 +63,7 @@
     a.calme += dt; if (a.cd > 0) { a.cd = Math.max(0, a.cd - dt * (nx ? 1.4 : 1)); a.e = 0.5 * (1 - a.cd / A.repos); if (!a.cd) G.ev.push(['prete'], ['say', 'Armure prête']); } else if (G.sand) a.e = 1; else if (a.calme > A.delai && !lutte && !a.tir) a.e = Math.min(1, a.e + dt / A.repare * (nx ? 1.8 : 1) * (a.on ? 1 : 1.5));
 
     if (inp.ray) {
-      inp.ray = false; if (p.dead || G.talk || a.tir > 0 || p.cast || p.climb) { /* sans effet */ } else if (!a.on || a.k < 0.9) say('Le rayon part de l’armure : mets-la d’abord'); else if (a.recharge > 0) G.ev.push(['deny']); else if (!G.sand && p.mana < A.mana) say('Pas assez d’énergie'); else if (!G.sand && a.e <= A.use + 0.02) say('Armure trop abîmée pour tirer');
+      inp.ray = false; if (p.dead || G.talk || a.tir > 0 || p.cast || p.climb) { /* sans effet */ } else if (!a.on || a.k < 0.9) say('Mets d’abord ton armure'); else if (a.recharge > 0) G.ev.push(['deny']); else if (!G.sand && p.mana < A.mana) say('Pas assez d’énergie'); else if (!G.sand && a.e <= A.use + 0.02) say('Armure trop abîmée pour tirer');
       else { a.tir = A.charge + A.tir + A.fin; a.tic = 0; if (!G.sand) { p.mana -= A.mana; a.e -= A.use; a.calme = 0; } p.atk = p.buf = 0; if (p.roll) p.roll = null; G.ev.push(['rayonne']); }
     }
     if (a.tir > 0) { // bien campé, ou suspendu en l'air, le pilote fait face à la cible

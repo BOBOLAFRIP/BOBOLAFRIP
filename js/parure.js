@@ -31,7 +31,7 @@
       image(dt, aura) {
         const G = o.G(), p = G.p, a = p.arm; if (!a) return; const g = Math.round(a.k * 18); if (g !== grain && !a.brise) { grain = g; fx('grain', a.k); } if (a.brise) grain = g;
         const bouge = a.k > 0 && a.k < 1 ? S(a.k * Math.PI) : 0, feu = Math.max(a.charge * 0.7, a.ray), w = o.calme ? 0 : bouge * 0.95 + feu * 0.5 + a.k * 0.25; this.recul += (w - this.recul) * Math.min(1, dt * 7);
-        const e = Math.max(bouge * 1.5, feu * 2.2, a.choc > 0.6 ? 1.6 : 0); if (e > 0.02) { aura.color.lerp(lum[a.teinte], Math.min(1, e)); aura.intensity = Math.max(aura.intensity, e); aura.position.set(p.x + S(p.face) * 0.7, p.y + 1.25, p.z + Math.cos(p.face) * 0.7); }
+        const e = Math.max(bouge * 1.5, feu * 1.4, a.choc > 0.6 ? 1.3 : 0); if (e > 0.02) { aura.color.lerp(lum[a.teinte], Math.min(1, e)); aura.intensity = Math.max(aura.intensity, e); aura.position.set(p.x + S(p.face) * 0.95, p.y + 1.25, p.z + Math.cos(p.face) * 0.95); }
       },
       hud(dt, parle) {
         const G = o.G(), p = G.p, a = p.arm, mis = a.on && a.k > 0.5, k = (a.on ? 1 : 0) + (mis ? 2 : 0) + ((save.armure || 0) < 1 ? 4 : 0) + (a.cd > 0 ? 8 : 0) + 16 * a.teinte + (!G.sand && (p.mana < HO.ARMURE.mana || a.e <= HO.ARMURE.use + 0.02) ? 256 : 0) + (a.nexus ? 512 : 0);
