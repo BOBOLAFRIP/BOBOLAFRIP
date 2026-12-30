@@ -1,0 +1,30 @@
+// Port-Altaïr assemblé et malmené : rayon, débris, tours abattues, ville rebâtie : node tests/chaos.js
+const assert = require('assert'); for (const f of ['land', 'cite', 'arsenal', 'adv-core', 'rues', 'powers', 'blindage', 'fauna', 'folk', 'trafic']) require(`../js/${f}.js`);
+const HO = globalThis.HO, V = HO.CITE, hyp = Math.hypot; let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; HO.TRAFIC.quota = HO.TRAFIC.QUOTA.high;
+const neuf = (sand, arm) => { const I = HO.makeIsland(), G = HO.newAdventure(I, sand ? null : { met: 1 }, sand); HO.travel(G, 27); G.foes.length = 0; run(G, 30); if (arm) { run(G, 1, { suit: true }); run(G, 120); } return G; };
+const run = (G, n, o, f) => { for (let i = 0; i < n; i++) { HO.stepAdventure(G, Object.assign({ mx: 0, mz: 0, cast: -1 }, o), 1 / 60); HO.stepFauna(G, 1 / 60); G.ev.length = G.fauna.ev.length = 0; assert(Number.isFinite(G.p.x + G.p.y + G.p.z), 'joueur invalide'); if (f && f(i)) return i; } return n; };
+const route = (G) => G.trafic.autos.filter((c) => !c.m.vol && c.st === 'route' && !c.gone && c.d2 < 43).sort((a, b) => a.d2 - b.d2);
+
+// Une tour abattue sous les pieds du pilote ou sur sa tête : il finit au sol, vivant, et libre de marcher
+for (const nom of ['altair', 'jumelles', 'aiguille']) for (const toit of [true, false]) { const G = neuf(false, toit), p = G.p, I = G.I, b = V.bats.find((q) => q.nom === nom), l = I.solids.filter((q) => q.bat === b.id), top = l.reduce((a, q) => (!a || q.y1 > a.y1 && q.kind !== 'enseigne' ? q : a), null);
+  if (toit) { p.x = top.x; p.z = top.z; p.y = top.y1 + 0.1; } else { p.x = b.x; p.z = b.z + 6; for (let k = 0; k < 60 && HO.floorAt(G, p.x, p.z, V.y + 60)[0] < V.y + 6; k++) p.z -= 0.4; p.y = HO.floorAt(G, p.x, p.z, V.y + 1.2)[0]; }
+  p.vx = p.vy = p.vz = 0; run(G, 10); for (const q of l.filter((o) => o.kind === 'etage' || o.kind === 'noyau').sort((a, c) => a.y0 - c.y0).slice(0, 4)) if (!q.dead) HO.breakSolid(G, q, 0, 1, 6);
+  run(G, 600); assert(top.dead, nom + ' tient encore'); assert(!p.dead && p.y > I.height(p.x, p.z) - 0.3 && p.y < V.y + 2, `${nom} : pilote à y ${p.y.toFixed(1)}`); let m = 0; for (const [mx, mz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const x = p.x, z = p.z; run(G, 60, { mx, mz, run: true }); m = Math.max(m, hyp(p.x - x, p.z - z)); } assert(m > 2, nom + ' : pilote coincé'); }
+console.log('Tours abattues, dedans et sur le toit : le pilote s’en sort');
+
+// Le rayon de poitrine détruit un engin ; un bloc lancé aussi
+{ const G = neuf(true, true), p = G.p; let n = 0; for (let e = 0; e < 2; e++) { p.x = V.x + 20; p.z = V.z + 14; run(G, 400, null, () => route(G).length > 1 && !p.arm.recharge); const c = route(G)[0]; if (!c) continue; p.x = c.x + Math.cos(c.face) * 7; p.z = c.z - Math.sin(c.face) * 7; p.y = G.I.height(p.x, p.z); let ray = true; run(G, 90, null, () => { p.face = Math.atan2(c.x - p.x, c.z - p.z); p.aim = { x: c.x, y: c.y + 0.6, z: c.z }; p.aimed = true; HO.stepAdventure(G, { mx: 0, mz: 0, cast: -1, ray, aim: p.aim }, 1 / 60); ray = false; }); if (c.st === 'epave') n++; } assert(n > 0, 'le rayon traverse les voitures sans rien leur faire');
+  run(G, 200, null, () => route(G).length > 0); const c = route(G)[0], hp = c.hp, o = { x: c.x + 3, y: c.y + 0.7, z: c.z, vx: -20, vy: 0, vz: 0, size: 1.4, st: 'thrown' }; let ok = false; for (let i = 0; i < 20 && !ok; i++) { o.x -= 0.3; ok = HO.percute(G, o); } assert(ok && (c.st === 'epave' || c.hp < hp), 'le bloc passe à travers la voiture'); }
+console.log('Rayon et débris contre les engins : vérifiés');
+
+// Rebâtir, même temps figé : immeubles entiers, rien en l'air, personne sous le sol
+{ const G = neuf(true), I = G.I, p = G.p, port = new Map(); for (const q of I.solids) for (const u of q.up || []) port.set(u, (port.get(u) || []).concat(q)); for (let r = 0; r < 4; r++) { for (const q of I.solids) if (q.role === 'cite' && !q.dead && Math.random() < 0.25) HO.breakSolid(G, q, Math.random() - 0.5, Math.random() - 0.5, 3); for (let i = 0; i < 25; i++) HO.blast(G, p.x + (Math.random() - 0.5) * 60, V.y + Math.random() * 6, p.z + (Math.random() - 0.5) * 60, 9, 12, { dig: 3 }); run(G, 400); G.slow = 3; HO.rebuild(G, p.x, p.z, 46);
+    const air = [...port].filter(([u, l]) => !u.dead && l.every((q) => q.dead)).map(([u]) => u.kind); assert(!air.length, 'volumes en l’air : ' + air.slice(0, 5)); assert(p.y > I.height(p.x, p.z) - 0.05, 'pilote sous le sol'); for (const v of G.folk.active) assert(v.y > I.height(v.x, v.z) - 0.1, v.id + ' sous le sol'); for (const c of G.trafic.autos) assert(c.gone || c.st === 'tenue' || c.y > I.height(c.x, c.z) - 0.1, c.m.id + ' sous le sol'); G.slow = 0; p.x = V.x + (r - 1.5) * 20; p.z = V.z + 10; p.y = HO.floorAt(G, p.x, p.z, V.y + 2)[0]; } }
+console.log('Ville rebâtie : rien ne flotte, personne n’est enterré');
+
+// Un souffle sur la place : les habitants fuient sans s'arrêter sur la chaussée, puis reviennent
+{ const G = neuf(false), I = G.I; let rue = 0, fuite = 0; for (const id of ['jules', 'naima', 'odile', 'solene']) { const v = G.folk.by[id]; G.p.x = v.x + 9; G.p.z = v.z; G.p.y = I.height(G.p.x, G.p.z); run(G, 30); HO.blast(G, v.x + 3, v.y + 0.5, v.z + 1, 2.5, 3, {}); run(G, 420, null, () => { if (v.st !== 'job') fuite++; if (HO.solVille(v.x, v.z) === 'rue') rue++; }); } assert(fuite > 200, 'personne ne fuit'); assert(rue < 420, `${rue} images sur la chaussée`); console.log(`Fuite : ${(rue / 60).toFixed(1)} s sur la chaussée pour quatre habitants`); }
+
+// Après une explosion, les traces des passants se refont peu à peu : pas d'image longue
+{ const G = neuf(true); run(G, 120); let pire = 0; for (let k = 0; k < 8; k++) { HO.blast(G, G.p.x + 18 * Math.cos(k), V.y + 1, G.p.z + 18 * Math.sin(k), 6, 9, { dig: 1 }); run(G, 1); const t = process.hrtime.bigint(); run(G, 1); pire = Math.max(pire, Number(process.hrtime.bigint() - t) / 1e6); } assert(pire < 30, `image de ${pire.toFixed(0)} ms`); console.log(`Image la plus longue après un souffle : ${pire.toFixed(1)} ms`); }
+console.log('OK');
