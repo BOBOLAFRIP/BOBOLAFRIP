@@ -53,7 +53,7 @@
         const q = Math.round(f * 60) / 60; if (q !== plein) { plein = q; saut.style.setProperty('--f', q); barre.style.transform = `scaleX(${q})`; }
         if (dep > 0) { dep = Math.max(0, dep - dt); saut.style.transform = !o.calme && dep ? `scale(${(1 + 0.14 * S(dep / 0.5 * Math.PI)).toFixed(3)})` : ''; } // le bouton confirme d'un battement
         // Les deux premiers vols, une bulle dit comment lâcher le bouton
-        vole = p.fly && !on ? vole + dt : 0; if (ok && vole > 0.35 && (save.saut || 0) < 2 && !o.talk.on && parure.libre()) { save.saut = (save.saut || 0) + 1; o.store(); if (tel) parure.montre(saut, 'Voler sans garder le doigt', 'Garde Sauter, glisse jusqu’au cadenas.', 7, innerHeight <= 480 ? esq : $('magic')); else parure.montre(vol, 'Rester en l’air', held.manette ? 'Garde A et appuie sur RB : le vol se bloque.' : 'Appuie sur B, sans garder Espace.', 7); }
+        vole = p.fly && !on ? vole + dt : 0; if (ok && vole > 0.35 && (save.saut || 0) < 2 && !o.talk.on && (innerHeight > 480 || !$('msg').className) && parure.libre()) { save.saut = (save.saut || 0) + 1; o.store(); if (tel) parure.montre(saut, 'Voler sans garder le doigt', 'Garde Sauter, glisse jusqu’au cadenas.', 7, innerHeight <= 480 ? esq : $('magic')); else parure.montre(vol, 'Rester en l’air', held.manette ? 'Garde A et appuie sur RB : le vol se bloque.' : 'Appuie sur B, sans garder Espace.', 7); }
       },
     };
   };
