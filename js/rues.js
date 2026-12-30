@@ -34,7 +34,7 @@
   // ---- Mobilier : appelé par land.js une fois les immeubles posés
   HO.villeRues = function (ctx, s) {
     const { put, cyl, box, on, take } = ctx, solids = ctx.solides ? ctx.solides() : ctx.solids, X = C.x, Z = C.z, Y = s.y, NO = [0, 0, 0], r = HO.maths.rng(27182), GRIS = [0.2, 0.21, 0.24], PIERRE = [0.4, 0.38, 0.36], BOIS = [0.3, 0.18, 0.1], FEUILLE = [0.08, 0.17, 0.06], premier = solids ? solids.length : 0; for (let i = 0; i < 5; i++) r();
-    const pris = [], libre = (u, v, R) => pris.every((q) => hyp(q[0] - u, q[1] - v) > q[2] + R), note = (u, v, R) => { pris.push([u, v, R]); take(X + u, Z + v, R); };
+    const pris = (C.portes || []).map((q) => [q.x + S(q.a) * 1.3 - X, q.z + K(q.a) * 1.3 - Z, 1.5]), libre = (u, v, R) => pris.every((q) => hyp(q[0] - u, q[1] - v) > q[2] + R), note = (u, v, R) => { pris.push([u, v, R]); take(X + u, Z + v, R); };
     const rond = (k, u, v, R, h, col, o) => { note(u, v, R); return cyl(k, X + u, Z + v, R, Y - 0.1, Y + h, col || GRIS, Object.assign({ v: r(), turn: 0 }, o)); };
     const cube = (k, u, v, hx, h, hz, a, col, o) => { note(u, v, Math.min(hx, hz) + 0.2); return box(k, X + u, Y + h / 2 - 0.05, Z + v, hx, h / 2 + 0.05, hz, a || 0, col || GRIS, Object.assign({ v: r() }, o)); };
     const fleurs = (u, v) => { note(u, v, 0.85); return put({ t: 'sph', kind: 'massif', x: X + u, z: Z + v, y: Y + 0.2, r: 0.8, y0: Y - 0.1, y1: Y + 0.5, col: FEUILLE, emi: NO, turn: r() * 6.28, v: r(), mou: true }); }; // on traverse les fleurs
