@@ -116,6 +116,7 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 - `js/arsenal.js` : armes et pouvoirs, leurs réglages et où les trouver
 - `js/adv-core.js` : règles, ennemis, énigme, sauvegarde (aucun affichage)
 - `js/powers.js` : destruction et pouvoirs (aucun affichage)
+- `js/decor.js` : maisons, forts, mobilier, espèces d'arbres et tapis végétal, en petits modèles instanciés attachés à chaque pièce
 - `js/terrain.js` : tuiles du sol à détail variable, eau, objets chargés autour du joueur, atlas
 - `js/island.js` : décor, modélisé en code, relief modifiable en direct
 - `js/ruin.js` : débris, objets qui basculent, effets des six premiers pouvoirs
@@ -141,5 +142,6 @@ La marche et la course suivent des courbes d'angles d'articulations. Les frappes
 
 - `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
+- `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 
 L'ancienne version, un jeu de course, reste dans l'historique git (commit `d5dd425`).
