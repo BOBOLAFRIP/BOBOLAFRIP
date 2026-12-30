@@ -100,7 +100,7 @@
   if (HO.blast) {
     const blast = HO.blast, cut = HO.cut;
     HO.blast = function (G, x, y, z, r, n, o) { blast(G, x, y, z, r, n, o); if (!G.fauna) return; hurtAt(G, x, y, z, r + 0.4, n); const q = o && o.quiet; scare(G, x, z, q ? r + 7 : r * 3.2 + 14); };
-    HO.cut = function (G, m, sx, sz) { cut(G, m, sx, sz); const F = G.fauna, p = G.p; if (!F) return; const w = HO.WEAPONS[p.wep], R = m.reach || w.reach, arc = m.arc === undefined ? (w.arc === undefined ? 0.3 : w.arc) : m.arc; for (const a of F.list) { const sp = SP[a.sp], dx = a.x - p.x, dz = a.z - p.z, d = hyp(dx, dz); if (d < R + 9 && d >= R + sp.r) flee(G, a, p.x, p.z); if (d > R + sp.r || p.hits.has(a) || a.y > p.y + 2.6 || a.y + sp.h * 1.6 < p.y - 0.4 || (!m.all && dx * sx + dz * sz < arc * d && d > sp.r + 0.6)) continue; p.hits.add(a); knock(G, a, dx * 0.7 + sx, dz * 0.7 + sz, 5 + m.dmg * 1.6, m.dmg); G.ev.push(['clash', { x: p.x + dx * 0.7, y: a.y + sp.h * 0.8, z: p.z + dz * 0.7 }]); } };
+    HO.cut = function (G, m, sx, sz) { cut(G, m, sx, sz); const F = G.fauna, p = G.p; if (!F) return; const w = HO.WEAPONS[p.wep], R = m.reach || w.reach, arc = m.arc === undefined ? (w.arc === undefined ? 0.3 : w.arc) : m.arc; for (const a of F.list) { const sp = SP[a.sp], dx = a.x - p.x, dz = a.z - p.z, d = hyp(dx, dz); if (d < R + 9 && d >= R + sp.r) flee(G, a, p.x, p.z); if (d > R + sp.r || p.hits.has(a) || a.y > p.y + 2.6 || a.y + sp.h * 1.6 < p.y - 0.4 || (!m.all && dx * sx + dz * sz < arc * d && d > sp.r + 0.6)) continue; p.hits.add(a); knock(G, a, dx * 0.7 + sx, dz * 0.7 + sz, 5 + m.dmg * 1.6, m.dmg); G.ev.push(['clash', { x: p.x + dx * 0.7, y: a.y + sp.h * 0.8, z: p.z + dz * 0.7, mat: 'plante' }]); } };
   }
 
   // ---- Humeurs

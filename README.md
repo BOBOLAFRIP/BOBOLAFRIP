@@ -184,7 +184,8 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/trafic.js` : circulation de Port-Altaïr, règles et sons (aucun affichage) ; `js/engins.js` : ses véhicules, feux, traînées et fumées ; `js/passants.js` : ses passants, marche enregistrée puis rejouée par la carte graphique ; `js/plan.js` : la ville sur les deux cartes
 - `js/people.js` : corps et vêtements des habitants (6 Mo, produit par `tools/build-people.py`)
 - `js/villagers.js` : assemblage, gestes et affichage des habitants
-- `js/audio.js` : musique et bruitages synthétisés
+- `js/audio.js` : moteur de sons (décodage à la demande, place dans l'espace, écho, voix, limiteur) ; `js/bruitages.js` : quel son pour quel geste, quelle matière et quel lieu, ambiances et musique
+- `js/sons.js` (5,3 Mo) et `js/musique.js` (2,1 Mo) : sons enregistrés, chargés après le premier geste, produits par `tools/build-sons.py` depuis la liste `tools/sons-liste.py`
 - `js/regie.js` : qualité automatique (aucun affichage)
 - `js/main.js` : commandes, caméra, interface, boucle
 
@@ -202,6 +203,24 @@ Les 92 habitants partent des mêmes données : sept corps, deux peaux chacun, de
 
 Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), changée en maillage puis allégée en deux niveaux de détail. Après une retouche : `node tools/build-fauna.js [espèce,espèce]` (Node seul, rien à installer).
 
+## Crédits des sons
+
+Aucun son n'est synthétisé par le jeu : tous sont des enregistrements libres, modifiés (coupés, filtrés, mélangés, mis au même niveau, compressés en MP3).
+
+| Source | Auteurs | Licence |
+|---|---|---|
+| [0 A.D.](http://www.wildfiregames.com/), bruitages et musiques | Wildfire Games | [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/) |
+| [MegaGlest](https://megaglest.org/) | The Glest Team, The MegaGlest Team | CC BY-SA 3.0 |
+| [Unknown Horizons](http://www.unknown-horizons.org/) | The Unknown Horizons Team | CC BY-SA 3.0 |
+| [Minetest Game](https://www.minetest.net/) | Mito551 | CC BY-SA 3.0 |
+| Minetest Game | Angel_Perez_Grandi, cmusounddesign, dheming, dobroide, Dynamicell, Erdie, HazMatt, InspectorJ, lsprice, Tomlija | [CC BY 3.0](http://creativecommons.org/licenses/by/3.0/) |
+| Minetest Game | Halion, lolamadeus, mypantsfelldown, Ryding, steveygos93, worthahep88, Yuval | CC0 1.0 |
+| game-sound-effects | Kenney (kenney.nl), auteurs OpenGameArt, clips Freesound (FSD50K) | CC0 1.0 |
+| [SFX Kit](https://github.com/wyzowl/sfx-kit) | Wyzowl | CC0 1.0 |
+| Échantillons de Sonic Pi (freesound.org) | EcoDTR, Halgrimm, ani_music, kaligari | CC0 1.0 |
+
+`js/sons.js` et `js/musique.js`, qui contiennent ces œuvres dérivées, se partagent donc sous CC BY-SA 3.0. Le détail, fichier par fichier, se lit dans `tools/sons-liste.py`.
+
 ## Test
 
 - `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties, sans puis avec l'armure.
@@ -215,6 +234,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 - `node tests/ville.js` : rues libres, immeubles bien posés, portes et escaliers praticables, écroulement d'une tour, temps de calcul, et le reste du monde inchangé.
 - `node tests/rues.js` : chaussées, trottoirs et accès de la place dégagés, tout le mobilier dessiné et cassable, chaussée creusable.
 - `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
+- `node tests/sons.js` : chaque son demandé existe, poids, en-têtes MP3, boucles, licences et crédits complets, moteur essayé sur un faux contexte audio.
 - `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
 
 L'ancienne version, un jeu de course, reste dans l'historique git (commit `d5dd425`).

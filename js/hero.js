@@ -183,6 +183,7 @@
     let ph = 0, amp = 0, rn = 0, air = 0, swim = 0, lean = 0, turn = 0, last = 0, show = 0, blink = 0, lid = 2, crouch = 0, wasAir = false, talkK = 0; const w = V(0, 0, 0), qh = new T3.Quaternion(), ease = (a, z, k, dt) => a + (z - a) * Math.min(1, dt * k);
     return {
       root, scarf, body: b, who, fx, armure, get tip() { return sword.tip; }, get moves() { return moves; }, get sword() { return sword; }, reset() { if (scarf) scarf.pts = null; if (sword) sword.reset(); if (moves) moves.reset(); },
+      get foulee() { return ph; }, // un tour par foulée : js/bruitages.js y accroche le bruit des pas
       pose(p, dt, t, G) {
         time.value = t; const sp = p.speed || 0, up = !(p.ground || p.swim); rn = ease(rn, clamp((sp - 2.6) / 2.6, 0, 1), 7, dt); ph += dt * sp / mix(1.45, 2.9, rn); // une foulée couvre la distance réellement parcourue
         amp = ease(amp, up ? 0 : clamp(sp / 1.6, 0, 1), 9, dt); air = ease(air, up ? 1 : 0, 11, dt); swim = ease(swim, p.swim ? 1 : 0, 6, dt); if (wasAir && !up) crouch = 1; wasAir = up; crouch = Math.max(0, crouch - dt * 3.6); let da = p.face - last; da = Math.atan2(S(da), C(da)); last = p.face; turn = ease(turn, clamp(da / Math.max(dt, 0.004) * 0.05, -0.28, 0.28) * amp, 6, dt); lean = ease(lean, mix(0.04, 0.2, rn) * amp + swim * 0.95, 7, dt);
