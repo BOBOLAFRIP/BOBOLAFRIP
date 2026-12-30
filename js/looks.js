@@ -5,7 +5,7 @@
   //     bas/haut = teinte des ombres et des lumières, noir = voile dans les ombres, blanc = plafond, gam = gamma
   // v = curseurs, le reste : ca aberration, seuil et teinte du halo, sale objectif, ink contours, pose aplats, trame points
   const LOOKS = HO.LOOKS = [
-    { id: 'naturel', name: 'Naturel', c: { ex: 1, co: 1.08, vib: 0.12, sat: 1.01, bas: [-0.006, 0, 0.012], haut: [0.004, 0.002, 0] }, v: { net: 0.4, clar: 0.22, ao: 0.8, halo: 0.42, vig: 0.5 } },
+    { id: 'naturel', name: 'Naturel', c: { ex: 1.02, co: 1.13, vib: 0.2, sat: 1.01, bas: [-0.01, 0, 0.014], haut: [0.004, 0.002, 0] }, v: { net: 0.4, clar: 0.3, ao: 0.85, halo: 0.42, vig: 0.5 } },
     { id: 'cinema', name: 'Cinéma', c: { ex: 0.9, co: 1.17, wb: [1.03, 1, 0.97], sat: 0.9, vib: 0.12, bas: [-0.035, 0.012, 0.04], haut: [0.045, 0.012, -0.04], noir: 0.012 }, v: { net: 0.3, clar: 0.3, ao: 0.9, flou: 0.22, halo: 0.45, grain: 0.22, vig: 0.85, bandes: 0.8 }, ca: 0.14, teinte: [1.1, 0.95, 0.85] },
     { id: 'eclatant', name: 'Éclatant', c: { ex: 1.06, co: 1.13, sat: 1.08, vib: 0.38, bas: [-0.01, 0, 0.018], haut: [0.004, 0.006, 0.004] }, v: { net: 0.55, clar: 0.38, ao: 0.85, halo: 0.5, vig: 0.3 } },
     { id: 'onirique', name: 'Onirique', c: { ex: 1.06, co: 0.9, wb: [1.03, 0.99, 1.04], sat: 0.96, vib: 0.25, bas: [0.03, 0.005, 0.05], haut: [0.03, 0, 0.02], noir: 0.035, gam: 1.02 }, v: { net: 0.1, clar: 0, ao: 0.65, flou: 0.45, halo: 0.78, vig: 0.25 }, seuil: 0.42, teinte: [1.05, 0.93, 1.05], ca: 0.1 },
@@ -36,16 +36,16 @@
   // Pastille d'une ambiance : ciel, feuillage, pierre et couchant passés dans son étalonnage
   const swatch = (L) => 'linear-gradient(100deg,' + [[0.05, 0.12, 0.22], [0.16, 0.32, 0.45], [0.6, 0.42, 0.24], [1.5, 0.5, 0.14], [0.35, 0.06, 0.03]].map((c, i) => { const o = grade(L, c[0], c[1], c[2], [0, 0, 0]).map((x) => Math.round(x * 255)); return `rgb(${o}) ${i * 25}%`; }).join() + ')';
 
-  HO.makeLooks = function (post, x) { // x : save, store, calm, resize, say, show, screen, close
+  HO.makeLooks = function (post, x) { // x : save, store, calm, resize, redraw, say, show, screen, eco, click, camera
     const $ = (i) => document.getElementById(i), S = x.save.img = Object.assign({ look: 'naturel', force: 1, aa: 'auto', v: {} }, x.save.img && typeof x.save.img === 'object' ? x.save.img : 0); if (!S.v || typeof S.v !== 'object') S.v = {};
     if (!AAS.some((a) => a[0] === S.aa)) S.aa = 'auto'; S.force = clamp(+S.force || 0, 0, 1); for (const k in S.v) if (!Number.isFinite(S.v[k])) delete S.v[k]; let from = 'menu', fresh = 0, shown = '';
     const tex = new T3.Data3DTexture(new Uint16Array(N * N * N * 4), N, N, N); tex.type = T3.HalfFloatType; tex.format = T3.RGBAFormat; tex.minFilter = tex.magFilter = T3.LinearFilter; tex.unpackAlignment = 8; post.lut(tex);
     const look = () => LOOKS.find((l) => l.id === S.look) || LOOKS[0], base = LOOKS[0], mix = (a, b) => a + (b - a) * S.force;
-    // Valeur d'un curseur : celle du joueur, sinon celle de l'ambiance. Un téléphone en qualité légère part sans les effets coûteux
-    const def = (k) => { const v = mix(base.v[k] || 0, look().v[k] || 0); return x.tiny() && (k === 'ao' || k === 'flou') ? 0 : v; }, val = (k) => (S.v[k] === undefined ? def(k) : clamp(S.v[k], 0, 1));
+    // Valeur d'un curseur : celle du joueur, sinon celle de l'ambiance. Un téléphone part sans les effets coûteux
+    const def = (k) => { const v = mix(base.v[k] || 0, look().v[k] || 0); return x.eco().includes(k) ? 0 : v; }, val = (k) => (S.v[k] === undefined ? def(k) : clamp(S.v[k], 0, 1));
     function bake() { const L = look(), key = L.id + S.force; if (key === shown) return; shown = key; const a = table(base), b = table(L), d = tex.image.data, h = T3.DataUtils.toHalfFloat, k = S.force; for (let i = 0, j = 0; i < a.length; i += 3, j += 4) { d[j] = h(a[i] + (b[i] - a[i]) * k); d[j + 1] = h(a[i + 1] + (b[i + 1] - a[i + 1]) * k); d[j + 2] = h(a[i + 2] + (b[i + 2] - a[i + 2]) * k); d[j + 3] = 15360; } tex.needsUpdate = true; }
     function apply() {
-      const L = look(), P = post.P, w = L.teinte || W0; bake(); for (const [k] of SL) P[k] = val(k); P.halo *= 1.1; P.vig *= 1.3; P.ca = (L.ca || 0) * S.force; P.seuil = mix(0.95, L.seuil || 0.95); P.teinte = w.map((c) => mix(1, c)); P.sale = (L.sale || 0) * S.force; P.ink = (L.ink || 0) * S.force; P.pose = L.pose && S.force > 0.05 ? L.pose : 0; P.trame = (L.trame || 0) * S.force; P.rayons = x.tiny() ? 0 : 1; P.calme = x.calm; fresh = 20;
+      const L = look(), P = post.P, w = L.teinte || W0; bake(); for (const [k] of SL) P[k] = val(k); P.halo *= 1.1; P.vig *= 1.3; P.ca = (L.ca || 0) * S.force; P.seuil = mix(0.95, L.seuil || 0.95); P.teinte = w.map((c) => mix(1, c)); P.sale = (L.sale || 0) * S.force; P.ink = (L.ink || 0) * S.force; P.pose = L.pose && S.force > 0.05 ? L.pose : 0; P.trame = (L.trame || 0) * S.force; P.rayons = x.eco().includes('flou') ? 0 : 1; P.calme = x.calm; P.gros = x.eco().includes('flou') || S.v.flou === 0 ? 0 : 1; /* gros plan des dialogues */ fresh = 20;
     }
     let late = 0; const keep = () => { clearTimeout(late); late = setTimeout(x.store, 250); };
     function choose(id) { S.look = id; S.v = {}; apply(); paint(); keep(); }
@@ -63,7 +63,9 @@
     el.addEventListener('input', (e) => { const k = e.target.id.slice(2), v = e.target.value / 100; if (k === 'force') S.force = v; else S.v[k] = v; apply(); if (k === 'force') paint(); else slide(k); keep(); });
     $('looks').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { x.click(); choose(b.dataset.id); } }); $('aas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { x.click(); smooth(b.dataset.id); } });
     $('imgR').addEventListener('click', () => { x.click(); S.force = 1; S.look = 'naturel'; S.v = {}; smooth('auto'); });
-    const open = () => { from = x.screen(); x.show('image'); paint(); fresh = 20; el.scrollTop = 0; const on = $('looks').querySelector('[aria-pressed=true]'); on.focus({ preventScroll: true }); if (on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, close = () => { x.show(from); (from === 'pause' ? $('imgP') : $('imgB')).focus(); };
+    // En pause, la vue se décale pour que le panneau ne cache pas le pilote
+    const shift = (on) => { const c = x.camera, w = innerWidth, h = innerHeight, tall = w <= 700 && h > w; if (on) c.setViewOffset(w, h, tall ? 0 : -Math.min(190, w * 0.24), tall ? h * 0.2 : 0, w, h); else c.clearViewOffset(); c.updateProjectionMatrix(); };
+    const open = () => { from = x.screen(); x.show('image'); paint(); fresh = 20; el.scrollTop = 0; const on = $('looks').querySelector('[aria-pressed=true]'); on.focus({ preventScroll: true }); if (on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, close = () => { if (from === 'pause') { shift(false); x.redraw(); } x.show(from); (from === 'pause' ? $('imgP') : $('imgB')).focus(); };
     $('imgB').addEventListener('click', () => { x.click(); open(); }); $('imgP').addEventListener('click', () => { x.click(); open(); }); $('imgX').addEventListener('click', () => { x.click(); close(); });
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; const s = x.screen();
@@ -73,6 +75,6 @@
     post.aa = S.aa; apply();
     return { apply, paint, open, close, choose, smooth, get state() { return S; }, get paused() { return from === 'pause'; }, val,
       // En pause, on ne redessine que si un réglage vient de changer (quelques images de plus pour l'accumulation)
-      redraw() { if (fresh <= 0) return false; fresh -= post.mode === 'taa' ? 1 : 10; return true; } };
+      redraw() { if (fresh <= 0) return false; fresh -= post.mode === 'taa' ? 1 : 10; shift(true); return true; } };
   };
 })(window.HO);

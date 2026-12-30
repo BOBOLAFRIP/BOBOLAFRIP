@@ -19,14 +19,15 @@
 
     // ---- Occlusion ambiante à demi-définition, déduite de la seule profondeur
     const pj = U(new T3.Vector4()), occ = mat({ z: Z, nf, px: V2(), pj, R: U(1.2), fr: U(0) }, `varying vec2 q;uniform vec2 px;uniform vec4 pj;uniform float R,fr;${LIN}
-      vec3 V(vec2 u){float l=lin(texture2D(z,u).r);return vec3((u*2.-1.+pj.zw)*l/pj.xy,l);}
+      // Le centre d'un pixel réduit tombe entre quatre pixels de profondeur : le petit décalage lève l'ambiguïté
+      vec3 V(vec2 u){u+=.25*px;float l=lin(texture2D(z,u).r);return vec3((u*2.-1.+pj.zw)*l/pj.xy,l);}
       void main(){float d=texture2D(z,q).r;if(d>=1.){gl_FragColor=vec4(1.,9e3,0.,1.);return;}vec3 p=V(q);if(p.z>140.){gl_FragColor=vec4(1.,p.z,0.,1.);return;}
         vec3 r=V(q+vec2(px.x,0.))-p,l=p-V(q-vec2(px.x,0.)),u=V(q+vec2(0.,px.y))-p,b=p-V(q-vec2(0.,px.y)),n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(u.z)<abs(b.z)?u:b));if(dot(n,p)>0.)n=-n;
         vec2 g=mod(floor(gl_FragCoord.xy),4.);float bay=fract((g.x*5.+g.y*7.+mod(g.x*g.y,3.)*3.+.5)/16.+fr*.618),a=6.2832*fract((g.x+g.y*4.)*.0625*7.+fr*.754),S=0.,rad=min(R*pj.y*.5/p.z,.16),R2=R*R,bias=.015+.0025*p.z;
         for(int i=0;i<TAPS;i++){float k=(float(i)+bay)/float(TAPS),t=k*15.7+a;vec3 v=V(q+vec2(cos(t)*pj.x/pj.y,sin(t))*rad*(k*k*.7+k*.3+.02))-p;float vv=dot(v,v),f=max(1.-vv/R2,0.);S+=f*f*max((dot(v,n)-bias)/(.03+vv),0.);}
-        float o=max(0.,1.-S*R*1.15/float(TAPS));gl_FragColor=vec4(mix(o,1.,smoothstep(70.,140.,p.z)),p.z,0.,1.);}`, { defines: { TAPS: 10 } });
+        float o=max(0.,1.-S*R*1.7/float(TAPS));gl_FragColor=vec4(mix(o,1.,smoothstep(70.,140.,p.z)),p.z,0.,1.);}`, { defines: { TAPS: 10 } });
     const occB = mat({ s: U(null), px: V2() }, `varying vec2 q;uniform sampler2D s;uniform vec2 px;
-      void main(){vec2 c=texture2D(s,q).rg,a=vec2(0.);for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec2 t=texture2D(s,q+(vec2(float(x),float(y))+.5)*px).rg;float k=.001+step(abs(t.g-c.g),.04*c.g+.06);a+=vec2(t.r*k,k);}gl_FragColor=vec4(a.x/a.y,c.g,0.,1.);}`);
+      void main(){vec2 c=texture2D(s,q).rg,a=vec2(0.);for(int y=-2;y<2;y++)for(int x=-2;x<2;x++){vec2 t=texture2D(s,q+vec2(float(x),float(y))*px).rg;float k=.001+step(abs(t.g-c.g),.04*c.g+.06);a+=vec2(t.r*k,k);}gl_FragColor=vec4(a.x/a.y,c.g,0.,1.);}`);
 
     // ---- Lumière volumétrique : on avance le long de chaque rayon et on additionne la lumière diffusée par la brume,
     // en consultant la shadow map pour que tours, arches et astéroïdes découpent de vrais faisceaux.
@@ -100,14 +101,14 @@
           if(ca>0.){vec2 o=d*r*ca;c.r=min(texture2D(s,q+o).r,60.);c.b=min(texture2D(s,q-o).b,60.);}}
         if(comp>.5)c=mixIn(c,q);
         if(foc.y>0.){vec4 t=texture2D(df,q);c=mix(c,t.rgb,t.a*smoothstep(.03,.3,coc(lin(texture2D(z,q).r))));}
-        if(bOn>.5){vec4 t=texture2D(b,q);if(clar>0.){float l=lu(c);l/=1.+l;c*=pow(clamp((l+.03)/(t.a+.03),.45,2.),clar);}c+=t.rgb*halo.rgb*(1.+halo.w*texture2D(tx,vec2(q.x,q.y*.6)).g*3.5);}
+        if(bOn>.5){vec4 t=texture2D(b,q);if(clar>0.){float l=lu(c);l/=1.+l;c*=pow(clamp((l+.03)/(t.a+.03),.45,2.),clar);}vec3 g=t.rgb*halo.rgb;if(halo.w>0.)g*=1.+halo.w*texture2D(tx,vec2(q.x,q.y*.6)).g*3.5;c+=g;}
         c*=1.-vig*r*(1.+r*.6);
         if(ink.y>0.){float l=lu(c),n=ink.y,g=log2(l+.02)*n,f=fract(g);g=(floor(g)+smoothstep(.36,.64,f))/n;float m=max(exp2(g)-.02,.0),sh=smoothstep(.16,.03,m);vec2 u=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy*ink.w;m*=1.-.4*sh*smoothstep(.1,-.1,length(fract(u)-.5)-.62*sh);c*=mix(1.,m/max(l,1e-3),ink.z);}
         // Encre : seul le bord d'un objet devant autre chose est tracé ; un brin d'herbe, fin des deux côtés, y échappe
         if(ink.x>0.){vec2 o=px*max(1.,.0021/px.y);float e=texture2D(z,q).r,m=max(1.-e,2e-5),l=lin(e);vec2 a=vec2(texture2D(z,q+vec2(o.x,0.)).r,texture2D(z,q-vec2(o.x,0.)).r)-e,g=vec2(texture2D(z,q+vec2(0.,o.y)).r,texture2D(z,q-vec2(0.,o.y)).r)-e;
           float n=max(a.x+a.y-2.*max(min(a.x,a.y),0.),g.x+g.y-2.*max(min(g.x,g.y),0.))/m;c*=1.-ink.x*smoothstep(.05,.16,n)*mix(1.,.45,smoothstep(25.,220.,l))*smoothstep(4.,1.2,lu(c));}
         c=texture(lut,log2(1.+max(c,0.)*100.)/11.2294*(32./33.)+.5/33.).rgb;c*=fade;
-        if(toLdr>.5){c+=(texture2D(tx,gl_FragCoord.xy/256.).r-.5)*.006;gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}else gl_FragColor=vec4(last(c),1.);}`);
+        if(toLdr>.5){c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.005;gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}else gl_FragColor=vec4(last(c),1.);}`);
     const smE = mat({ s: U(null), px }, AA.edges), smW = mat({ s: U(null), px }, AA.weights, { defines: { SEEK: 8 } }), smB = mat(Object.assign({ s: U(null), w: U(null), px }, g0), AA.blend(LAST)), fx = mat(Object.assign({ s: U(null), px }, g0), AA.fxaa(LAST));
     const taa = mat({ s: U(null), h: U(null), z: Z, inv: U(new T3.Matrix4()), prev: U(new T3.Matrix4()), corps: U(new T3.Matrix4()), moi: U(new T3.Vector4(0, -1e4, 0, 0)), px, jit: V2(), frais: U(1) }, AA.taa);
 
@@ -115,7 +116,7 @@
     let w = 0, h = 0, key = '', main, B = {}, lv = [], hist = 0, n = 0, mode = 'fxaa', auto = true, last = null; const HF = T3.HalfFloatType, D3 = new T3.Vector3(), E3 = new T3.Vector3(), M = new T3.Matrix4(), M2 = new T3.Matrix4(), vp = new T3.Matrix4(), body = { now: new T3.Matrix4(), was: new T3.Matrix4(), root: null }, talk = { k: 0, on: false, d: 5 };
     const buf = (id, k, type, near) => B[id] || (B[id] = new T3.WebGLRenderTarget(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), Object.assign({ type: type || HF, depthBuffer: false }, near ? { minFilter: T3.NearestFilter, magFilter: T3.NearestFilter } : 0)));
     const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); count++; }; let count = 0;
-    const P = { net: 0.35, clar: 0.2, ao: 0.8, flou: 0, grain: 0, halo: 0.5, vig: 0.7, bandes: 0, ca: 0, rayons: 1, ink: 0, pose: 0, trame: 0, seuil: 0.95, teinte: [1, 1, 1], sale: 0, calme: false };
+    const P = { net: 0.35, clar: 0.2, ao: 0.8, flou: 0, gros: 1, grain: 0, halo: 0.5, vig: 0.7, bandes: 0, ca: 0, rayons: 1, ink: 0, pose: 0, trame: 0, seuil: 0.95, teinte: [1, 1, 1], sale: 0, calme: false };
     const api = {
       fin: F, vol: vol.uniforms, P, get mode() { return mode; }, get passes() { return count; }, aa: 'auto', petit: false,
       lut(t) { F.lut.value = t; },
@@ -139,17 +140,17 @@
         renderer.render(scene, camera); HO.couverture = false; if (isT) { e[8] = e8; e[9] = e9; camera.projectionMatrixInverse.copy(M); }
         Z.value = main.depthTexture; let src = main.texture;
         const g = rt && rt.run(main.depthTexture, camera); com.giOn.value = g ? 1 : 0; if (g) { com.gi.value = g; com.gpx.value.set(1 / g.image.width, 1 / g.image.height); }
-        com.aoK.value = P.ao; if (P.ao > 0) { const a = buf('aoA', 0.5, HF, true), b = buf('aoB', 0.5, HF, true); com.apx.value.set(1 / a.width, 1 / a.height); occ.uniforms.px.value.copy(com.apx.value); occB.uniforms.px.value.copy(com.apx.value); occ.uniforms.R.value = g ? 0.6 : 1.3; occ.uniforms.fr.value = isT ? n % 16 : 0; pass(occ, a); occB.uniforms.s.value = a.texture; pass(occB, b); com.ao.value = b.texture; }
+        com.aoK.value = P.ao; if (P.ao > 0) { const a = buf('aoA', 0.5, HF, true), b = buf('aoB', 0.5, HF, true); com.apx.value.set(1 / a.width, 1 / a.height); occ.uniforms.px.value.copy(com.apx.value); occB.uniforms.px.value.copy(com.apx.value); occ.uniforms.R.value = g ? 0.7 : 1.4; occ.uniforms.fr.value = isT ? n % 16 : 0; pass(occ, a); occB.uniforms.s.value = a.texture; pass(occB, b); com.ao.value = b.texture; }
         const eye = E3.setFromMatrixPosition(camera.matrixWorld); com.vOn.value = 0;
         if (api.steps) {
           const u = vol.uniforms, map = sun.castShadow && sun.shadow.map; u.z.value = main.depthTexture; u.sh.value = map ? map.texture : null; u.shOn.value = map ? 1 : 0; u.shM.value.copy(sun.shadow.matrix); const a = buf('vA', api.vs), b = buf('vB', api.vs);
           u.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); u.eye.value.copy(eye); pass(vol, a); soft.uniforms.s.value = a.texture; soft.uniforms.px.value.set(1 / a.width, 1 / a.height); pass(soft, b); com.v.value = b.texture; com.vOn.value = 1;
         } else if (P.rayons > 0) {
           D3.copy(vol.uniforms.sunD.value).multiplyScalar(1000).add(eye).applyMatrix4(camera.matrixWorldInverse); const front = D3.z < 0; D3.applyMatrix4(pm); const edge = Math.max(Math.abs(D3.x), Math.abs(D3.y)), k = front ? Math.max(0, Math.min(1, (1.7 - edge) / 0.7)) : 0;
-          if (k > 0) { const a = buf('rA', 0.25), b = buf('rB', 0.25), u = ray.uniforms; u.sun.value.set(D3.x * 0.5 + 0.5, D3.y * 0.5 + 0.5); u.c.value.copy(vol.uniforms.sunC.value); u.k.value = k * P.rayons * 0.2; u.asp.value = w / h; pass(ray, a); soft.uniforms.s.value = a.texture; soft.uniforms.px.value.set(1 / a.width, 1 / a.height); pass(soft, b); com.v.value = b.texture; com.vOn.value = 1; }
+          if (k > 0) { const a = buf('rA', 0.25), b = buf('rB', 0.25), u = ray.uniforms; u.sun.value.set(D3.x * 0.5 + 0.5, D3.y * 0.5 + 0.5); u.c.value.copy(vol.uniforms.sunC.value); u.k.value = k * P.rayons * 0.27; u.asp.value = w / h; pass(ray, a); soft.uniforms.s.value = a.texture; soft.uniforms.px.value.set(1 / a.width, 1 / a.height); pass(soft, b); com.v.value = b.texture; com.vOn.value = 1; }
         }
         // Le flou lointain et l'accumulation ont besoin de l'image assemblée ; sinon l'étalonnage s'en charge
-        const fo = foc.value, amount = Math.max(P.flou, talk.k * 0.9), dof = amount > 0.01; fo.set(P.flou > 0 ? 34 + (7 - 34) * talk.k : 7, dof ? Math.min(1, P.flou + talk.k * 0.9) : 0, 0.013 * (0.5 + amount));
+        const fo = foc.value, amount = Math.max(P.flou, talk.k * 0.9 * P.gros), dof = amount > 0.01; fo.set(P.flou > 0 ? 34 + (7 - 34) * talk.k : 7, dof ? Math.min(1, P.flou + talk.k * 0.9 * P.gros) : 0, 0.013 * (0.5 + amount));
         F.comp.value = 1; com.s.value = src; if (isT || dof) { const a = buf('hdr', 1); pass(cmp, a); src = a.texture; F.comp.value = 0; }
         const lit = src; // le halo part de l'image non accumulée : une lame qui bouge garde son éclat
         if (isT) {
@@ -163,7 +164,7 @@
           renderer.autoClear = false; for (let i = lv.length - 1; i > 0; i--) { up.uniforms.s.value = lv[i].texture; up.uniforms.px.value.set(1 / lv[i].width, 1 / lv[i].height); up.uniforms.k.value = 0.85; pass(up, lv[i - 1]); } renderer.autoClear = true; F.b.value = lv[0].texture;
         }
         if (dof) { const a = buf('dA', 0.5), b = buf('dB', 0.5); dA.uniforms.s.value = src; pass(dA, a); dB.uniforms.s.value = a.texture; dB.uniforms.asp.value = h / w; pass(dB, b); F.df.value = b.texture; }
-        F.s.value = src; F.net.value = Math.min(1, P.net * (isT ? 1.4 : 1)); F.clar.value = P.clar; F.halo.value.set(P.teinte[0], P.teinte[1], P.teinte[2], P.sale).multiplyScalar(P.halo); F.halo.value.w = P.sale; F.vig.value = P.vig; F.ca.value = P.ca * 0.05; F.ink.value.set(P.ink, P.pose, P.trame, 240 / h); g0.bar.value = P.bandes * 0.13; const t = P.calme ? 0 : n; g0.gr.value.set((t * 0.7548) % 1, (t * 0.5698) % 1, P.grain * 0.28, Math.max(1, h / 1000));
+        F.s.value = src; F.net.value = Math.min(1, P.net * (isT ? 1.4 : 1)); F.clar.value = P.clar; F.halo.value.set(P.teinte[0], P.teinte[1], P.teinte[2], P.sale).multiplyScalar(P.halo); F.halo.value.w = P.sale; F.vig.value = P.vig; F.ca.value = P.ca * 0.05; F.ink.value.set(P.ink, P.pose, P.trame, 240 / h); g0.bar.value = P.bandes * 0.13 * Math.min(1, w / h / 1.6); const t = P.calme ? 0 : n; g0.gr.value.set((t * 0.7548) % 1, (t * 0.5698) % 1, P.grain * 0.28, Math.max(1, h / 1000));
         if (mode === 'smaa' || mode === 'fxaa') {
           const a = buf('ldr', 1, T3.UnsignedByteType); F.toLdr.value = 1; pass(fin, a);
           if (mode === 'fxaa') { fx.uniforms.s.value = a.texture; pass(fx, null); }
