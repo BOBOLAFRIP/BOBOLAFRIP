@@ -21,14 +21,14 @@
       if (o.G().p.verrou) { hit.bloque = 'non'; vib(12); } else { hit.jump = held.fly = true; if (permis()) tient(true); }
     });
     saut.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== doigt || !T.classList.contains('tient')) return; const r = cad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), monte = y0 - e.clientY;
+      if (e.pointerId !== doigt || !T.classList.contains('tient')) return; const r = HO.rect(cad), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), monte = y0 - e.clientY;
       if (Math.hypot(dx, dy) < 40 && monte > 14) return verrouille(); if (monte > 74 && Math.abs(e.clientX - x0) < 60) return verrouille(); cad.style.transform = `scale(${(1 + 0.16 * clamp(monte / 60, 0, 1)).toFixed(3)})`; // il grossit à l'approche du doigt
     });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) saut.addEventListener(n, lache);
     cad.addEventListener('pointerdown', (e) => { e.preventDefault(); if (actif() && T.classList.contains('tient')) verrouille(); }); // un autre doigt peut aussi le toucher
 
     // Monter et Descendre : une seule bascule, le pouce peut glisser de l'une à l'autre
-    let pd = null; const regle = (e) => { const r = pal.getBoundingClientRect(), h = e && e.clientY < r.top + r.height / 2; held.haut = !!e && h; held.bas = !!e && !h; up.classList.toggle('on', held.haut); down.classList.toggle('on', held.bas); };
+    let pd = null; const regle = (e) => { const r = HO.rect(pal), h = e && e.clientY < r.top + r.height / 2; held.haut = !!e && h; held.bas = !!e && !h; up.classList.toggle('on', held.haut); down.classList.toggle('on', held.bas); };
     pal.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!actif() || pd !== null) return; pd = e.pointerId; try { pal.setPointerCapture(e.pointerId); } catch (x) { /* sans effet */ } regle(e); });
     pal.addEventListener('pointermove', (e) => { if (e.pointerId === pd) regle(e); }); const pose = (e) => { if (e && e.pointerId !== pd) return; pd = null; regle(null); }; for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pal.addEventListener(n, pose);
 
