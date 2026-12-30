@@ -127,7 +127,9 @@
       for (let i = 0; i < 3; i++) plaque(tronc, { u: U((b) => 0.62 + 0.03 * i + (i ? 0 : 0.14 * (1 - b)), (b) => 2.0 + 0.1 * b), v: [M((a) => (i ? 1.216 : 1.222) - i * 0.064 + 0.062 * a), M((a) => 1.16 - i * 0.064 + 0.062 * a)], h: 0.014 - i * 0.001, bv: 0.0035, coin: 0.012, nx: 5, ny: 2, os: i ? [['torso', 0.6 - i * 0.2], ['spine', 0.4 + i * 0.2]] : [['chest', 0.4], ['torso', 0.6]], m: i === 1 ? BIS : MAIN, relief: re((a) => 0.006 * S(a * PI)) });
       // hanche : tassette qui s'évase
       plaque(tronc, { u: U((b) => 0.62 + 0.12 * b, (b) => 1.86 + 0.1 * b), v: [M(() => 0.988), M((a) => 0.888 - 0.03 * S(a * PI))], h: 0.018, coin: 0.018, nx: 5, ny: 3, os: 'hips', m: MAIN, relief: re((a, b) => 0.022 * b) });
-      plaque(tronc, { u: U((b) => 1.96 + 0.1 * b, 3.08), v: [M((a) => 0.99), M((a) => 0.862 + 0.006 * a)], h: 0.013, coin: 0.018, nx: 5, ny: 4, os: 'hips', m: MAIN, st: 7, relief: re((a, b) => 0.01 * S(b * PI) + 0.006 * b) });
+      // Basque du dos : deux volets sombres qui s'écartent du bassin, un liseré de couleur en haut
+      plaque(tronc, { u: U((b) => 1.96 + 0.04 * b, 2.98), v: [M((a) => 0.992), M((a) => 0.958 - 0.012 * a)], h: 0.016, coin: 0.01, nx: 5, ny: 1, os: 'hips', m: MAIN, relief: re(() => 0.004) });
+      plaque(tronc, { u: U((b) => 2.0 + 0.16 * b, (b) => 2.98 - 0.12 * b), v: [M((a) => 0.95 - 0.012 * a), M((a) => 0.872 - 0.014 * a)], h: 0.012, coin: 0.02, nx: 5, ny: 3, os: 'hips', m: ACIER, relief: re((a, b) => 0.004 + 0.022 * b) });
       plaque(tronc, { u: U(0.4, 1.66), v: [M((a) => 1.034 + 0.008 * a), M(() => 0.996)], h: 0.015, bv: 0.003, coin: 0.008, nx: 5, ny: 1, os: [['hips', 0.7], ['spine', 0.3]], m: ACIER });
       plaque(tronc, { u: U(1.72, 2.94), v: [M((a) => 1.042 - 0.008 * a), M(() => 0.996)], h: 0.015, bv: 0.003, coin: 0.008, nx: 5, ny: 1, os: [['hips', 0.7], ['spine', 0.3]], m: ACIER });
       // reins : deux lames qui suivent la colonne
