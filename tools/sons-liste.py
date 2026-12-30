@@ -198,7 +198,7 @@ lit('a-lave', 14, L('M:env_sounds/sounds/env_sounds_lava.1', hp=40, rep=16), L('
 lit('a-marais', 16, L('X:tilesets/fernland/sounds/night', hp=320, t=(4, 21.8)), L('M:env_sounds/sounds/env_sounds_water.1', -10, hp=300, rep=17.8), cible=-27, x=1.5)
 lit('a-prisme', 10, L('P:ambi_glass_hum', hp=90, lp=1400, t=(0.3, 9.6), v=0.8), L('X:tilesets/winter/sounds/wind', -2, hp=500, t=(12, 24), v=1), cible=-27, x=1.5)
 lit('a-village', 16, L('Z:ambient/building/amb_trade_13', hp=140, t=(1, 18.8)), cible=-26, x=1.5)
-lit('a-ville', 16, L(fsd + 'traffic-5', hp=60, rep=17.8), L(fsd + 'traffic-3', -4, hp=80, rep=17.8), cible=-25, x=1.5)
+lit('a-ville', 16, L(fsd + 'traffic-2', hp=90, rep=17.8), L(fsd + 'traffic-5', -3, hp=150, rep=17.8), cible=-25, x=1.5)
 lit('a-foule', 12, L(oga + 'crowd-1', hp=180, t=(0.5, 14.3)), L('U:sounds/main_square', -3, hp=200, rep=13.8), cible=-25, x=1.5)
 lit('a-rive', 18, L('Z:ambient/water/wave_21', hp=100, t=(0.3, 20)), cible=-26, x=1.5)
 lit('a-fontaine', 8, L('Z:ambient/water/river_slow_21', hp=350, t=(3, 12.5)), L(eau % 1, -9, hp=500, rep=9.4), cible=-24)
