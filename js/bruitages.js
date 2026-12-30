@@ -71,9 +71,9 @@
   }
   let nage = false;
   // La main prend l'arme dans son étui ou l'y remet (tire : 0 rangée, 1 en main) ; les gantelets et le canon ne se rangent pas
-  let main = 0; const LAMES = { 0: 1, 4: 1, 7: 1 };
+  let main = 0, prise = -1; const LAMES = { 0: 1, 4: 1, 7: 1 };
   function mains(p, tire) {
-    const k = p.wep, u = Math.max(tire['.R'].u, tire['.L'].u), d = u - main, W = HO.WEAPONS[k]; if (W.worn || Math.abs(d) > 0.8) { main = u; return; } // changement d'arme ou retour au camp : rien à entendre
+    const k = p.wep, u = Math.max(tire['.R'].u, tire['.L'].u), d = u - main, W = HO.WEAPONS[k]; if (W.worn || k !== prise || Math.abs(d) > 0.8) { main = u; prise = k; return; } // changement d'arme ou retour au camp : rien à entendre
     if (main <= 0 && u > 0) { moi(LAMES[k] ? 'degaine' : k === 9 ? 'maillons' : 'decroche', 'corps', LAMES[k] ? 0.34 : 0.42, POIDS[k]); if (W.dual && LAMES[k]) moi('degaine', 'corps', 0.2, 1.25, 0.05); }
     else if (d < 0 && main >= 0.5 && u < 0.5) { moi(LAMES[k] ? 'rengaine' : k === 9 ? 'maillons' : 'range', 'corps', LAMES[k] ? 0.46 : 0.34, POIDS[k]); } main = u;
   }
@@ -91,7 +91,7 @@
   function lieu(g, X, bio) {
     const I = g.I, w = bio || I.biome(X.x, X.z); for (let i = 0; i < 6; i++) w6[i] = w[i]; const V = HO.CITE; ville = V ? clamp((V.R + 10 - hyp(L.x - V.x, L.z - V.z)) / 55, 0, 1) : 0;
     let b = null, bd = 99, n = 0; for (const r of BORDS) for (let i = 0; i < 8; i++) { const a = i * 0.785 + r, x = L.x + S(a) * r, z = L.z + C(a) * r; if (I.wet(x, z) && I.height(x, z) < I.WATER - 0.1) { n++; if (r < bd) { bd = r; b = [x, I.WATER, z]; } } } eau = b && [b[0], b[1], b[2], n / 24];
-    couvert = 0; for (const s of I.touch(L.x, L.z)) { if (s.dead || s.gone || s.mou || s.y0 < L.y + 0.4 || s.y0 > L.y + 9) continue; if (s.t === 'box' ? HO.dansMur && HO.dansMur(s, L.x, L.z) : hyp(s.x - L.x, s.z - L.z) < s.r * 0.8 && s.r > 1.4) { couvert = 1; break; } }
+    couvert = 0; for (const s of I.touch(L.x, L.z)) { if (s.dead || s.gone || s.mou || s.t === 'sph' /* un feuillage n'est pas un toit */ || s.y0 < L.y + 0.4 || s.y0 > L.y + 9) continue; if (s.t === 'box' ? HO.dansMur && HO.dansMur(s, L.x, L.z) : hyp(s.x - L.x, s.z - L.z) < s.r * 0.8 && s.r > 1.4) { couvert = 1; break; } }
     // Tous ceux qu'on voit autour : habitants, trottoirs, foule. Le brouhaha vient du milieu du groupe, plus fort quand on y cause
     n = 0; let cx = 0, cz = 0; pietons.length = 0; charrette = null; for (const l of [g.folk && g.folk.active, g.trafic && g.trafic.on && g.trafic.pas, g.foule && g.foule.list]) if (l) for (const v of l) { if (v.gone || v.on === false || v.robot || !(v.d2 < 34)) continue; const w = (1 - v.d2 / 34) * (/^parle/.test(v.act) || v.say ? 1.5 : 1); n += w; cx += v.x * w; cz += v.z * w; if (v.pousse && (!charrette || v.d2 < charrette.d2)) charrette = v; if (v.d2 < 18 && (v.act === 'balai' || marche[v.act])) proches(pietons, { q: v, d: v.d2, tour: g.folk && l === g.folk.active }, 4); } gens = n; if (n) { milieu.x = cx / n; milieu.z = cz / n; }
     A.lieu(couvert ? 'salle' : ville > 0.35 ? 'rue' : I.slope(L.x, L.z) > 0.7 || w6[3] > 0.6 ? 'rocher' : 'plaine');
@@ -130,7 +130,7 @@
   function ambiance(g, p, X, D, jeu) {
     dehors += ((couvert ? 0.3 : 1) - dehors) * Math.min(1, D * 3); L.dedans = 1 - (dehors - 0.3) / 0.7; A.sourdine(couvert ? 950 : 20000); const h = clamp((L.y - (g.I.inside(L.x, L.z) ? g.I.height(L.x, L.z) : L.y - 40) - 14) / 45, 0, 1), sol1 = 1 - 0.85 * h, nature = 1 - ville, menu = (jeu ? 1 : 0.7) * (0.1 + 0.9 * dehors);
     for (let i = 0; i < 6; i++) { const v = w6[i] * FORCE[i] * nature * sol1 * menu; if (v > 0.02) A.lit('a' + i, LITS[i], v, tout(1, 'ambiance', 0, 0.6)); } if (h > 0.05) A.lit('altitude', 'l-vent', h * 0.5 * (0.8 + 0.2 * S(g.t * 0.4)), tout(0.8, 'ambiance', 2500, 0.6));
-    if (ville > 0.03) A.lit('ville', 'a-ville', ville * 0.68 * (1 - 0.6 * h) * menu, tout(1, 'ambiance', 0, 0.6)); if (couvert) A.lit('piece', 'a-dedans', 0.36, tout(1, 'ambiance', 0, 0.4)); if (eau) A.lit('eau', 'a-rive', clamp(0.25 + eau[3], 0.25, 0.7) * sol1, en1(eau[0], eau[1], eau[2], 1, 9, 60, 'ambiance', 0, 0.5)); // clapot du côté de la rive
+    if (ville > 0.03) A.lit('ville', 'a-ville', ville * 0.68 * (1 - 0.6 * h) * menu, tout(1, 'ambiance', 0, 0.6)); if (couvert && ville > 0.05) A.lit('piece', 'a-dedans', 0.36 * ville, tout(1, 'ambiance', 0, 0.4)); if (eau) A.lit('eau', 'a-rive', clamp(0.25 + eau[3], 0.25, 0.7) * sol1, en1(eau[0], eau[1], eau[2], 1, 9, 60, 'ambiance', 0, 0.5)); // clapot du côté de la rive
     if (gens > 1.2) A.lit('gens', ville > 0.4 ? 'a-foule' : 'a-village', (1 - Math.exp((1 - gens) / 9)) * 0.7 * menu, en1(milieu.x, L.y, milieu.z, 1, 16, 70, 'ambiance', 0, 0.6)); const f = g.I.fire; if (f && !f.out) A.lit('camp', 'l-braise', 0.62, en1(f.x, f.y + 0.4, f.z, 1, 3.5, 40, 'ambiance'));
     if (fight) return; for (const q of HASARD) { const poids = q[0] === 6 ? ville : w6[q[0]] * nature; if (poids > 0.25 && !couvert && h < 0.6 && rnd() < D * poids / q[1]) { const o = dansAir(q[4] * (0.6 + rnd() * 0.7)); J(q[2], { f: 'lieu', v: q[3], x: o.x, y: o.y, z: o.z }); } }
   }
