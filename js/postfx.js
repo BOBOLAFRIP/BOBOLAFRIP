@@ -101,9 +101,9 @@
           if(ca>0.){vec2 o=d*r*ca;c.r=min(texture2D(s,q+o).r,60.);c.b=min(texture2D(s,q-o).b,60.);}}
         if(comp>.5)c=mixIn(c,q);
         if(foc.y>0.){vec4 t=texture2D(df,q);c=mix(c,t.rgb,t.a*smoothstep(.03,.3,coc(lin(texture2D(z,q).r))));}
-        if(bOn>.5){vec4 t=texture2D(b,q);if(clar>0.){float l=lu(c);l/=1.+l;c*=pow(clamp((l+.03)/(t.a+.03),.45,2.),clar);}vec3 g=t.rgb*halo.rgb;if(halo.w>0.)g*=1.+halo.w*texture2D(tx,vec2(q.x,q.y*.6)).g*3.5;c+=g;}
+        if(bOn>.5){vec4 t=texture2D(b,q);if(clar>0.){float l=lu(c);l/=1.+l;c*=pow(clamp((l+.03)/(t.a+.03),.65,2.),clar);}vec3 g=t.rgb*halo.rgb;if(halo.w>0.)g*=1.+halo.w*texture2D(tx,vec2(q.x,q.y*.6)).g*3.5;c+=g;}
         c*=1.-vig*r*(1.+r*.6);
-        if(ink.y>0.){float l=lu(c),n=ink.y,g=log2(l+.02)*n,f=fract(g);g=(floor(g)+smoothstep(.36,.64,f))/n;float m=max(exp2(g)-.02,.0),sh=smoothstep(.16,.03,m);vec2 u=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy*ink.w;m*=1.-.4*sh*smoothstep(.1,-.1,length(fract(u)-.5)-.62*sh);c*=mix(1.,m/max(l,1e-3),ink.z);}
+        if(ink.y>0.){float l=lu(c),n=ink.y,g=log2(l+.02)*n,f=fract(g);g=(floor(g)+smoothstep(.28,.72,f))/n;float m=max(exp2(g)-.02,.0),sh=smoothstep(.16,.03,m);vec2 u=mat2(.7071,-.7071,.7071,.7071)*gl_FragCoord.xy*ink.w;m*=1.-.4*sh*smoothstep(.1,-.1,length(fract(u)-.5)-.62*sh);c*=mix(1.,m/max(l,1e-3),ink.z);}
         // Encre : seul le bord d'un objet devant autre chose est tracé ; un brin d'herbe, fin des deux côtés, y échappe
         if(ink.x>0.){vec2 o=px*max(1.,.0021/px.y);float e=texture2D(z,q).r,m=max(1.-e,2e-5),l=lin(e);vec2 a=vec2(texture2D(z,q+vec2(o.x,0.)).r,texture2D(z,q-vec2(o.x,0.)).r)-e,g=vec2(texture2D(z,q+vec2(0.,o.y)).r,texture2D(z,q-vec2(0.,o.y)).r)-e;
           float n=max(a.x+a.y-2.*max(min(a.x,a.y),0.),g.x+g.y-2.*max(min(g.x,g.y),0.))/m;c*=1.-ink.x*smoothstep(.05,.16,n)*mix(1.,.45,smoothstep(25.,220.,l))*smoothstep(4.,1.2,lu(c));}
@@ -113,7 +113,7 @@
     const taa = mat({ s: U(null), h: U(null), z: Z, inv: U(new T3.Matrix4()), prev: U(new T3.Matrix4()), corps: U(new T3.Matrix4()), moi: U(new T3.Vector4(0, -1e4, 0, 0)), px, jit: V2(), frais: U(1) }, AA.taa);
 
     // ---- Tampons, créés à la première utilisation
-    let w = 0, h = 0, key = '', main, B = {}, lv = [], hist = 0, n = 0, mode = 'fxaa', auto = true, last = null; const HF = T3.HalfFloatType, D3 = new T3.Vector3(), E3 = new T3.Vector3(), M = new T3.Matrix4(), M2 = new T3.Matrix4(), vp = new T3.Matrix4(), body = { now: new T3.Matrix4(), was: new T3.Matrix4(), root: null }, talk = { k: 0, on: false, d: 5 };
+    let w = 0, h = 0, key = '', main, B = {}, lv = [], hist = 0, n = 0, mode = 'fxaa', auto = true, last = null; const HF = T3.HalfFloatType, D3 = new T3.Vector3(), E3 = new T3.Vector3(), M = new T3.Matrix4(), M2 = new T3.Matrix4(), vp = new T3.Matrix4(), body = { now: new T3.Matrix4(), was: new T3.Matrix4(), root: null }, talk = { k: 0, on: false };
     const buf = (id, k, type, near) => B[id] || (B[id] = new T3.WebGLRenderTarget(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), Object.assign({ type: type || HF, depthBuffer: false }, near ? { minFilter: T3.NearestFilter, magFilter: T3.NearestFilter } : 0)));
     const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); count++; }; let count = 0;
     const P = { net: 0.35, clar: 0.2, ao: 0.8, flou: 0, gros: 1, grain: 0, halo: 0.5, vig: 0.7, bandes: 0, ca: 0, rayons: 1, ink: 0, pose: 0, trame: 0, seuil: 0.95, teinte: [1, 1, 1], sale: 0, calme: false };
@@ -150,7 +150,7 @@
           if (k > 0) { const a = buf('rA', 0.25), b = buf('rB', 0.25), u = ray.uniforms; u.sun.value.set(D3.x * 0.5 + 0.5, D3.y * 0.5 + 0.5); u.c.value.copy(vol.uniforms.sunC.value); u.k.value = k * P.rayons * 0.27; u.asp.value = w / h; pass(ray, a); soft.uniforms.s.value = a.texture; soft.uniforms.px.value.set(1 / a.width, 1 / a.height); pass(soft, b); com.v.value = b.texture; com.vOn.value = 1; }
         }
         // Le flou lointain et l'accumulation ont besoin de l'image assemblée ; sinon l'étalonnage s'en charge
-        const fo = foc.value, amount = Math.max(P.flou, talk.k * 0.9 * P.gros), dof = amount > 0.01; fo.set(P.flou > 0 ? 34 + (7 - 34) * talk.k : 7, dof ? Math.min(1, P.flou + talk.k * 0.9 * P.gros) : 0, 0.013 * (0.5 + amount));
+        const fo = foc.value, amount = Math.max(P.flou, talk.k * 0.9 * P.gros), dof = amount > 0.01; D3.setFromMatrixPosition(body.root ? body.root.matrixWorld : camera.matrixWorld); const net = Math.max(7, D3.distanceTo(eye) + 2.4); fo.set(P.flou > 0 ? 34 + (net - 34) * talk.k : net, dof ? Math.min(1, P.flou + talk.k * 0.9 * P.gros) : 0, 0.013 * (0.5 + amount));
         F.comp.value = 1; com.s.value = src; if (isT || dof) { const a = buf('hdr', 1); pass(cmp, a); src = a.texture; F.comp.value = 0; }
         const lit = src; // le halo part de l'image non accumulée : une lame qui bouge garde son éclat
         if (isT) {
