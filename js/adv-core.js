@@ -74,6 +74,8 @@
     scatter(12, 0.4, (y, s) => s < 0.6 && y > WATER, (x, z) => sh(x, z));
 
     const homeShards = shards.length; for (const p of L.sites) for (let i = 0; i < 3; i++) { const a = p.id + i * 2.1, R = p.R * (p.type === 'altar' ? 0.95 : 1.1); sh(p.x + Math.cos(a) * R, p.z + Math.sin(a) * R); }
+    // Toits de Port-Altaïr : à la fin, car les numéros des éclats sont dans les sauvegardes
+    for (const e of (HO.CITE && HO.CITE.eclats) || []) sh(...e);
     // Lanternes le long des chemins
     for (const r of ROADS) for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], l = hyp(b[0] - a[0], b[1] - a[1]), k = Math.floor(l / 15); for (let j = 1; j < k; j++) { const t = j / k, side = j % 2 ? 3 : -3, x = a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) / l * side, z = a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) / l * side, y = height(x, z), c = cyl('lamp', x, z, 0.1, y - 0.1, y + 1.9, METAL); put({ t: 'sph', kind: 'glow', x, z, y: y + 1.6, r: 0.17, col: NONE, emi: [5, 2.8, 1.1], of: c }); } }
     for (const s of solids.slice()) if (s.kind === 'mast') put({ t: 'sph', kind: 'glow', x: s.x, z: s.z, y: s.y1 + 0.1, r: 0.26, col: NONE, emi: [5, 1.3, 0.5], of: s });
@@ -139,6 +141,7 @@
       if (s.t === 'cyl') { const d = hyp(dx, dz), m = s.r + r; if (d < m) { const k = d > 1e-4 ? m / d : 0; p.x = s.x + (k ? dx * k : m); p.z = s.z + dz * k; touch = s; } continue; }
       const c = Math.cos(s.yaw), q = Math.sin(s.yaw), a = dx * c - dz * q, b = dx * q + dz * c, ox = s.hx + r - Math.abs(a), oz = s.hz + r - Math.abs(b);
       if (ox <= 0 || oz <= 0) continue;
+      if (s.bat !== undefined && s.y0 > p.y + 0.9) { p.y = s.y0 - tall - 0.01; if (p.vy > 0) p.vy = 0; continue; } // plafond d'un immeuble : on s'y cogne au lieu d'être poussé dehors
       const na = ox < oz ? Math.sign(a || 1) * (s.hx + r) : a, nb = ox < oz ? b : Math.sign(b || 1) * (s.hz + r); p.x = s.x + na * c + nb * q; p.z = s.z - na * q + nb * c; touch = s;
     }
     return touch;
