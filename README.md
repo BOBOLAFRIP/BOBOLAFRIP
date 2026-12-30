@@ -99,14 +99,15 @@ En aventure, la page Origine est connue dès le départ, les autres s'apprennent
 ## Rendu
 
 - **Ray tracing** (`js/rt.js`) : reflets sur les dalles et les cristaux, lumière indirecte et ombrage de contact. Les rayons sont calculés dans un shader à travers un arbre de volumes (BVH) ; les navigateurs ne donnent pas accès aux unités RTX.
-- **Textures 4K** (`js/tex4k.js`) : sol, roche et pierre peints en 4096 × 4096 par la carte graphique au chargement, donc rien à télécharger.
+- **Quatorze matières peintes** (`js/tex4k.js`) : gazon, sous-bois, sable, neige, basalte, vase, cristal, chemin, falaise, pierre taillée, écorce, planches, tuiles et enduit, dessinés par la carte graphique au chargement, donc rien à télécharger. Elles tiennent dans deux tableaux de textures. Le motif couvre 2 à 5 m au lieu de se répéter à l'identique : chaque copie est décalée et tournée (`js/sol.js`).
+- **Sol** : matières mélangées selon leur relief, rivages mouillés, neige et cristal qui scintillent, fissures de lave, parallaxe près de l'œil au niveau Maximum.
 - PBR, normal et alpha mapping, ombres portées, éclairage par image, vernis, émissif, miroir plan du lac, lumière volumétrique, particules sur carte graphique.
 
-| Niveau | Textures | Ray tracing |
+| Niveau | Matières (couleur et relief) | Ray tracing |
 |---|---|---|
-| Léger | 1K | non |
-| Moyen (Auto sur téléphone) | 2K | allégé |
-| Maximum (Auto sur PC) | 4K, relief en 2K sur téléphone | complet |
+| Léger | 14 × 512², 39 Mo | non |
+| Moyen (Auto sur téléphone) | 14 × 1024², 157 Mo | allégé |
+| Maximum (Auto sur PC) | 14 × 1792², 480 Mo (relief en 1024² sur téléphone) | complet |
 
 En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 
@@ -118,6 +119,7 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 - `js/powers.js` : destruction et pouvoirs (aucun affichage)
 - `js/terrain.js` : tuiles du sol à détail variable, eau, objets chargés autour du joueur, atlas
 - `js/island.js` : décor, modélisé en code, relief modifiable en direct
+- `js/sol.js` : mélange des matières au sol ; `js/nature.js` : eau, herbe, fleurs, feuillage
 - `js/ruin.js` : débris, objets qui basculent, effets des six premiers pouvoirs
 - `js/magic.js` : effets des dix-huit autres et des projectiles
 - `js/armory.js` : modèles des armes
