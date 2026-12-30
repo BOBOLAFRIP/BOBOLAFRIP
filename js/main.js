@@ -226,6 +226,7 @@
   }
   function draw(dt) {
     post.track(hero && hero.root, talk.on, dt);
+    post.vivants(camera.position, G.folk && G.folk.active, G.fauna && G.fauna.list, G.foes);
     const v = post.vol, nearLake = camera.position.y > I.WATER && camera.position.y < 45 && world.land.wetNear(camera.position.x, camera.position.z, 85); v.hp.value.set(0, -9999, 0); v.sunD.value.copy(world.sunDir); v.sunC.value.copy(world.sun.color).multiplyScalar(2.2); v.t.value += dt || 0;
     mirror.uniforms.mirrorOn.value = GFX[tier].miroir && nearLake ? 1 : 0; if (mirror.uniforms.mirrorOn.value) mirror.render(world.scene, camera, [0, I.WATER, 0], [0, 1, 0]); renderer.shadowMap.needsUpdate = true; post.fin.speed.value = 0; post.fin.hit.value = calm ? 0 : clamp(cam.shake - 0.5, 0, 1); post.render(world.scene, camera, world.sun, rt);
   }

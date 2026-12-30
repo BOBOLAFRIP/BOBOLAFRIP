@@ -65,12 +65,13 @@
       gl_FragColor=vec4(last(texture2D(s,q+st*o*px).rgb),1.);}`;
 
   // ---- TAA : l'image précédente est reprojetée grâce à la profondeur, puis ramenée aux couleurs voisines du pixel.
-  // Le pilote suit son propre déplacement (corps), le reste du monde est supposé fixe.
-  const taa = `varying vec2 q;uniform sampler2D s,h,z;uniform mat4 inv,prev,corps;uniform vec4 moi;uniform vec2 px,jit;uniform float frais;
+  // Le pilote (corps) et les êtres vivants proches (mvA : place et rayon, mvB : recul et hauteur) sont suivis, le reste du monde est supposé fixe.
+  const VIVANTS = 12, taa = `varying vec2 q;uniform sampler2D s,h,z;uniform mat4 inv,prev,corps;uniform vec4 moi,mvA[${VIVANTS}],mvB[${VIVANTS}];uniform vec2 px,jit;uniform float frais;
     vec3 T(vec3 c){c=vec3(c.r>0.?c.r:0.,c.g>0.?c.g:0.,c.b>0.?c.b:0.);c=vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));return c/(1.+c.x*.2);}
     vec3 R(vec3 c){c/=max(1.-c.x*.2,.004);return max(vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z),0.);}
     void main(){vec2 o=vec2(0.);float d=texture2D(z,q).r;for(int i=0;i<9;i++){vec2 k=vec2(float(i%3)-1.,float(i/3)-1.)*px;float e=texture2D(z,q+k).r;if(e<d){d=e;o=k;}}
       vec4 w=inv*vec4((q+o)*2.-1.,d*2.-1.,1.);vec3 p=w.xyz/w.w,r=p-moi.xyz;if(length(r.xz)<moi.w&&r.y>.04&&r.y<2.2)p=(corps*vec4(p,1.)).xyz;
+      float vif=0.;for(int i=0;i<${VIVANTS};i++){vec4 A=mvA[i],V=mvB[i];if(A.w<=0.)break;vec3 G=p-A.xyz;if(dot(G.xz,G.xz)<A.w*A.w&&G.y>.03&&G.y<V.w){p+=V.xyz;vif=dot(V.xyz,V.xyz)>1e-6?.45:.22;break;}} // corps vivants : suivis, et rafraîchis plus vite car leurs membres bougent
       vec4 k=prev*vec4(p,1.);vec2 v=k.xy/k.w*.5+.5-o,mv=(v-q)/px;float m=length(mv);
       vec3 a=vec3(0.),b=vec3(0.),mn=vec3(9.),mx=vec3(-9.),c=vec3(0.);float W=0.;
       for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y));vec3 t=T(texture2D(s,q+g*px).rgb);a+=t;b+=t*t;mn=min(mn,t);mx=max(mx,t);g-=jit;float n=exp(-2.29*dot(g,g));c+=t*n;W+=n;}
@@ -82,8 +83,8 @@
       float go=clamp(m*.5,0.,1.);vec3 e=sqrt(max(b/9.-a*a,0.))*mix(1.3,.9,go),lo=max(mn,a-e),hi=min(mx,a+e);lo=min(lo,c);hi=max(hi,c);
       vec3 cc=.5*(lo+hi),ex=.5*(hi-lo)+1e-4,dl=x-cc,q3=abs(dl/ex);float far=max(q3.x,max(q3.y,q3.z));if(far>1.)x=cc+dl/far;
       float seen=step(H.a,k.w*.94-.15)*step(k.w,900.),B=mix(.07,.12,clamp(m/12.,0.,1.));B=mix(B,.4,max(seen*go,clamp((far-1.5)*.12,0.,.6)));
-      if(r.y>.12&&dot(r-vec3(0.,1.1,0.),r-vec3(0.,1.1,0.))<4.4)B=max(B,.3); // gestes et armes vont trop vite pour l'accumulation
+      if(r.y>.12&&dot(r-vec3(0.,1.1,0.),r-vec3(0.,1.1,0.))<4.4)B=max(B,.3);B=max(B,vif); // gestes et armes vont trop vite pour l'accumulation
       gl_FragColor=vec4(R(mix(x,c,B)),k.w);}`;
   const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
-  HO.AA = { edges, weights, blend, fxaa, taa, jitter: Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]) };
+  HO.AA = { VIVANTS, edges, weights, blend, fxaa, taa, jitter: Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]) };
 })(window.HO);

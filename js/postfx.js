@@ -110,7 +110,9 @@
         c=texture(lut,log2(1.+max(c,0.)*100.)/11.2294*(32./33.)+.5/33.).rgb;c*=fade;
         if(toLdr>.5){c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.005;gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}else gl_FragColor=vec4(last(c),1.);}`);
     const smE = mat({ s: U(null), px }, AA.edges), smW = mat({ s: U(null), px }, AA.weights, { defines: { SEEK: 8 } }), smB = mat(Object.assign({ s: U(null), w: U(null), px }, g0), AA.blend(LAST)), fx = mat(Object.assign({ s: U(null), px }, g0), AA.fxaa(LAST));
-    const taa = mat({ s: U(null), h: U(null), z: Z, inv: U(new T3.Matrix4()), prev: U(new T3.Matrix4()), corps: U(new T3.Matrix4()), moi: U(new T3.Vector4(0, -1e4, 0, 0)), px, jit: V2(), frais: U(1) }, AA.taa);
+    const taa = mat({ s: U(null), h: U(null), z: Z, inv: U(new T3.Matrix4()), prev: U(new T3.Matrix4()), corps: U(new T3.Matrix4()), moi: U(new T3.Vector4(0, -1e4, 0, 0)), px, jit: V2(), frais: U(1), mvA: U(Array.from({ length: AA.VIVANTS }, () => new T3.Vector4())), mvB: U(Array.from({ length: AA.VIVANTS }, () => new T3.Vector4())) }, AA.taa);
+    // Habitants, animaux et ennemis proches : l'accumulation suit leur pas au lieu de les laisser baver
+    const was = new WeakMap(), near = Array.from({ length: AA.VIVANTS }, () => ({ d: 1e9, o: null, dx: 0, dy: 0, dz: 0, r: 0, h: 0, b: 0 })); let nears = 0;
 
     // ---- Tampons, créés à la première utilisation
     let w = 0, h = 0, key = '', main, B = {}, lv = [], hist = 0, n = 0, mode = 'fxaa', auto = true, last = null; const HF = T3.HalfFloatType, D3 = new T3.Vector3(), E3 = new T3.Vector3(), M = new T3.Matrix4(), M2 = new T3.Matrix4(), vp = new T3.Matrix4(), body = { now: new T3.Matrix4(), was: new T3.Matrix4(), root: null }, talk = { k: 0, on: false };
@@ -133,6 +135,15 @@
       cut() { taa.uniforms.frais.value = 1; }, // téléportation, changement de plan
       // Pilote (pour l'accumulation) et conversation en cours (gros plan)
       track(root, on, dt) { body.root = root; talk.on = on; talk.k += ((on ? 1 : 0) - talk.k) * Math.min(1, (dt || 0) * 4); if (talk.k < 0.01 && !on) talk.k = 0; },
+      vivants(eye, ...lists) {
+        nears = 0; if (mode !== 'taa') return;
+        for (const l of lists) if (l) for (const o of l) {
+          const d = Math.hypot(o.x - eye.x, o.y - eye.y, o.z - eye.z); if (!(d < 32)) continue; let q = was.get(o); if (!q) was.set(o, q = { x: o.x, y: o.y, z: o.z });
+          let dx = q.x - o.x, dy = q.y - o.y, dz = q.z - o.z; if (dx * dx + dy * dy + dz * dz > 1) dx = dy = dz = 0; q.x = o.x; q.y = o.y; q.z = o.z;
+          let i = nears; if (i === near.length) { if (d >= near[--i].d) continue; } else nears++; const e = near[i]; while (i > 0 && near[i - 1].d > d) { near[i] = near[i - 1]; i--; } near[i] = e; const s = o.sp && HO.SPECIES && HO.SPECIES[o.sp], foe = !s && o.kind && o.hp !== undefined;
+          e.d = d; e.o = o; e.dx = dx; e.dy = dy; e.dz = dz; e.r = s ? Math.max(0.3, s.r * 1.7) : foe ? (o.r || 0.8) * 1.3 : 0.75; e.h = s ? s.h * 1.7 + 0.2 : foe ? 4 : 2.2; e.b = foe ? e.r : 0;
+        }
+      },
       render(scene, camera, sun, rt) {
         const pm = camera.projectionMatrix, e = pm.elements, isT = mode === 'taa', tu = taa.uniforms; count = 0; n = (n + 1) % 4096; nf.value.set(camera.near, camera.far); pj.value.set(e[0], e[5], e[8], e[9]);
         // Décalage d'une fraction de pixel, retiré aussitôt : le reste du jeu ne le voit jamais
@@ -154,8 +165,10 @@
         F.comp.value = 1; com.s.value = src; if (isT || dof) { const a = buf('hdr', 1); pass(cmp, a); src = a.texture; F.comp.value = 0; }
         const lit = src; // le halo part de l'image non accumulée : une lame qui bouge garde son éclat
         if (isT) {
-          vp.multiplyMatrices(pm, camera.matrixWorldInverse); tu.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); if (last && last.distanceTo(eye) > 9) tu.frais.value = 1; if (!last) last = new T3.Vector3(); last.copy(eye);
-          const o = body.root; if (o) { o.updateMatrixWorld(); body.now.copy(o.matrixWorld); tu.corps.value.copy(body.was).multiply(M2.copy(body.now).invert()); tu.moi.value.set(body.now.elements[12], body.now.elements[13], body.now.elements[14], 0.85); body.was.copy(body.now); }
+          // Tout est compté depuis l'oeil : à 2 km de l'origine, la carte graphique arrondit au centième de pixel et l'image accumulée glisse
+          vp.copy(camera.matrixWorld).setPosition(0, 0, 0); tu.inv.value.multiplyMatrices(vp, camera.projectionMatrixInverse); vp.invert().premultiply(pm); if (last) tu.prev.value.multiply(M2.makeTranslation(eye.x - last.x, eye.y - last.y, eye.z - last.z)); if (last && last.distanceTo(eye) > 9) tu.frais.value = 1; if (!last) last = new T3.Vector3(); last.copy(eye);
+          const o = body.root; if (o) { o.updateMatrixWorld(); body.now.copy(o.matrixWorld); tu.corps.value.copy(body.was).multiply(M2.copy(body.now).invert()).multiply(M2.makeTranslation(eye.x, eye.y, eye.z)).premultiply(M2.makeTranslation(-eye.x, -eye.y, -eye.z)); tu.moi.value.set(body.now.elements[12] - eye.x, body.now.elements[13] - eye.y, body.now.elements[14] - eye.z, 0.85); body.was.copy(body.now); }
+          for (let i = 0; i < near.length; i++) { const q = near[i], on = i < nears; tu.mvA.value[i].set(on ? q.o.x - eye.x : 0, on ? q.o.y - q.b - eye.y : 0, on ? q.o.z - eye.z : 0, on ? q.r : 0); tu.mvB.value[i].set(q.dx, q.dy, q.dz, q.h); }
           const a = buf('h' + hist, 1), b = buf('h' + (hist ^= 1), 1); tu.s.value = src; tu.h.value = a.texture; pass(taa, b); tu.frais.value = 0; tu.prev.value.copy(vp); src = b.texture;
         }
         const bl = P.halo > 0 || P.clar > 0; F.bOn.value = bl ? 1 : 0;
@@ -164,7 +177,7 @@
           renderer.autoClear = false; for (let i = lv.length - 1; i > 0; i--) { up.uniforms.s.value = lv[i].texture; up.uniforms.px.value.set(1 / lv[i].width, 1 / lv[i].height); up.uniforms.k.value = 0.85; pass(up, lv[i - 1]); } renderer.autoClear = true; F.b.value = lv[0].texture;
         }
         if (dof) { const a = buf('dA', 0.5), b = buf('dB', 0.5); dA.uniforms.s.value = src; pass(dA, a); dB.uniforms.s.value = a.texture; dB.uniforms.asp.value = h / w; pass(dB, b); F.df.value = b.texture; }
-        F.s.value = src; F.net.value = Math.min(1, P.net * (isT ? 1.4 : 1)); F.clar.value = P.clar; F.halo.value.set(P.teinte[0], P.teinte[1], P.teinte[2], P.sale).multiplyScalar(P.halo); F.halo.value.w = P.sale; F.vig.value = P.vig; F.ca.value = P.ca * 0.05; F.ink.value.set(P.ink, P.pose, P.trame, 240 / h); g0.bar.value = P.bandes * 0.13 * Math.min(1, w / h / 1.6); const t = P.calme ? 0 : n; g0.gr.value.set((t * 0.7548) % 1, (t * 0.5698) % 1, P.grain * 0.28, Math.max(1, h / 1000));
+        F.s.value = src; F.net.value = Math.min(1, P.net * (isT ? 1.7 : 1)); F.clar.value = P.clar; F.halo.value.set(P.teinte[0], P.teinte[1], P.teinte[2], P.sale).multiplyScalar(P.halo); F.halo.value.w = P.sale; F.vig.value = P.vig; F.ca.value = P.ca * 0.05; F.ink.value.set(P.ink, P.pose, P.trame, 240 / h); g0.bar.value = P.bandes * 0.13 * Math.min(1, w / h / 1.6); const t = P.calme ? 0 : n; g0.gr.value.set((t * 0.7548) % 1, (t * 0.5698) % 1, P.grain * 0.28, Math.max(1, h / 1000));
         if (mode === 'smaa' || mode === 'fxaa') {
           const a = buf('ldr', 1, T3.UnsignedByteType); F.toLdr.value = 1; pass(fin, a);
           if (mode === 'fxaa') { fx.uniforms.s.value = a.texture; pass(fx, null); }
