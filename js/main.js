@@ -147,6 +147,7 @@
     for (let d = 0.5; d <= want; d += 0.25) if (blocked(tx + fx * d, ty + sp * d, tz + fz * d)) { want = Math.max(0.7, d - 0.35); break; }
     cam.cur += (want - cam.cur) * Math.min(1, dt * (want < cam.cur ? 22 : 3.5)); const j = calm ? 0 : cam.shake * 0.16, r = () => (Math.random() - 0.5) * j;
     camera.position.set(tx + fx * cam.cur + r(), ty + sp * cam.cur + r(), tz + fz * cam.cur + r()); camera.up.set(0, 1, 0); camera.lookAt(tx - fx * 2, ty + 0.12 - sp * 1.2, tz - fz * 2); camera.fov = (camera.aspect < 1 ? 68 : 56) + clamp(p.speed - 6, 0, p.ride ? 22 : 8) * (p.ride ? 0.7 : 1.3); camera.clearViewOffset(); camera.updateProjectionMatrix();
+    if (folk) folk.frame(camera, G, talk.on, dt, blocked, npc); // cadrage des dialogues
   }
   let orbit = 2.65;
   function menuCam(dt) { orbit += calm ? 0 : dt * 0.035; const f = I.fire, w = innerWidth, h = innerHeight, tall = w <= 700 && h > w, r = tall ? 11 : 8.6; camera.position.set(f.x + Math.sin(orbit) * r, 0, f.z + Math.cos(orbit) * r); camera.position.y = Math.max(f.y + 2.4, I.height(camera.position.x, camera.position.z) + 1); camera.up.set(0, 1, 0); camera.lookAt(f.x, f.y + 1.9, f.z); camera.fov = tall ? 62 : 50; if (tall) camera.setViewOffset(w, h, 0, h * 0.22, w, h); else camera.setViewOffset(w, h, -Math.min(200, w * 0.18), 0, w, h); camera.updateProjectionMatrix(); }
