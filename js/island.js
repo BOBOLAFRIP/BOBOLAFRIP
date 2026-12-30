@@ -114,7 +114,7 @@
       look('pillar', shaft, colM, (s) => [s.x, (s.y0 + s.y1) / 2, s.z, s.id, s.r, s.y1 - s.y0, s.r, 0, (s.y1 - s.y0) < 5 ? 0.03 : 0], TC); const base = join([new T3.CylinderGeometry(1.35, 1.5, 0.35, 8), new T3.CylinderGeometry(1.15, 1.3, 0.25, 20).translate(0, 0.28, 0)]);
       look('pillar', base, colM, (s) => [s.x, s.y0 + 1.15, s.z, 0.39, s.r], Object.assign({ lod: 2 }, TC)); look('pillar', base, colM, (s) => (s.y1 - s.y0 > 6 ? [s.x, s.y1 - 0.1, s.z, 0.39, s.r, s.r, s.r, Math.PI] : [s.x, s.y0 - 9, s.z, 0, 0.001]), Object.assign({ lod: 2 }, TC));
       for (const s of all('floor')) { const h = s.y1 - s.y0; slabs[s.id] = []; for (const r of s.rings) { const w = 6.28319 / r.n, sh = new T3.Shape(), g1 = 0.012, steps = 5; if (r.n === 1) sh.absarc(0, 0, r.b - g1, 0, 6.28319); else { const da = g1 / r.a, db = g1 / r.b; for (let i = 0; i <= steps; i++) { const a = da + (w - 2 * da) * i / steps, m = r.a + g1; i ? sh.lineTo(Math.cos(a) * m, Math.sin(a) * m) : sh.moveTo(Math.cos(a) * m, Math.sin(a) * m); } for (let i = steps; i >= 0; i--) { const a = db + (w - 2 * db) * i / steps, m = r.b - g1; sh.lineTo(Math.cos(a) * m, Math.sin(a) * m); } }
-          const g = new T3.ExtrudeGeometry(sh, { depth: h - 0.05, bevelThickness: 0.025, bevelSize: 0.025, bevelOffset: -0.025, bevelSegments: 1, curveSegments: 24 }).rotateX(Math.PI / 2).translate(0, -0.025, 0), m = new T3.InstancedMesh(g, floorM, r.n); for (let k = 0; k < r.n; k++) { M.compose(V(s.x, s.y1, s.z), Q.setFromEuler(E.set(0, -k * w, 0)), V(1, 1, 1)); m.setMatrixAt(k, M); slabs[s.id][r.base + k] = { m, i: k, m0: M.clone() }; } m.frustumCulled = false; m.castShadow = m.receiveShadow = true; add(m); } }
+          const g = new T3.ExtrudeGeometry(sh, { depth: h - 0.05, bevelThickness: 0.025, bevelSize: 0.025, bevelOffset: -0.025, bevelSegments: 1, curveSegments: 24 }).rotateX(Math.PI / 2).translate(0, -0.025, 0), m = new T3.InstancedMesh(g, floorM, r.n); for (let k = 0; k < r.n; k++) { M.compose(V(s.x, s.y1, s.z), Q.setFromEuler(E.set(0, -k * w, 0)), V(1, 1, 1)); m.setMatrixAt(k, M); slabs[s.id][r.base + k] = { m, i: k, m0: M.clone() }; } g.boundingSphere = new T3.Sphere(V(s.x, s.y1, s.z), r.b + 12); m.frustumCulled = true; m.castShadow = m.receiveShadow = true; m.userData.home = true; add(m); } }
       for (const s of all('altar')) { const h = s.y1 - s.y0, o = solid(new T3.Mesh(lathe([[0.001, 0], [s.r * 1.25, 0], [s.r * 1.2, 0.18], [s.r * 0.72, 0.3], [s.r * 0.66, h - 0.3], [s.r, h - 0.12], [s.r, h], [0.001, h]], 32), floorM)); o.position.set(s.x, s.y0, s.z); own(s.id, o); }
       for (const s of all('gate')) { const o = solid(new T3.Mesh(new T3.BoxGeometry(s.hx * 2, s.y1 - s.y0, s.hz * 2), stoneM)); o.position.set(s.x, (s.y0 + s.y1) / 2, s.z); own(s.id, o); } }
     // Anneau du portail et son voile
@@ -158,7 +158,7 @@
     const decor = HO.makeDecor({ I, tex, props, time, tier: g3, ecorce: barkM, leaf: veg.leaf, fog: FOG, scene });
     // Colonnes de lumière au-dessus des sanctuaires à découvrir
     let homeOn = true, homeSet = null, kids = []; // objets uniques de l'île centrale : retirés du dessin quand on en est loin
-    const near0 = (cam) => { if (!homeSet) { homeSet = []; for (const o of kids) if ((o.isMesh || o.isGroup) && !o.isInstancedMesh && o.position && !(o.geometry && o.geometry.attributes.bio) && !o.isSkinnedMesh) { const b = new T3.Box3().setFromObject(o), c = b.getCenter(new T3.Vector3()), e = b.getSize(new T3.Vector3()).length(); if (e < 130 && Math.hypot(c.x, c.z) < 230) homeSet.push(o); } } const d = Math.hypot(cam.position.x, cam.position.z) < 150 + g3.loin * 1.3; if (d === homeOn) return; homeOn = d; for (const o of homeSet) o.traverse((q) => { if (q.m0 === undefined) q.m0 = q.layers.mask; q.layers.mask = d ? q.m0 : 0; }); };
+    const near0 = (cam) => { if (!homeSet) { homeSet = []; for (const o of kids) if ((o.isMesh || o.isGroup) && (!o.isInstancedMesh || o.userData.home) && o.position && !(o.geometry && o.geometry.attributes.bio) && !o.isSkinnedMesh) { const b = new T3.Box3().setFromObject(o), c = b.getCenter(new T3.Vector3()), e = b.getSize(new T3.Vector3()).length(); if (e < 130 && Math.hypot(c.x, c.z) < 230) homeSet.push(o); } } const d = Math.hypot(cam.position.x, cam.position.z) < 150 + g3.loin * 1.3; if (d === homeOn) return; homeOn = d; for (const o of homeSet) o.traverse((q) => { if (q.m0 === undefined) q.m0 = q.layers.mask; q.layers.mask = d ? q.m0 : 0; }); };
     const rays = new T3.InstancedMesh(new T3.CylinderGeometry(1, 1, 1, 14, 1, true).translate(0, 0.5, 0), new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending, uniforms: { t: time }, vertexShader: 'varying vec3 n,v,c;varying float y;void main(){y=uv.y;c=instanceColor;n=normalize(normalMatrix*mat3(instanceMatrix)*vec3(normal.x,0.,normal.z));vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,v,c;varying float y;uniform float t;void main(){gl_FragColor=vec4(c*.42*smoothstep(2.,60.,length(v))*pow(abs(dot(n,normalize(v))),2.)*pow(max(1.-y,0.),1.5)*(1.+.15*sin(t*2.)),1.);}' }), I.sites.length); rays.frustumCulled = false; rays.layers.set(HO.ONLY_MAIN); add(rays); let raysK = -1;
     const voirie = HO.makeVoirie ? HO.makeVoirie({ I, tex, props, time, tier: g3, junk }) : null; // rues de Port-Altaïr
 
@@ -175,7 +175,7 @@
     const sunK = SUNC.clone().multiplyScalar(3), ambK = new T3.Color(0.2, 0.22, 0.26);
 
     const ZERO = new T3.Matrix4().makeScale(0, 0, 0), write = (p, m) => { p.m.setMatrixAt(p.i, m); p.m.instanceMatrix.needsUpdate = true; };
-    kids = scene.children.slice();
+    let cites = null; kids = scene.children.slice();
     return {
       rt, matter, metal, time, hot, wave, boom, fireL, refresh: (d) => { land.refresh(d); decor.refresh(d); }, land, props, decor,
       // Construit le monde autour d'un point ; settle : sans limite de temps, après un voyage
@@ -188,6 +188,11 @@
       scene, sun, sunDir: SUN, aura, veil, fog: FOG, get prims() { return rn; },
       shadows(size) { sun.castShadow = size > 0; if (size && sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } },
       aim(x, y, z) { const c = V(x, y, z), px = 2 * SH / sun.shadow.mapSize.x, r = V(0, 1, 0).cross(SUN).normalize(), u = SUN.clone().cross(r); c.addScaledVector(r, -(c.dot(r) % px)).addScaledVector(u, -(c.dot(u) % px)); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(SUN, 210); },
+      // Avant chaque image : ne garder que le décor visible ou dont l'ombre se voit (js/terrain.js). La ville ne projette d'ombre que si elle touche la carte d'ombre
+      voir(cam, eau) {
+        const T = sun.target.position, c = HO.CITE; props.voir(cam, T, SUN, SH, eau ? I.WATER : null); if (!cites) cites = scene.children.filter((o) => o.userData.cite); if (!cites.length || !c) return;
+        const R = V(0, 1, 0).cross(SUN).normalize(), U = SUN.clone().cross(R), d = V(c.x - T.x, c.y + 45 - T.y, c.z - T.z), dans = (a, h) => Math.abs(d.dot(a)) < h + 118 * (Math.abs(a.x) + Math.abs(a.z)) + 55 * Math.abs(a.y), on = dans(R, SH) && dans(U, SH) && dans(SUN, 210); for (const m of cites) m.castShadow = on;
+      },
       update(dt, camera, A) { // A = partie en cours
         if (voirie) voirie.update(camera); near0(camera); if (raysK !== A.found.size + (A.sand ? 100 : 0)) { raysK = A.found.size + (A.sand ? 100 : 0); I.sites.forEach((s, i) => { const k = A.found.has(s.id) ? 0 : 1, w = HO.GIFTS[s.id].w !== undefined; M.compose(V(s.stele.x, s.stele.y1, s.stele.z), Q.identity(), V(0.8 * k, 230 * k, 0.8 * k)); rays.setMatrixAt(i, M); rays.setColorAt(i, w ? new T3.Color(2.2, 1.2, 0.3) : new T3.Color(0.5, 1.5, 2)); }); rays.instanceMatrix.needsUpdate = rays.instanceColor.needsUpdate = true; }
         time.value += dt; const t = time.value, P = A.puzzle; far.position.copy(camera.position); if (grass) grass.u.C.value.set(A.p.x, A.p.y, A.p.z);
@@ -198,7 +203,7 @@
         shield.visible = !HO.heartFree(A, 'poste') && !A.q.hearts.poste; glowRing.material.emissiveIntensity = A.q.boss ? 4 : A.q.placed ? 1 : 0.15; const vo = veil.material.uniforms.o; vo.value += ((A.q.boss ? 1 : 0) - vo.value) * Math.min(1, dt); const up = !gates.some((s) => s.dead); veil.visible = vo.value > 0.01 && up; pharos.visible = A.q.boss && up;
         I.shards.forEach((s, i) => { const k = A.shards.has(s.id) ? 0 : 1; M.compose(V(s.x, s.y + Math.sin(t * 2 + i) * 0.1, s.z), Q.setFromEuler(E.set(0, t * 1.8 + i, 0)), V(k, k, k)); shards.setMatrixAt(i, M); }); shards.instanceMatrix.needsUpdate = true;
       },
-      dispose() { land.dispose(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); }); if (sun.shadow.map) sun.shadow.map.dispose(); junk.forEach((x) => x.dispose()); },
+      dispose() { land.dispose(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.customDepthMaterial) o.customDepthMaterial.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); }); if (sun.shadow.map) sun.shadow.map.dispose(); junk.forEach((x) => x.dispose()); },
     };
   };
 })(window.HO);

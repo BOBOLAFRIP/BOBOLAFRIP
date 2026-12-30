@@ -35,17 +35,17 @@
       if (!L) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) I.full(clamp(t.i + a, 0, I.NC - 1) << 5, clamp(t.j + b, 0, I.NC - 1) << 5);
       for (let j = 0; j < E; j++) for (let i = 0; i < E; i++) hs[j * E + i] = I.peekH(i0 + (i - 1) * st, j0 + (j - 1) * st);
       const m = [5, 5, 9, 17, 33, 33][L]; let b; if (!L) b = bio(I.chunk(t.i, t.j)); else if (!(b = t.bio)) { b = t.bio = new Float32Array(m * m * 6); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) b.set(I.biome(x0 + i * size / (m - 1), z0 + j * size / (m - 1)), (j * m + i) * 6); }
-      let lo = 1e9, hi = -1e9, gone = null, low = false; const chunk = L ? null : I.chunk(t.i, t.j);
+      let lo = 1e9, hi = -1e9, gone = null, low = false, raide = 0; const chunk = L ? null : I.chunk(t.i, t.j);
       for (let j = 0; j < V1; j++) for (let i = 0; i < V1; i++) {
-        const v = j * V1 + i, q = (j + 1) * E + i + 1, h = hs[q], x = x0 + i * step, z = z0 + j * step, a = hs[q - 1] - hs[q + 1], c = hs[q - E] - hs[q + E], l = 1 / Math.hypot(a, 2 * step, c); P[v * 3] = x; P[v * 3 + 1] = h; P[v * 3 + 2] = z; M[v * 3] = a * l; M[v * 3 + 1] = 2 * step * l; M[v * 3 + 2] = c * l;
+        const v = j * V1 + i, q = (j + 1) * E + i + 1, h = hs[q], x = x0 + i * step, z = z0 + j * step, a = hs[q - 1] - hs[q + 1], c = hs[q - E] - hs[q + E], l = 1 / Math.hypot(a, 2 * step, c); if (a * a + c * c > raide) raide = a * a + c * c; P[v * 3] = x; P[v * 3 + 1] = h; P[v * 3 + 2] = z; M[v * 3] = a * l; M[v * 3 + 1] = 2 * step * l; M[v * 3 + 2] = c * l;
         R[v] = L < 3 ? I.peekR(i0 + i * st, j0 + j * st) : I.lavaAt(x, z) ? 3 : 0; lerpBio(b, m, i / N, j / N); B[v * 4] = w[1]; B[v * 4 + 1] = w[2]; B[v * 4 + 2] = w[3]; B[v * 4 + 3] = w[4]; Y[v] = w[5]; if (h < lo) lo = h; if (h > hi) hi = h;
         const o = h0[v] = L ? h : I.vert('H0', i0 + i, j0 + j); if (o < I.WATER) low = true; if (voidy && I.rim(x, z) < -14.6) (gone || (gone = new Uint8Array(V1 * V1)))[v] = 1; if (!L && (chunk.hole || chunk.edgeHole) && I.holeAt(x, z)) (gone || (gone = new Uint8Array(V1 * V1)))[v] = 1;
       }
       const drop = step * (L ? 2.2 : 0.5) + L * 1.5; for (let k = 0; k < 4; k++) for (let i = 0; i < V1; i++) { const a = ring(k, i), v = SK + k * V1 + i; P[v * 3] = P[a * 3]; P[v * 3 + 1] = P[a * 3 + 1] - drop; P[v * 3 + 2] = P[a * 3 + 2]; for (let e = 0; e < 3; e++) M[v * 3 + e] = M[a * 3 + e]; R[v] = R[a]; for (let e = 0; e < 4; e++) B[v * 4 + e] = B[a * 4 + e]; Y[v] = Y[a]; }
       if (gone) { const X = [], no = (a) => a < SK ? gone[a] : gone[ring((a - SK) / V1 | 0, (a - SK) % V1)]; for (const S of [grid, skirt]) for (let i = 0; i < S.length; i += 3) if (!(no(S[i]) && no(S[i + 1]) && no(S[i + 2]))) X.push(S[i], S[i + 1], S[i + 2]); g.setIndex(X.length ? X : [0, 0, 0]); } else g.setIndex(FULL);
       for (const k in g.attributes) g.attributes[k].needsUpdate = true; g.boundingSphere.center.set(x0 + size / 2, (lo + hi) / 2, z0 + size / 2); g.boundingSphere.radius = Math.hypot(size * 0.71, (hi - lo) / 2 + drop);
-      if (!t.m) { t.m = new T3.Mesh(g, mat); t.m.castShadow = L < 2; t.m.receiveShadow = true; t.m.visible = false; t.m.matrixAutoUpdate = false; scene.add(t.m); }
-      if (low && !t.w && t.w !== 0) water(t, x0, z0, step); else if (!low) t.w = 0; t.built = true; t.stale = false; builds++;
+      if (!t.m) { t.m = new T3.Mesh(g, mat); t.m.receiveShadow = true; t.m.visible = false; t.m.matrixAutoUpdate = false; scene.add(t.m); }
+      if (low && !t.w && t.w !== 0) water(t, x0, z0, step); else if (!low) t.w = 0; t.m.castShadow = L < 2 && (raide > 0.36 * step * step || !!gone); /* le soleil est à 24° : un sol qui descend plus doucement ne porte pas d'ombre */ t.built = true; t.stale = false; builds++;
     }
     const champ = new T3.Frustum(), mv = new T3.Matrix4();
     function water(t, x0, z0, step) { // un lac = les mailles de 4 × 4 où le sol d'origine passe sous l'eau
@@ -83,19 +83,40 @@
 
   // ---- Objets du décor, affichés par parcelle : modèles complets près du joueur, silhouettes au loin
   HO.makeProps = function (I, scene, near, far) {
-    const looks = {}, parts = new Map(), M = new T3.Matrix4(), Q = new T3.Quaternion(), E = new T3.Euler(), P = new T3.Vector3(), S = new T3.Vector3(), D = new T3.Matrix4(), ZERO = new T3.Matrix4().makeScale(0, 0, 0), on = new Map(), queue = []; let key = '', tidy = 0;
+    const looks = {}, parts = new Map(), M = new T3.Matrix4(), Q = new T3.Quaternion(), E = new T3.Euler(), P = new T3.Vector3(), S = new T3.Vector3(), D = new T3.Matrix4(), ZERO = new T3.Matrix4().makeScale(0, 0, 0), on = new Map(), queue = [], tous = []; let key = '', tidy = 0;
     function look(kind, geo, mat, place, o) { o = o || {};
       // Près et loin séparés : au-delà de `near`, plus rien n'atteint la carte d'ombre, inutile d'y envoyer ses triangles
       if (!o.lod && !o.ghost) { look(kind, geo, mat, place, Object.assign({}, o, { lod: 2 })); return look(kind, o.loin || geo, mat, place, Object.assign({}, o, { lod: 1 })); }
-      const l = { geo, mat, place, tint: o.tint, ghost: o.ghost, lod: o.lod || 3, when: o.when, n: 0, cap: 0, own: [], m: null }; (looks[kind] = looks[kind] || []).push(l); grow(l, o.cap || 64); return l; }
+      const l = { geo, mat, place, tint: o.tint, ghost: o.ghost, lod: o.lod || 3, when: o.when, n: 0, cap: 0, own: [], m: null }; (looks[kind] = looks[kind] || []).push(l); grow(l, o.cap || 64); tous.push(l); return l; }
     // Modèle partagé, posé librement par js/decor.js ; ghost = ne projette pas d'ombre, only = caméra principale seulement
-    const kits = [], kit = (geo, mat, o) => { const l = { geo, mat, tint: o.tint, ghost: o.ghost, lod: o.lod || 2, only: o.only, kit: true, n: 0, cap: 0, own: [], m: null }; kits.push(l); grow(l, o.cap || 64); return l; };
-    function grow(l, cap) { const m = new T3.InstancedMesh(l.geo, l.mat, cap), o = l.m; m.frustumCulled = false; m.count = l.n; if (l.tint) m.setColorAt(0, new T3.Color(1, 1, 1)); if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); if (l.tint) m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } if (!l.ghost) { m.castShadow = !!(l.lod & 2); m.receiveShadow = true; } l.m = m; l.cap = cap; if (l.kit) m.receiveShadow = !l.only; if (l.only) m.layers.set(HO.ONLY_MAIN); m.onBeforeRender = () => { l.seen = true; }; scene.add(m); }
+    const kits = [], kit = (geo, mat, o) => { const l = { geo, mat, tint: o.tint, ghost: o.ghost, lod: o.lod || 2, only: o.only, max: o.max, kit: true, n: 0, cap: 0, own: [], m: null }; kits.push(l); grow(l, o.cap || 64); tous.push(l); return l; };
+    const profondeur = new T3.MeshDepthMaterial({ depthPacking: T3.RGBADepthPacking }); // une matière d'ombre pour tous les modèles pleins : un seul shader, prêt dès le chargement quel que soit l'ordre des dessins
+    function grow(l, cap) { const m = new T3.InstancedMesh(l.geo, l.mat, cap), o = l.m; m.frustumCulled = false; m.count = l.n; if (l.tint) m.setColorAt(0, new T3.Color(1, 1, 1)); if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); if (l.tint) m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } if (!l.ghost) { m.castShadow = !!(l.lod & 2); m.receiveShadow = true; } if (!l.mat.alphaTest) m.customDepthMaterial = profondeur; l.m = m; l.cap = cap; if (l.kit) m.receiveShadow = !l.only; if (l.only) m.layers.set(HO.ONLY_MAIN); m.onBeforeRender = () => { l.seen = true; if (l.nv >= 0) m.count = l.nv; }; m.onAfterRender = () => { if (l.nv >= 0) m.count = l.ns; }; l.nv = -1; scene.add(m); }
     const add = (l, s) => piece(l, l.place(s), l.tint && l.tint(s));
-    function piece(l, a, c) { const i = l.n++; if (i >= l.cap) grow(l, l.cap * 2); const [x, y, z, ry, sx, sy, sz, rx, rz] = a; l.m.visible = true; M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx || 0, ry || 0, rz || 0)), S.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz)); l.m.setMatrixAt(i, M); if (l.tint) { l.m.setColorAt(i, c); l.m.instanceColor.needsUpdate = true; } l.m.count = l.n; l.m.instanceMatrix.needsUpdate = true; return (l.own[i] = { l, i, m0: M.clone() }); }
-    const write = (p, m) => { if (p.l) { p.l.m.setMatrixAt(p.i, m); p.l.m.instanceMatrix.needsUpdate = true; } else { p.o.matrix.copy(m); p.o.matrixWorldNeedsUpdate = true; } };
+    function piece(l, a, c) { const i = l.n++; if (i >= l.cap) grow(l, l.cap * 2); const [x, y, z, ry, sx, sy, sz, rx, rz] = a; l.m.visible = true; M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx || 0, ry || 0, rz || 0)), S.set(sx, sy === undefined ? sx : sy, sz === undefined ? sx : sz)); l.m.setMatrixAt(i, M); if (l.tint) l.m.setColorAt(i, c); touche(l, i); l.m.count = l.n; l.nv = -1; return (l.own[i] = { l, i, m0: M.clone(), k: Math.max(Math.abs(S.x), Math.abs(S.y), Math.abs(S.z)) }); }
+    // N'envoie à la carte graphique que les places changées
+    const plage = (a, i, n) => { const r = a.updateRange, o = i * n; if (r.count < 0) { r.offset = o; r.count = n; } else { const e = Math.max(r.offset + r.count, o + n); r.offset = Math.min(r.offset, o); r.count = e - r.offset; } a.needsUpdate = true; }, touche = (l, i) => { plage(l.m.instanceMatrix, i, 16); if (l.tint) plage(l.m.instanceColor, i, 3); };
+    const write = (p, m) => { if (p.l) { p.l.m.setMatrixAt(p.i, m); plage(p.l.m.instanceMatrix, p.i, 16); p.l.nv = -1; p.l.m.visible = true; p.l.m.count = p.l.n; } else { p.o.matrix.copy(m); p.o.matrixWorldNeedsUpdate = true; } };
     // Rend une pièce : la dernière prend sa place, la carte graphique ne dessine donc jamais de places vides
-    const drop = (p) => { const l = p.l, i = p.i; if (l.own[i] !== p) return; const q = l.own.pop(), e = l.m.count = --l.n; if (q !== p) { l.m.instanceMatrix.array.copyWithin(i * 16, e * 16, e * 16 + 16); if (l.tint) { l.m.instanceColor.array.copyWithin(i * 3, e * 3, e * 3 + 3); l.m.instanceColor.needsUpdate = true; } l.m.instanceMatrix.needsUpdate = true; q.i = i; l.own[i] = q; } if (!e && l.seen) l.m.visible = false; };
+    const drop = (p) => { const l = p.l, i = p.i; if (l.own[i] !== p) return; const q = l.own.pop(), e = l.m.count = --l.n; l.nv = -1; if (q !== p) { l.m.instanceMatrix.array.copyWithin(i * 16, e * 16, e * 16 + 16); if (l.tint) l.m.instanceColor.array.copyWithin(i * 3, e * 3, e * 3 + 3); touche(l, i); q.i = i; l.own[i] = q; } if (!e && l.seen) l.m.visible = false; };
+    // ---- Tri des pièces de chaque modèle : d'abord ce que la caméra voit, puis ce qui ne fait que projeter une ombre dans l'image, puis le reste. Le dessin et la carte d'ombre s'arrêtent en chemin.
+    // Refait quand la caméra a bougé d'un mètre ou tourné de trois degrés ; la marge couvre l'écart entre deux tris
+    const FR = new T3.Frustum(), MV = new T3.Matrix4(), ref = new Float64Array(16), SO = new T3.Vector3(), SR = new T3.Vector3(), SU = new T3.Vector3(), PL = new Float64Array(16), TM = new Float32Array(16); let cls = new Uint8Array(256);
+    function echange(l, i, j) { const a = l.m.instanceMatrix.array, o = i * 16, e = j * 16; TM.set(a.subarray(o, o + 16)); a.copyWithin(o, e, e + 16); a.set(TM, e); if (l.tint) { const c = l.m.instanceColor.array; for (let k = 0; k < 3; k++) { const t = c[i * 3 + k]; c[i * 3 + k] = c[j * 3 + k]; c[j * 3 + k] = t; } } const p = l.own[i], q = l.own[j]; l.own[i] = q; l.own[j] = p; q.i = i; p.i = j; const t = cls[i]; cls[i] = cls[j]; cls[j] = t; touche(l, i); touche(l, j); }
+    const separe = (l, a, v) => { let i = a, j = l.n - 1; for (;;) { while (i <= j && cls[i] <= v) i++; while (i < j && cls[j] > v) j--; if (i >= j) return i; echange(l, i, j); } };
+    function trie(l, C, T, eau, pied, SH) {
+      if (l.R === undefined) { l.geo.boundingSphere || l.geo.computeBoundingSphere(); const b = l.geo.boundingSphere; l.R = (b.center.length() + b.radius) * (l.mat.isShaderMaterial ? 6 : 1.05); } // une matière animée peut sortir de son modèle
+      const n = l.n, a = l.m.instanceMatrix.array, ombre = l.m.castShadow; if (cls.length < n) cls = new Uint8Array(n * 2); let hors = 0;
+      for (let i = 0; i < n; i++) {
+        const o = i * 16 + 12, x = a[o], y = a[o + 1], z = a[o + 2], r = l.R * l.own[i].k, dx = x - C.x, dy = y - C.y, dz = z - C.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), m = r + 1.4 + d * 0.075; let v = 2;
+        if (!l.max || d < l.max + r) {
+          let e = true, w = eau !== null; const y2 = w ? 2 * eau - y : 0; for (let k = 0; k < 16 && (e || w); k += 4) { const g = PL[k] * x + PL[k + 2] * z + PL[k + 3]; if (e && g + PL[k + 1] * y < -m) e = false; if (w && g + PL[k + 1] * y2 < -m) w = false; } if (e || w) v = 0;
+          else if (ombre) { const tx = x - T.x, ty = y - T.y, tz = z - T.z, s = SH + r + 2; if (Math.abs(tx * SR.x + ty * SR.y + tz * SR.z) < s && Math.abs(tx * SU.x + ty * SU.y + tz * SU.z) < s) { const L = Math.max(0, y + r - pied) / SO.y; v = 1; for (let k = 0; k < 16; k += 4) { const g = PL[k] * x + PL[k + 1] * y + PL[k + 2] * z + PL[k + 3]; if (Math.max(g, g - L * (PL[k] * SO.x + PL[k + 1] * SO.y + PL[k + 2] * SO.z)) < -m) { v = 2; break; } } } }
+        }
+        cls[i] = v; if (v) hors++;
+      }
+      l.nv = hors ? separe(l, 0, 0) : n; l.ns = ombre && l.nv < n ? separe(l, l.nv, 1) : l.nv; l.m.count = l.ns; l.m.visible = l.ns > 0 || !l.seen;
+    }
     let cur = null; const sink = (l, x, y, z, ry, sx, sy, sz, rx, rz, c) => { A9[0] = x; A9[1] = y; A9[2] = z; A9[3] = ry; A9[4] = sx; A9[5] = sy; A9[6] = sz; A9[7] = rx; A9[8] = rz; let q = parts.get(cur.id); if (!q) parts.set(cur.id, q = []); q.push(piece(l, A9, c || WHITE)); }, A9 = new Array(9), WHITE = new T3.Color(1, 1, 1);
     const showS = (s, lod) => { if (s.dead) return; cur = s; if (api.dress) api.dress(s, lod, sink); const a = looks[s.kind]; if (!a) return; for (const l of a) if (l.lod & lod && (!l.when || l.when(s))) { let q = parts.get(s.id); if (!q) parts.set(s.id, q = []); q.push(add(l, s)); } }, dropS = (s) => { const q = parts.get(s.id); if (!q) return; const keep = []; for (const p of q) if (p.l) drop(p); else keep.push(p); if (keep.length) parts.set(s.id, keep); else parts.delete(s.id); };
     function set(c, lod) { const was = on.get(c); if (was === lod) return; if (was) for (const s of c.own) dropS(s); if (lod) { I.grow(c); for (const s of c.own) showS(s, lod); on.set(c, lod); } else on.delete(c); }
@@ -108,6 +129,12 @@
       },
       pose(id, m) { const q = parts.get(id); if (q) for (const p of q) write(p, D.multiplyMatrices(m, p.m0)); }, hide(id) { const q = parts.get(id); if (q) for (const p of q) write(p, ZERO); },
       revive(s) { const lod = on.get(s.c), q = parts.get(s.id); if (q) for (const p of q) write(p, p.m0); if (lod && !(q && q.some((p) => p.l))) showS(s, lod); }, reset() { for (const c of [...on.keys()]) { const w = on.get(c); set(c, 0); set(c, w); } for (const q of parts.values()) for (const p of q) if (p.o) write(p, p.m0); },
+      // C = caméra, T = centre de la carte d'ombre (demi-côté SH), so = direction du soleil, eau = hauteur du miroir s'il est allumé
+      voir(cam, T, so, SH, eau) {
+        const C = cam.position, e = cam.projectionMatrix.elements, w = cam.matrixWorld.elements; let neuf = ref[15] !== (eau === null ? 1 : 2) || Math.abs(C.x - ref[0]) + Math.abs(C.y - ref[1]) + Math.abs(C.z - ref[2]) > 1.2 || Math.abs(T.x - ref[12]) + Math.abs(T.y - ref[13]) + Math.abs(T.z - ref[14]) > 1.6 || w[8] * ref[3] + w[9] * ref[4] + w[10] * ref[5] < 0.99863 || w[4] * ref[6] + w[5] * ref[7] + w[6] * ref[8] < 0.99863 || Math.abs(e[0] / ref[9] - 1) > 0.01 || Math.abs(e[5] / ref[10] - 1) > 0.01 || Math.abs(e[8] + e[9] - ref[11]) > 0.02;
+        if (neuf) { ref.set([C.x, C.y, C.z, w[8], w[9], w[10], w[4], w[5], w[6], e[0], e[5], e[8] + e[9], T.x, T.y, T.z, eau === null ? 1 : 2]); FR.setFromProjectionMatrix(MV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (let k = 0; k < 4; k++) { const p = FR.planes[k]; PL[k * 4] = p.normal.x; PL[k * 4 + 1] = p.normal.y; PL[k * 4 + 2] = p.normal.z; PL[k * 4 + 3] = p.constant; } SO.copy(so); SR.set(0, 1, 0).cross(so).normalize(); SU.copy(so).cross(SR); }
+        for (const l of tous) if (l.n && (neuf || l.nv < 0)) trie(l, C, T, eau, T.y - 14, SH);
+      },
       write, count: () => parts.size, far: () => on.size,
     }; return api;
   };
