@@ -55,4 +55,4 @@ body[data-screen=arms] #tools,body[data-screen=world] #tools{visibility:hidden}
 #quest{position:absolute;left:calc(20px + var(--sl));top:calc(130px + var(--st));max-width:min(280px,27vw);line-height:1.25;font-size:15px;font-weight:500;color:#c4e9ff}.sand #quest{display:none}
 #marks .q{color:#a9defc;font-size:13px}#marks .q::before{background:#a9defc;width:11px;height:15px}
 #bubbles div{position:fixed;left:0;top:0;max-width:210px;padding:5px 10px;border-radius:8px;background:var(--pane);font-size:14px;line-height:1.25;text-align:center;width:max-content}
-@media(max-height:480px){#quest{top:calc(112px + var(--st));font-size:13px}}
+@media(orientation:portrait){#quest{max-width:min(280px,56vw)}}@media(max-height:480px){#quest{top:calc(112px + var(--st));font-size:13px}}

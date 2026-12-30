@@ -291,6 +291,14 @@ def peau(b, tex, tone, name, alt=None, tris=3500, light=330, size=(512, 1408)):
     w[hd & (v[:, 2] < b.bone['head'][2] + .1)] = .25; w[hand > .4] = .8; T, U = decimate(v, top['t'], top['u'], tris, w); LT, LU = decimate(v, T, U, light, np.where(fr, 3, np.where(hand > .4, .5, 1)))
     px = np.asarray(K.img(t)); h_, w_ = px.shape[:2]; flou = np.stack([nd.gaussian_filter(px[..., k].astype(float), 9) for k in range(3)], -1); X = np.clip((uv[:, 0] * w_).astype(int), 0, w_ - 1); Y = np.clip(((1 - uv[:, 1]) * h_).astype(int), 0, h_ - 1); top['vc'] = flou[Y, X]; return dict(top, t=T, u=U, lt=LT, lu=LU, N=K.normals(v, b.t), base=True, morph=True)
 
+def bouche(b): # fond sombre derrière les lèvres : sans lui, une bouche entrouverte laisse voir le décor
+    v = b.v; j = lambda n: v[K.HEADS[n]].mean(0); c = (v[K.TAILS['oris01']].mean(0) + v[K.TAILS['oris05']].mean(0)) / 2; hw = abs(j('oris03.L')[0]) * 2.1
+    f = v[(BW[:, BI['head']] > .5) & (v[:, 2] > c[2] - .7) & (abs(v[:, 1] - c[1]) < .6) & (K.normals(v, b.t)[:, 2] > .25)]; tr = cKDTree(f[:, :2]); P = []
+    for y in np.linspace(-.26, .16, 5):
+        for x in np.linspace(-1, 1, 9): q = np.array([x * hw * (1 - (y / .3) ** 2 * .3), c[1] + y]); _, i = tr.query(q, 5); P.append([*q, min(f[i, 2].min(), c[2]) - .16])
+    i, k = np.meshgrid(np.arange(4), np.arange(8), indexing='ij'); a = (i * 9 + k).ravel(); t = np.concatenate([np.stack([a, a + 1, a + 10], 1), np.stack([a, a + 10, a + 9], 1)]); W = np.zeros((45, BW.shape[1])); W[:, BI['head']] = 1
+    return dict(p=np.array(P), W=W, uv=np.array([[.705, .725]]), t=t, u=np.zeros_like(t)) # couleur de la pupille
+
 # ---------------------------------------------------------------- export
 b64 = K.b64
 def export(b, parts, height, name):
@@ -330,7 +338,7 @@ SKIN = [.62, .575, .55]
 PEOPLE = dict(
     lise=dict(alt=('skin_young_asian_female.jpg', [.62, .57, .53]), t={**macro('female', {'young': 1}, .45, .42, .5, .75), 'head/head-oval': .3}, tex='skin_young_caucasian_female.jpg', tone=SKIN, h=1.67, hair=dict(tresse='hair_braid01', long='hair_long01'), brow='eyebrows_eyebrow010'),
     aminata=dict(alt=('skin_middleage_caucasian_female.jpg', SKIN), t={**macro('female', {'young': .72, 'old': .28}, .5, .55, .6, .7, 'african')}, tex='skin_middleage_african_female.jpg', tone=[.95, .95, .92], h=1.72, hair=dict(chignon='hair_rehmanpolanski_hair_bun_brown', crepu='hair_afro01'), brow='eyebrows_eyebrow010'),
-    odette=dict(alt=('skin_old_african_female.jpg', [1., 1., .97]), t={**macro('female', {'young': .12, 'old': .88}, .4, .62, .35, .5), 'head/head-round': .3}, tex='skin_old_caucasian_female.jpg', tone=SKIN, h=1.58, stout=.6, hair=dict(chignon='hair_rehmanpolanski_hair_bun_brown'), brow='eyebrows_eyebrow010'),
+    odette=dict(alt=('skin_old_african_female.jpg', [.88, .97, 1.]), t={**macro('female', {'young': .12, 'old': .88}, .4, .62, .35, .5), 'head/head-round': .3}, tex='skin_old_caucasian_female.jpg', tone=SKIN, h=1.58, stout=.6, hair=dict(chignon='hair_rehmanpolanski_hair_bun_brown'), brow='eyebrows_eyebrow010'),
     tom=dict(alt=('skin_young_african_male.jpg', [1., 1., .97]), t={**macro('male', {'young': 1}, .5, .42, .55, .7), 'head/head-oval': .2}, tex='skin_young_caucasian_male2.jpg', tone=SKIN, h=1.77, hair=dict(court='hair_short02', meche='hair_short04'), brow='eyebrows_eyebrow010'),
     bao=dict(alt=('skin_middleage_caucasian_male.jpg', SKIN), t={**macro('male', {'young': .55, 'old': .45}, .78, .66, .5, .6, 'asian'), 'head/head-square': .35}, tex='skin_middleage_asian_male.jpg', tone=[.6, .55, .51], h=1.74, stout=.5, hair=dict(ras='hair_short02', meche='hair_short04'), brow='eyebrows_eyebrow010', beard=.6),
     issa=dict(alt=('skin_old_caucasian_male.jpg', SKIN), t={**macro('male', {'young': .1, 'old': .9}, .42, .42, .55, .6, 'african')}, tex='skin_old_african_male.jpg', tone=[1.0, 1.0, .97], h=1.75, hair=dict(ras='hair_short02'), brow='eyebrows_eyebrow010', beard=1.0),
@@ -339,7 +347,7 @@ PEOPLE = dict(
 def make(name):
     d = PEOPLE[name]; print(name, flush=True); child = d.get('child'); female = name in ('lise', 'aminata', 'odette'); b = Body(d['t'], dict(blink=BLINK, talk=TALK, joie=JOIE, va=VA, vb=VB), d.get('stout', 0)); P = {}
     b.under = 'jupe' if female else 'braies'; P['peau'] = peau(b, d['tex'], d['tone'], name, d.get('alt'), 3000 if not child else 2800)
-    print('  oeil', (b.eye - b.bone['head']).round(2), 'sommet du crâne', round(b.v[b.t[BW[b.t[:, 0], BI['head']] > .5]].reshape(-1, 3)[:, 1].max() - b.eye[1], 2)); e = b.proxy('eyes_low-poly'); e = tight(e); e.update(lt=e['t'][:0], lu=e['u'][:0], N=K.normals(e['p'], e['t'])); 
+    print('  oeil', (b.eye - b.bone['head']).round(2), 'sommet du crâne', round(b.v[b.t[BW[b.t[:, 0], BI['head']] > .5]].reshape(-1, 3)[:, 1].max() - b.eye[1], 2)); e = b.proxy('eyes_low-poly'); e = K.merge(tight(e), bouche(b)); e = tight(e); e.update(lt=e['t'][:0], lu=e['u'][:0], N=K.normals(e['p'], e['t'])); 
     br = []; 
     for f, kind in ((d['brow'], 'sourcils'), ('eyelashes_eyelashes02', 'cils')): q = b.proxy(f); keep, inv = np.unique(q['t'], return_inverse=True); q = dict(p=q['p'][keep], W=q['W'][keep], uv=q['uv'], u=q['u'], t=inv.reshape(-1, 3), file=f, keep=keep, morph=True); q.update(lt=q['t'][:0], lu=q['u'][:0]); P[kind] = q
     P['yeux'] = e; hairs = []
