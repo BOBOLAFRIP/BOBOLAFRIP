@@ -8,20 +8,20 @@
   const DOS = [0, 0, 0.115]; // armure : le propulseur est avalé, le berceau se rapproche d'autant du dos
 
   // os : os porteur ; r, l : p origine de l'arme, y direction de la lame, z normale ; pr : point saisi par la main ; tire, sort : course et sens pour quitter l'étui
-  // plie : hampe télescopique [y qui ne bouge pas, y qui suit, course] ; arm : décalage sous l'armure ; ecart : bras tenus plus loin des hanches ; repose : point du fourreau où la main se pose à l'arrêt (marche : et en marchant)
+  // plie : hampe télescopique [y qui ne bouge pas, y qui suit, course] ; arm : décalage sous l'armure ; ecart : bras tenus plus loin des hanches ; repose : point du fourreau où la main se pose à l'arrêt (marche : et en marchant) ; boites : volumes que l'écharpe contourne
   HO.ETUI = [
-    { os: 'chest', r: { p: [-0.2, 1.55, -0.384], y: [0.616, -0.788, 0], z: [0, 0, 1] }, pr: [0, -0.04, 0], tire: 0.22, sort: [0, -1, -0.35], arm: DOS },
-    { os: 'chest', r: { p: [0.09, 1.0, -0.3865], y: [-0.574, 0.819, 0], z: [0, 0, 1] }, pr: [0, 0.45, 0], tire: 0.1, sort: [0, 0.2, -1], arm: [0, 0, 0.085], plie: [[0.45, 0.97, -0.36]] },
-    { os: 'chest', l: { p: [0.092, 1.377, -0.4], y: [-0.643, 0.766, 0], z: [0, 0, 1] }, pr: [0.035, -0.2, 0], tire: 0.08, sort: [0, 0, -1], arm: DOS },
-    { os: 'chest', r: { p: [0.22, 0.93, -0.3825], y: [-0.53, 0.848, 0], z: [0, 0, 1] }, pr: [0, 0.66, 0], tire: 0.1, sort: [0, 0.2, -1], arm: DOS, plie: [[-0.22, -0.84, 0.6], [0.76, 1.12, -0.34]] },
+    { os: 'chest', r: { p: [-0.2, 1.55, -0.384], y: [0.616, -0.788, 0], z: [0, 0, 1] }, pr: [0, -0.04, 0], tire: 0.22, sort: [0, -1, -0.35], arm: DOS, boites: [[-0.08, 0.08, 0.1, 1.4, -0.02, 0.032]] },
+    { os: 'chest', r: { p: [0.07, 1.0, -0.3865], y: [-0.574, 0.819, 0], z: [0, 0, 1] }, pr: [0, 0.45, 0], tire: 0.1, sort: [0, 0.2, -1], arm: [0, 0, 0.085], plie: [[0.45, 0.97, -0.36]], boites: [[-0.03, 0.03, -0.5, 0.6, -0.03, 0.03], [-0.33, 0.33, 0.58, 0.9, -0.16, 0.16]] },
+    { os: 'chest', l: { p: [0.092, 1.377, -0.4], y: [-0.643, 0.766, 0], z: [0, 0, 1] }, pr: [0.035, -0.2, 0], tire: 0.08, sort: [0, 0, -1], arm: DOS, boites: [[-0.17, -0.07, -0.29, 0.3, -0.045, 0.045], [-0.03, 0.08, -0.5, 0.5, -0.03, 0.03]] },
+    { os: 'chest', r: { p: [0.22, 0.93, -0.3825], y: [-0.53, 0.848, 0], z: [0, 0, 1] }, pr: [0, 0.6, 0], tire: 0.1, sort: [0, 0.2, -1], arm: DOS, plie: [[-0.22, -0.84, 0.6], [0.76, 1.12, -0.34]], boites: [[-0.03, 0.03, -0.45, 0.85, -0.03, 0.03]] },
     { os: 'hips', r: { p: [0.268, 1.04, 0.06], y: [0.14, -0.55, -0.85], z: [-1, 0, 0] }, l: { p: [-0.268, 1.04, 0.06], y: [-0.14, -0.55, -0.85], z: [-1, 0, 0] }, pr: [0, 0, 0], tire: 0.24, sort: [0, -1, 0], arm: [0.035, 0.01, 0.01], ecart: [0.42, 0.42], repose: 0.17 },
-    { os: 'chest', r: { p: [-0.006, 0.817, -0.383], y: [-0.309, 0.951, 0], z: [0, 0, 1] }, pr: [0, 0.55, 0], tire: 0.1, sort: [0, 0.2, -1], arm: DOS, plie: [[-0.13, -0.61, 0.46], [0.69, 1.1, -0.32]] },
-    { os: 'chest', r: { p: [0.165, 1.051, -0.386], y: [-0.574, 0.819, 0], z: [0, 0, 1] }, pr: [0, 0.4, 0], tire: 0.1, sort: [0, 0.2, -1], arm: DOS, plie: [[0.43, 0.67, -0.25]] },
+    { os: 'chest', r: { p: [-0.006, 0.817, -0.383], y: [-0.309, 0.951, 0], z: [0, 0, 1] }, pr: [0, 0.55, 0], tire: 0.1, sort: [0, 0.2, -1], arm: DOS, plie: [[-0.13, -0.61, 0.46], [0.69, 1.1, -0.32]], boites: [[-0.03, 0.03, -0.3, 0.95, -0.03, 0.03], [0, 0.8, 0.75, 0.97, -0.02, 0.02]] },
+    { os: 'chest', r: { p: [0.165, 1.051, -0.386], y: [-0.574, 0.819, 0], z: [0, 0, 1] }, pr: [0, 0.4, 0], tire: 0.1, sort: [0, 0.2, -1], arm: DOS, plie: [[0.43, 0.67, -0.25]], boites: [[-0.03, 0.03, -0.4, 0.45, -0.03, 0.03], [-0.3, 0.3, 0.42, 0.92, -0.04, 0.04]] },
     { os: 'hips', r: { p: [0.268, 1.04, 0.06], y: [0.1, -0.4, -0.91], z: [-1, 0, 0] }, pr: [0, -0.03, 0], tire: 0.3, sort: [0, -1, 0], arm: [0.035, 0.01, 0.01], ecart: [0, 0.3], repose: 0.18, marche: 1 },
     { worn: 1, ecart: [0.42, 0.42] },
-    { os: 'hips', r: { p: [-0.03, 1.0, -0.178], y: [0.96, -0.28, 0], z: [0, 0, 1] }, pr: [0, -0.1, 0], tire: 0.08, sort: [0, -1, 0], arm: [0, 0, -0.03], plie: [[0.2, 0.4, -0.16], [-0.02, -0.17, 0.05]], ecart: [0.22, 0.22] },
+    { os: 'hips', r: { p: [-0.03, 1.0, -0.178], y: [0.96, -0.28, 0], z: [0, 0, 1] }, pr: [0, -0.1, 0], tire: 0.08, sort: [0, -1, 0], arm: [0, 0, -0.03], plie: [[0.2, 0.4, -0.16], [-0.02, -0.17, 0.05]], ecart: [0.22, 0.22], boites: [[-0.04, 0.04, -0.2, 0.3, -0.035, 0.045]] },
     { worn: 1, fore: 1, ecart: [0.36, 0] },
-    { os: 'chest', r: { p: [-0.13, 1.3, -0.38], y: [-0.174, 0.985, 0], z: [0, 0, 1] }, l: { p: [0.13, 1.3, -0.425], y: [0.174, 0.985, 0], z: [0, 0, 1] }, pr: [-0.225, 0, 0], tire: 0.05, sort: [-0.3, 0, -1], arm: DOS }];
+    { os: 'chest', r: { p: [-0.13, 1.3, -0.38], y: [-0.174, 0.985, 0], z: [0, 0, 1] }, l: { p: [0.13, 1.3, -0.425], y: [0.174, 0.985, 0], z: [0, 0, 1] }, pr: [-0.225, 0, 0], tire: 0.05, sort: [-0.3, 0, -1], arm: DOS, boites: [[-0.3, 0.3, -0.3, 0.3, -0.03, 0.03]] }];
 
   // Repère de l'arme rangée, relatif à l'os ; k : part de l'armure déjà posée
   HO.repere = (e, m, out) => { const y = V(...m.y).normalize(), z = V(...m.z), x = V(0, 0, 0).crossVectors(y, z).normalize(); z.crossVectors(x, y); (out.q = out.q || new T3.Quaternion()).setFromRotationMatrix(new T3.Matrix4().makeBasis(x, y, z)); out.p0 = V(...m.p); const s = Math.sign(m.p[0]) || 1; out.d = V(...(e.arm || [0, 0, 0])); if (e.os === 'hips') out.d.x *= s; return out; };

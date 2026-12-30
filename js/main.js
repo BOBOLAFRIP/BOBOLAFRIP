@@ -300,7 +300,7 @@
     if (G.dirty) { const d = G.dirty; G.dirty = null; world.refresh(d); ruin.wake(d); }
     HO.stepFauna(G, gdt); // animaux : vivent aussi derrière le menu
     const t = performance.now() / 1000; hero.pose(me, gdt, t, G);
-    if (playing()) { const o = hero.sword.root, a = o.position, b = hero.sword.tip, c = camera.position, k = clamp(((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y) + (c.z - a.z) * (b.z - a.z)) / Math.max(0.01, a.distanceToSquared(b)), 0, 1); if (!(me.atk > 0) && Math.hypot(a.x + (b.x - a.x) * k - c.x, a.y + (b.y - a.y) * k - c.y, a.z + (b.z - a.z) * k - c.z) < 0.95) o.visible = false; } // une lame collée à l'objectif cacherait tout
+    if (playing()) { const a = hero.sword.main.position, b = hero.sword.tip, c = camera.position, k = clamp(((c.x - a.x) * (b.x - a.x) + (c.y - a.y) * (b.y - a.y) + (c.z - a.z) * (b.z - a.z)) / Math.max(0.01, a.distanceToSquared(b)), 0, 1); if (!(me.atk > 0) && Math.hypot(a.x + (b.x - a.x) * k - c.x, a.y + (b.y - a.y) * k - c.y, a.z + (b.z - a.z) * k - c.z) < 0.95) hero.sword.cache(); } // une lame collée à l'objectif cacherait tout
     ruin.update(gdt, t, G, hero.tip); npc.face += (Math.atan2(me.x - npc.x, me.z - npc.z) - npc.face) * Math.min(1, dt * 2); npc.talk = talk.on && talk.n < talk.lines[talk.i].length; { const la = camera.position.distanceToSquared(npc) < 12100; orso.root.visible = la; if (la) orso.pose(npc, dt, t + 2); } /* au-delà de 110 m, Orso n'est ni animé ni dessiné */
     beasts.update(gdt, t, G, sparks, camera);
     folk.update(gdt, t, G, camera, talk); HO.lame = G.folk.look.lame; if (hero.scarf) hero.scarf.material.color.set((G.folk.look.echarpe) || '#5e1512');
