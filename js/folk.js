@@ -9,11 +9,11 @@
     robe: 'haut jupe ceinture bottes', tablier: 'haut jupe ceinture tablier bottes', chale: 'haut jupe ceinture mantelet bottes', gilet: 'haut jupe gilet ceinture bottes', tunique: 'haut basque ceinture braies bottes', gilette: 'haut basque gilet ceinture braies bottes', forge: 'haut basque ceinture tablier braies bottes', manteau: 'haut basque ceinture mantelet braies bottes', cape: 'haut basque gilet ceinture cape braies bottes', robeC: 'haut jupe ceinture cape bottes' };
   const PAL = { // couleurs de tissu par région : [hauts], [bas], [accents], [coiffes]
     foret: [['#b8a88a', '#8d9470', '#7e3a30', '#a8904e', '#6d7f8c'], ['#6e3a2c', '#4f5a3c', '#7a5a34', '#4a4a5c', '#86502e'], ['#c9bda2', '#8a3a2a', '#5c6b48', '#b08a48'], ['#8a3428', '#c9b690', '#5a6844', '#a87a3c']],
-    dunes: [['#cfc0a0', '#8f6420', '#d8ccb2', '#7a2f2a', '#3f6e70'], ['#b0603a', '#d2bd94', '#7a3a34', '#c49a58', '#4f6a70'], ['#2f6a72', '#8e2f2c', '#d0a040', '#e0d0b0'], ['#e4d8bc', '#b8482e', '#2c5a68', '#d8a44a']],
+    dunes: [['#cfc0a0', '#8f6420', '#b9a888', '#7a2f2a', '#3f6e70'], ['#b0603a', '#b8a27c', '#7a3a34', '#c49a58', '#4f6a70'], ['#2f6a72', '#8e2f2c', '#d0a040', '#e0d0b0'], ['#e4d8bc', '#b8482e', '#2c5a68', '#d8a44a']],
     neige: [['#8a8f96', '#a89a86', '#5f6c7c', '#6a3a38'], ['#4a5564', '#5c4a44', '#3e4a58', '#6e6a66'], ['#8c3a34', '#a49682', '#54687e'], ['#9aa2aa', '#6a5648', '#46566a']],
     cendre: [['#8a7a68', '#5c5a58', '#6e4a2a', '#94887a'], ['#4a3a36', '#5c4838', '#38363c', '#6a4632'], ['#4e3526', '#5e4230', '#3c2c26'], ['#a04a28', '#574a42', '#c08a48']],
     marais: [['#8a9a7c', '#a3a07a', '#6d8278', '#b09a78'], ['#4a5f50', '#5c5a3c', '#3f5458', '#6a5236'], ['#b8ad86', '#4f7464', '#8a6a3c'], ['#c4ad70', '#5a7a68', '#8c8a5c']],
-    prisme: [['#b9b2c8', '#8c86a8', '#c8bcb0', '#7488a4'], ['#54486e', '#3f4a6c', '#6a4a62', '#8a849c'], ['#6e5aa0', '#3e7a94', '#a85a78', '#c4b48c'], ['#7a68a8', '#c9c2d8', '#46789a']] };
+    prisme: [['#a29ab4', '#7d779a', '#b0a498', '#7488a4'], ['#54486e', '#3f4a6c', '#6a4a62', '#8a849c'], ['#6e5aa0', '#3e7a94', '#a85a78', '#c4b48c'], ['#7a68a8', '#c9c2d8', '#46789a']] };
   const TEINT = ['#ffffff', '#f3e4d8', '#ffeede', '#e2cdbd', '#f7dccb', '#d4b8a4'], CHEVEUX = { lise: ['#5a3520', '#8a5a30', '#2e1c14', '#a8703a', '#6e2f1a', '#3f2a1e'], aminata: ['#17110e', '#221814', '#1c1412'], odette: ['#a8a49c', '#8c857a', '#c4c0b8'], tom: ['#4a2e1c', '#7a5030', '#241811', '#96683a', '#5c2a18'], bao: ['#16110f', '#1e1815', '#3a302a'], issa: ['#a8a49e', '#8a8680', '#6a6660'], mia: ['#7a4e2a', '#3a2418', '#a87440', '#5a3018'] };
   const HAIR = { lise: ['tresse', 'long'], aminata: ['chignon', 'crepu'], odette: ['chignon'], tom: ['court', 'meche'], bao: ['ras'], issa: ['ras'], mia: ['carre', 'meche'] };
 
@@ -211,6 +211,8 @@
     for (const v of F.active) { v.d2 = hyp(v.x - p.x, v.z - p.z); if (v.lost) lost(G, v, dt); else if (v.d2 < 75) one(G, v, dt); else if ((v.lag = (v.lag || 0) + dt) > 0.2) { one(G, v, Math.min(0.25, v.lag)); v.lag = 0; } }
     // Ceux qui sont à leur poste ne se laissent pas traverser
     if (!p.dead && !p.ride) for (const v of F.active) { if (v.d2 > 1.6 || v.st === 'vol' || v.st === 'terre' || Math.abs(p.y - v.y) > 1.4) continue; const q = hyp(p.x - v.x, p.z - v.z), m = 0.52; if (q < m) { const k = (m - q) / (q || 1), still = FIXED.has(v.j) && v.st === 'job'; if (still || v.follow) { p.x += (p.x - v.x) * k; p.z += (p.z - v.z) * k; } else { v.x -= (p.x - v.x) * k; v.z -= (p.z - v.z) * k; shove(I, v, 0.34); } } }
+    // Enclume, marmite et foyer arrêtent aussi le joueur
+    if (!p.dead && !p.ride) for (const v of F.active) { if (v.d2 > 5 || Math.abs(p.y - v.y) > 1) continue; const f = v.fx !== undefined ? 1.25 : v.j === 'forge' ? 0.55 : v.j === 'marmite' ? 0.62 : 0; if (!f) continue; const x = v.fx !== undefined ? v.fx : v.hx + S(v.hface) * f, z = v.fz !== undefined ? v.fz : v.hz + C(v.hface) * f, q = hyp(p.x - x, p.z - z); if (q < 0.6 && q > 1e-3) { p.x += (p.x - x) * (0.6 / q - 1); p.z += (p.z - z) * (0.6 / q - 1); } }
     for (const b of F.bangs) b.t += dt; if (F.bangs.length && F.bangs[0].t > 0.3) F.bangs = F.bangs.filter((b) => b.t <= 0.3);
     if (!G.sand) quests(G, dt);
   };
