@@ -1,0 +1,14 @@
+// Décor : même continent à chaque partie, chaque pièce a son dessin, routes dégagées, aucun toit ne flotte : node tests/decor.js
+const assert = require('assert'), fs = require('fs'), path = require('path'); require('../js/land.js'); require('../js/arsenal.js'); require('../js/adv-core.js'); require('../js/powers.js');
+const HO = globalThis.HO, I = HO.makeIsland(), J = HO.makeIsland(), src = fs.readFileSync(path.join(__dirname, '../js/decor.js'), 'utf8'), hyp = Math.hypot;
+for (const L of [I, J]) for (const s of L.sites) for (let i = L.cc(s.x - 60); i <= L.cc(s.x + 60); i++) for (let j = L.cc(s.z - 60); j <= L.cc(s.z + 60); j++) L.grow(L.chunk(i, j));
+const sig = (L) => L.solids.map((s) => [s.kind, s.role, s.x.toFixed(3), s.z.toFixed(3), s.v, s.sp].join()).join('|'); assert.strictEqual(sig(I), sig(J), 'continent différent d’une partie à l’autre');
+// Un dessin pour chaque rôle et chaque meuble ; un meuble connu casse
+const roles = new Set(I.solids.map((s) => s.role).filter(Boolean)), peints = src.match(/const ROLE = \{([^}]*)\}/)[1].split(',').map((q) => q.split(':')[0].trim()); for (const r of roles) assert(peints.includes(r) || r === 'pointe', 'rôle sans dessin : ' + r);
+const vus = new Set(I.solids.map((s) => s.kind)); for (const k in HO.MEUBLES) { assert(vus.has(k), 'meuble jamais posé : ' + k); assert(src.includes('F.' + k + ' =') || k === 'buisson', 'meuble sans dessin : ' + k); }
+// Les routes traversent les lieux sans buter sur une pièce
+let bute = []; for (const r of HO.LAND.ROADS) for (let i = 1; i < r.length; i++) for (let k = 0; k < 40; k++) { const t = k / 40, x = r[i - 1][0] + (r[i][0] - r[i - 1][0]) * t, z = r[i - 1][1] + (r[i][1] - r[i - 1][1]) * t, y = I.height(x, z); for (const s of I.near(x, z)) if ((s.role || HO.MEUBLES[s.kind]) && !s.mou && s.y0 < y + 1.6 && s.y1 > y + 0.7) { const c = Math.cos(s.yaw || 0), n = Math.sin(s.yaw || 0), dx = x - s.x, dz = z - s.z; if (s.t === 'cyl' ? hyp(dx, dz) < s.r : Math.abs(dx * c - dz * n) < s.hx && Math.abs(dx * n + dz * c) < s.hz) bute.push([s.role || s.kind, Math.round(s.x), Math.round(s.z)].join(' ')); } } bute = [...new Set(bute)];
+console.log(I.solids.length + ' objets, ' + roles.size + ' rôles, ' + Object.keys(HO.MEUBLES).length + ' meubles ; obstacles sur les routes : ' + bute.length + ' ' + bute.slice(0, 12)); assert(!bute.length, 'route barrée');
+// Un toit dont tous les murs sont tombés tombe aussi
+const G = HO.newAdventure(I, null, true); let n = 0; for (const t of I.solids.filter((s) => s.role === 'toit' || s.role === 'terrasse')) { for (let i = 0; i < 6 && !t.dead; i++) HO.blast(G, t.x, t.y0 - 1.5, t.z, 7, 40, {}); for (let i = 0; i < 30; i++) HO.stepAdventure(G, { mx: 0, mz: 0, cast: -1 }, 1 / 60); assert(t.dead || I.solids.some((s) => s.role === 'mur' && !s.dead && hyp(s.x - t.x, s.z - t.z) < 6), 'toit suspendu'); n++; }
+console.log(n + ' toits écroulés avec leurs murs\nOK');
