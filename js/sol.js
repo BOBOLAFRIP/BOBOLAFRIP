@@ -26,8 +26,8 @@
     float pente=wn.y+(med-.5)*.05,st0=smoothstep(.87,.72,pente),plat=1.-st0;
     float route=smoothstep(.30,.72,vRoad+(m2.r-.515)*.55)*(1.-.0),burn0=smoothstep(1.02,1.75,vRoad);
     float eau=vWP.y-${f(WATER)},plage=smoothstep(.85,.12,eau+(med-.5)*.6)*smoothstep(.45,.75,wn.y)*(1.-burn0);
-    vec3 roux=mix(vec3(.80,.98,.88),vec3(1.42,1.10,.62),smoothstep(.30,.72,big));
-    float pre=smoothstep(.20,.38,m2.g*.55+m1.g*.18+(m0.r-.515)*.25+foret*.0-.02)*smoothstep(.70,.86,wn.y);
+    vec3 roux=mix(vec3(.86,1.02,.92),vec3(1.30,1.10,.70),smoothstep(.35,.85,big));
+    float pre=smoothstep(.385,.440,m2.g*.6+m1.g*.4+(m0.r-.515)*.10)*smoothstep(.70,.86,wn.y);
     #if QL>1
     // Parallaxe : on avance le long du regard dans le relief de la matière dominante
     if(gD<15.&&st0<.6){vec3 V=(cameraPosition-vWP)/gD;float q=bi.x,A=${L.sable},s=${f(1 / S.sable[0])},ro=${f(S.sable[1])},dp=.035;if(bi.y>q){q=bi.y;A=${L.neige};s=${f(1 / S.neige[0])};ro=${f(S.neige[1])};dp=.045;}if(bi.z>q){q=bi.z;A=${L.basalte};s=${f(1 / S.basalte[0])};ro=6.3;dp=.11;}if(bi.w>q){q=bi.w;A=${L.boue};s=${f(1 / S.boue[0])};ro=6.3;dp=.04;}if(vCry>q){q=vCry;A=${L.cristal};s=${f(1 / S.cristal[0])};ro=6.3;dp=.09;}if(foret>q){q=foret;A=${L.herbe};s=${f(1 / S.herbe[0])};ro=6.3;dp=.040;if(pre<.5){A=${L.sol};s=${f(1 / S.sol[0])};}}if(route>.5){A=${L.chemin};s=${f(1 / S.chemin[0])};ro=6.3;dp=.035;q=1.;}
@@ -37,11 +37,11 @@
     #endif
     float gz=nz(m1.g);
     if(st0<.995&&route<.995){
-      if(foret>.006){if(pre<.995)pose(${arg('sol')},1.,.2,mix(vec3(1.),roux,.5),1.);pose(${arg('herbe')},pre,.13,roux*1.06,1.);}
+      if(foret>.006){if(pre<.995)pose(${arg('sol')},1.,.2,mix(vec3(1.),roux,.5),1.);pose(${arg('herbe')},pre,.13,roux*1.18,1.);}
       if(bi.w>.006){float mo=smoothstep(.36,.62,m2.r*.75+m1.g*.25+(eau-.8)*.05);vec4 A0=mA;vec2 T0=gT;float H0=mH;pose(${arg('boue')},1.,.2,vec3(.95,1.02,.86),1.);pose(${arg('herbe')},mo*.97,.16,mix(vec3(.48,.80,.62),vec3(.80,.95,.62),big),1.);float k=smoothstep(.3,.7,bi.w+(m2.g-.515)*.5);mA=mix(A0,mA,k);gT=mix(T0,gT,k);mH=mix(H0,mH,k);}
       pose(${arg('sable')},clamp(bi.x+(med-.5)*.5*min(1.,4.*bi.x*(1.-bi.x)),0.,1.),.12,mix(vec3(.86,.78,.70),vec3(1.10,1.08,1.02),big),-1.);
       pose(${arg('basalte')},clamp(bi.z+(med-.5)*.5*min(1.,4.*bi.z*(1.-bi.z)),0.,1.),.12,mix(vec3(.75,.75,.80),vec3(1.35,1.18,1.08),big),1.);
-      pose(${arg('cristal')},clamp(vCry+(med-.5)*.5*min(1.,4.*vCry*(1.-vCry)),0.,1.),.12,mix(vec3(.72,.80,1.),vec3(1.22,1.02,1.10),big),1.);}
+      pose(${arg('cristal')},clamp(vCry+(med-.5)*.5*min(1.,4.*vCry*(1.-vCry)),0.,1.),.12,mix(mix(vec3(.42,.66,.74),vec3(1.05,1.,.98),smoothstep(.25,.65,big)),vec3(1.25,.95,.86),smoothstep(.62,.95,nz(m1.g))),1.);}
     // Chemins : terre tassée, teintée par la région, avec deux ornières
     if(route>.006&&st0<.995){pose(${arg('chemin')},route,.17,mix(mix(mix(vec3(.92,.90,.86),vec3(1.12,1.06,.95),big),vec3(1.55,1.38,1.12),bi.x),vec3(.42,.38,.40),bi.z)*mix(vec3(1.),vec3(.82,.80,1.05),vCry)*(1.-.35*bi.w),1.);float o=smoothstep(.085,.0,abs(vRoad-.80))*route*(1.-burn0)*(.55+.45*med);mA.rgb*=1.-.34*o;mA.a=mix(mA.a,.72,o*.6);mH-=o*.12;}
     // Rivage : sable humide, vase au marais
@@ -59,7 +59,7 @@
       a1.rgb*=mix(mix(mix(vec3(1.),vec3(1.9,1.12,.62),bi.x),vec3(.27,.245,.255),bi.z),vec3(.85,.72,1.45),vCry);a1.rgb=mix(a1.rgb,a1.rgb*vec3(.62,.80,.60),bi.w*.7);
       mA=mix(mA,a1,st);mN=normalize(mix(mN,n1,st));mH=mix(mH,r1,st);if(st>.5){gL=${L.roche};gS=${f(1 / 7.5)};gO=1.;}}
     // Neige : posée sur tout ce qui est assez plat, d'abord dans les creux
-    if(bi.y>.006){float sn=bi.y*smoothstep(.52,.76,wn.y+(big-.5)*.10+(.5-mH)*.16)*(1.-.40*smoothstep(.45,.75,route));sn=clamp(sn+(med-.5)*.5*min(1.,4.*sn*(1.-sn)),0.,1.);vec3 T=vec3(gT,0.);vec4 A0=mA;float H0=mH;gT=vec2(0.);mA=vec4(0.);mH=.5;pose(${arg('neige')},1.,.1,mix(vec3(.90,.94,1.),vec3(1.04,1.02,1.),big),1.);float k=sn>.994?1.:smoothstep(.36,.64,sn+(.5-H0)*.9*min(1.,4.*sn*(1.-sn)));mA=mix(A0,mA,k);mN=normalize(mix(mN,normalize(wn+vec3(gT.x,0.,gT.y)),k));mH=mix(H0,mH,k);gSnow=k;}
+    if(bi.y>.006){float sn=bi.y*smoothstep(.52,.76,wn.y+(big-.5)*.10+(.5-mH)*.16)*(1.-.40*smoothstep(.45,.75,route));sn=clamp(sn+(med-.5)*.5*min(1.,4.*sn*(1.-sn)),0.,1.);vec3 T=vec3(gT,0.);vec4 A0=mA;float H0=mH;gT=vec2(0.);mA=vec4(0.);mH=.5;pose(${arg('neige')},1.,.1,mix(vec3(.80,.85,.92),vec3(.93,.92,.91),big),1.);float k=sn>.994?1.:smoothstep(.36,.64,sn+(.5-H0)*.9*min(1.,4.*sn*(1.-sn)));mA=mix(A0,mA,k);mN=normalize(mix(mN,normalize(wn+vec3(gT.x,0.,gT.y)),k));mH=mix(H0,mH,k);gSnow=k;}
     gCry=vCry*(1.-st)*(1.-route);
     #if QL>0
     // Grain fin tout près de l'œil
@@ -69,7 +69,7 @@
     float mou=smoothstep(.42,.04,eau+(mH-.45)*.35)*smoothstep(-6.,-2.,eau)*(1.-burn0)*(1.-gSnow*.6);mA.rgb*=mix(1.,.46,mou);mA.a=mix(mA.a,.20+.25*mH,mou*.85);
     mA.rgb*=mix(1.,.86+.30*big,.6);
     // Terres de cendre : les fissures rougeoient par plaques
-    if(bi.z>.01){float reg=smoothstep(.44,.72,m1.g*.55+m2.r*.45+.06)*bi.z*(1.-st)*(1.-route*.8),c=abs(m0.r-.515),ve=smoothstep(.030,.004,c)*smoothstep(.40,.60,nz(m1.r));float cr=mix(smoothstep(.27,.06,mH),.10,smoothstep(14.,55.,gD)),fl=mix(smoothstep(.56,.34,mH),.42,smoothstep(14.,55.,gD));float bat=.78+.22*sin(kT*.9+m0.g*30.);hotE+=(vec3(5.2,1.05,.13)*cr*reg*1.1+vec3(5.8,1.45,.17)*fl*ve*bi.z*(1.-st)*(1.-route*.7))*bat;}
+    if(bi.z>.01){float reg=smoothstep(.50,.70,m1.g*.5+m2.r*.5)*bi.z*(1.-st)*(1.-route*.8),c=abs(m0.r-.515),ve=smoothstep(.022,.003,c)*smoothstep(.30,.55,nz(m1.r));float cr=mix(smoothstep(.25,.05,mH),.022,smoothstep(12.,45.,gD)),fl=mix(smoothstep(.56,.34,mH),.36,smoothstep(14.,55.,gD));float bat=.78+.22*sin(kT*.9+m0.g*30.);hotE+=(vec3(5.2,1.05,.13)*cr*reg*1.1+vec3(5.8,1.45,.17)*fl*ve*bi.z*(1.-st)*(1.-route*.7))*bat;}
     if(gCry>.01)hotE+=vec3(.34,.16,1.05)*mix(smoothstep(.30,.12,mH),.05,smoothstep(12.,45.,gD))*gCry*(.55+.45*sin(kT*.7+m0.r*40.))*smoothstep(.45,.75,nz(m1.g));
     float burn=smoothstep(1.02,1.75,vRoad+(mH-.5)*.35),lv=smoothstep(2.3,2.7,vRoad);mA.rgb*=1.-.82*burn;mA.a=mix(mA.a,.95,burn);
     if(lv>.01){vec2 q=gP*.055+vec2(kT*.004,kT*.0025);float n=texture2D(mBr,q+(texture2D(mBr,gP*.021-kT*.0016).rg-.5)*.35).r,n2=texture2D(mBr,gP*.17+(n-.5)*.4-kT*.003).r;float cr=smoothstep(.40,.60,n*.72+n2*.28);hotE+=mix(vec3(8.5,2.5,.34),vec3(.55,.045,.008),cr)*lv;mA.rgb=mix(mA.rgb,vec3(.03,.026,.026),lv);mA.a=mix(mA.a,mix(.95,.55,cr),lv);}

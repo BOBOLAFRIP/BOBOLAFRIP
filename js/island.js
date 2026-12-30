@@ -71,30 +71,10 @@
     }
 
     // ---- Lac : réflexion planaire, profondeur, écume et vaguelettes
-    const waterM = new T3.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: Object.assign({ t: time, H: { value: ground }, S: gsize, sky: { value: envC.texture }, sunD: { value: SUN }, sunC: { value: SUNC }, fogC: { value: FOG } }, mirror.uniforms),
-      vertexShader: 'attribute float deep;varying float vD;varying vec3 w;void main(){vD=deep;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-      fragmentShader: `varying vec3 w;varying float vD;uniform sampler2D H,mirror;uniform samplerCube sky;uniform mat4 mirrorM;uniform vec3 sunD,sunC,fogC;uniform float t,S,mirrorOn;${NOISE}
-        float wv(vec2 p){return n3(vec3(p*1.1,t*.5))*.6+n3(vec3(p*2.9+4.,t*.8))*.28+n3(vec3(p*7.,t*1.3))*.12;}
-        void main(){vec3 vd=w-cameraPosition;float dist=length(vd);vec4 gd=texture2D(H,w.xz/S+.001953);float dep=mix(w.y-gd.r,vD,smoothstep(100.,118.,dist));if(dist<116.&&(dep<0.||gd.a<0.))discard;dep=max(dep,.02);vd/=dist;float e=.06,k=wv(w.xz);
-          vec3 n=normalize(vec3(k-wv(w.xz+vec2(e,0.)),e*(2.4+dist*.05),k-wv(w.xz+vec2(0.,e))));vec3 r=reflect(vd,n);r.y=abs(r.y);vec3 c=textureCube(sky,r).rgb;
-          if(mirrorOn>.5){vec4 m=mirrorM*vec4(w,1.);c=texture2D(mirror,clamp(m.xy/m.w+n.xz*.09*min(1.,14./dist),.002,.998)).rgb;}
-          float f=.03+.97*pow(1.-clamp(dot(-vd,n),0.,1.),4.);vec3 deep=mix(vec3(.05,.24,.23),vec3(.008,.05,.075),smoothstep(.1,2.6,dep));
-          vec3 o=mix(deep,min(c,vec3(6.)),clamp(f+.06,0.,1.));o+=sunC*pow(max(dot(r,sunD),0.),420.)*9.;
-          float foam=smoothstep(.34,.0,dep+(n3(vec3(w.xz*2.4,t*.4))-.5)*.35)*smoothstep(.35,.6,n3(vec3(w.xz*6.,t*.6)));o=mix(o,vec3(.85,.8,.74),foam*.7);
-          float fg=1.-exp(-dist*dist*.00125*.00125);gl_FragColor=vec4(mix(o,fogC,fg),clamp(.35+dep*.75+f+foam,0.,.985));}` }); land.use(landM, waterM);
+    const waterM = HO.makeEau(tex, HO.niveau(g3), Object.assign({ t: time, H: { value: ground }, S: gsize, sky: { value: envC.texture }, sunD: { value: SUN }, sunC: { value: SUNC }, fogC: { value: FOG } }, mirror.uniforms), I.WATER); land.use(landM, waterM);
 
     // ---- Herbe : des milliers de brins qui suivent le joueur, plantés et agités par la carte graphique
-    const grass = g3.herbe ? (() => {
-      const g = new T3.InstancedBufferGeometry(), S = 46, off = new Float32Array(g3.herbe * 4); for (let i = 0; i < g3.herbe; i++) off.set([rand() * S, rand() * S, rand(), rand()], i * 4);
-      g.setAttribute('position', new T3.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -0.75, 0.45, 0, 0.75, 0.45, 0, 0, 1, 0], 3)); g.setAttribute('normal', new T3.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4]); g.setAttribute('aOff', new T3.InstancedBufferAttribute(off, 4)); g.instanceCount = g3.herbe;
-      const u = { C: { value: V(0, 0, 0) }, kT: time, gH: { value: ground }, gS: gsize }, m = HO.patch(new T3.MeshStandardMaterial({ roughness: 0.75, side: T3.DoubleSide, envMapIntensity: 0.7 }), 'herbe', { uniforms: u,
-        vPars: `attribute vec4 aOff;uniform vec3 C;uniform float kT,gS;uniform sampler2D gH;varying vec3 vG;`,
-        vert: { begin_vertex: `vec2 b=mod(aOff.xy-C.xz,${S}.)-${S / 2}.+C.xz;vec4 gd=texture2D(gH,b/gS+.001953);float hh=(.22+.42*aOff.z*aOff.z)*smoothstep(1.25,1.6,gd.b/max(gd.g,.01))*smoothstep(${S / 2}.,${S / 2 - 7}.,length(b-C.xz));
-          float a=aOff.w*6.283,y=position.y;vec3 transformed=vec3(b.x+cos(a)*position.x*.022,gd.r-.02+y*hh,b.y+sin(a)*position.x*.022);
-          float wi=sin(kT*1.7+b.x*.35+b.y*.22)+.5*sin(kT*3.9+b.x*1.3+aOff.z*6.);vec2 lean=vec2(.9,.45)*wi*.10+vec2(cos(a*3.),sin(a*3.))*.16;vec2 pd=b-C.xz;float pl=length(pd);lean+=pd/max(pl,.05)*smoothstep(.95,.2,pl)*.55*step(abs(gd.r-C.y),.6);
-          transformed.xz+=lean*y*y*hh*1.6;if(hh<.03)transformed=vec3(0.,-900.,0.);vG=mix(vec3(.035,.075,.03),mix(vec3(.20,.30,.07),vec3(.42,.36,.10),aOff.z),y);` },
-        fPars: 'varying vec3 vG;', frag: { map_fragment: 'diffuseColor.rgb=vG;', normal_fragment_begin: '@\n normal=normalize(vNormal);geometryNormal=normal;' } });
-      const o = add(new T3.Mesh(g, m)); o.frustumCulled = false; o.receiveShadow = true; o.layers.set(HO.ONLY_MAIN); return { o, u }; })() : null;
+    const nq = HO.niveau(g3), grass = g3.herbe ? HO.makeHerbe({ n: g3.herbe, S: [24, 34, 44][nq], brins: [3, 3, 4][nq], tex, ground, gsize, time, sun: SUN, rand }) : null; if (grass) grass.list.forEach(add);
 
     // ---- Instances de la végétation et des ruines
     const kinds = {}; I.home.forEach((s) => { (kinds[s.kind] = kinds[s.kind] || []).push(s); }); const all = (k) => kinds[k] || [];
@@ -108,10 +88,7 @@
       const P = [], N = [], U = []; for (let i = 0; i < 120; i++) { const a = i * 2.39996, y = 1 - 2 * (i + 0.5) / 120, r = Math.sqrt(1 - y * y), lump = 1.75 + 0.55 * Math.sin(a * 3 + y * 4), c = V(Math.cos(a) * r * lump * 1.2, y * lump * 0.72, Math.sin(a) * r * lump * 1.2), nn = c.clone().normalize(), t = V(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(nn).normalize(), b = nn.clone().cross(t).addScaledVector(nn, 0.45), w = 0.72 + rand() * 0.35;
         const q = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]; for (const [u, v] of q) { P.push(c.x + (t.x * u + b.x * v) * w, 5.9 + c.y + (t.y * u + b.y * v) * w, c.z + (t.z * u + b.z * v) * w); const m = nn.clone().multiplyScalar(0.85).add(V(0, 0.35, 0)).normalize(); N.push(m.x, m.y, m.z); U.push(u * 0.5 + 0.5, v * 0.5 + 0.5); } }
       const lg = new T3.BufferGeometry(); lg.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); lg.setAttribute('normal', new T3.Float32BufferAttribute(N, 3)); lg.setAttribute('uv', new T3.Float32BufferAttribute(U, 2));
-      const cv = document.createElement('canvas'); cv.width = cv.height = 512; const x = cv.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512); for (let i = 0; i < 46; i++) { const a = rand() * 6.28, r = Math.sqrt(rand()) * 185; x.save(); x.translate(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); x.rotate(a + rand() - 0.5); const v = 150 + rand() * 105 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.beginPath(); x.moveTo(-44, 0); x.quadraticCurveTo(0, -27, 50, 0); x.quadraticCurveTo(0, 27, -44, 0); x.fill(); x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 3; x.beginPath(); x.moveTo(-40, 0); x.lineTo(44, 0); x.stroke(); x.restore(); }
-      const at = new T3.CanvasTexture(cv); at.anisotropy = 4; junk.push(at);
-      const leaf = HO.patch(new T3.MeshStandardMaterial({ alphaMap: at, map: at, alphaTest: 0.3, side: T3.DoubleSide, roughness: 0.6, envMapIntensity: 0.6 }), 'feuille', { uniforms: { kT: time, sD: { value: SUN }, sC: { value: SUNC } }, vPars: 'uniform float kT;varying vec3 vW;', vert: { begin_vertex: '@\n {vec3 b=instanceMatrix[3].xyz;float w=sin(kT*1.3+b.x*.4+position.y)*.09+sin(kT*3.1+position.x*2.+b.z)*.035;transformed.xz+=w;transformed.y+=w*.4;}', project_vertex: '@\n vW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;' },
-        fPars: 'varying vec3 vW;uniform vec3 sD,sC;', frag: { normal_fragment_begin: '@\n normal=normalize(vNormal);geometryNormal=normal;', emissivemap_fragment: 'totalEmissiveRadiance+=diffuseColor.rgb*sC*pow(max(dot(normalize(vW-cameraPosition),sD),0.),3.)*.9;' } });
+      const at = HO.makeFeuilles(rand), leaf = HO.feuilleM(at, time, SUN); junk.push(at);
       const pal = ['#d23c1c', '#e8641e', '#b82626', '#f09a2c', '#e07a1e'].map(col); const far1 = new T3.IcosahedronGeometry(1, 1); { const p = far1.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.16 * Math.sin(x * 5 + z * 3) * Math.cos(y * 4 + x); p.setXYZ(i, x * k * 2.35, 5.9 + y * k * 1.55, z * k * 2.35); } HO.smooth(far1, -0.5); }
       look('tree', new T3.CylinderGeometry(0.16, 0.42, 5, 5, 1).translate(0, 2.2, 0), new T3.MeshStandardMaterial({ color: '#3a281d', roughness: 1 }), (s) => [s.x, s.y0 + 0.5, s.z, s.turn, s.k], { lod: 1, cap: 1024 }); look('tree', far1, new T3.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.6 }), (s) => [s.x, s.y0 + 0.5, s.z, s.turn, s.k], { lod: 1, cap: 1024, tint: (s) => pal[s.warm < 0.72 ? Math.floor(s.warm * 4.1) : 3 + (s.id % 2)].clone().multiplyScalar(0.62) });
       look('tree', lg, leaf, (s) => [s.x, s.y0 + 0.5, s.z, s.turn, s.k], { lod: 2, tint: (s) => pal[s.warm < 0.72 ? Math.floor(s.warm * 4.1) : 3 + (s.id % 2)] }); }

@@ -41,7 +41,7 @@
       float wp=(fb(u,2.,5)-.5)*.16+(fb(u+.5,vec2(9.,14.),5)-.5)*.035;float y=u.y+wp;float s1=y*6.,b1=floor(s1),f1=s1-b1;float w1=hs(vec2(b1,3.),vec2(6.,99.));float s2=y*20.,b2=floor(s2),f2=s2-b2,w2=hs(vec2(b2,9.),vec2(20.,99.));float s3=y*64.+(fb(u,vec2(12.,30.),3)-.5)*2.,f3=fract(s3),w3=hs(vec2(floor(s3),5.),vec2(64.,99.));
       float led=ss(0.,.07,f1)*(1.-.55*f1),le2=ss(0.,.14,f2)*(1.-.45*f2)*ss(1.,.9,f2),le3=ss(0.,.3,f3)*ss(1.,.6,f3);
       vec2 cc;vec3 a=vo(vec2(u.x+w1*.61+.05*(fb(u,vec2(9.,5.),5)-.5),y),vec2(5.,3.),cc);vec3 a2=vo(vec2(u.x+w2*.4+.05*(fb(u,vec2(20.,11.),4)-.5),y),vec2(9.,10.),cc);float act=ss(.42,.55,fb(u+.9,vec2(4.,6.),4));
-      float cr=ss(.0,.055,a.y-a.x),c2=mix(1.,ss(0.,.05,a2.y-a2.x),act),n=fb(u,8.,8),gn=fb(u,120.,4),ch=fb(u+.21,vec2(26.,17.),5);
+      float cr=mix(1.,ss(.0,.042,a.y-a.x),ss(.40,.56,fb(u+.55,vec2(3.,4.),5))),c2=mix(1.,ss(0.,.05,a2.y-a2.x),act),n=fb(u,8.,8),gn=fb(u,120.,4),ch=fb(u+.21,vec2(26.,17.),5);
       h=.24+(w1-.5)*.34+led*.24+(w2-.5)*.13+le2*.10+le3*.035*w3+(a.z-.5)*.15+(a2.z-.5)*.05*act+(n-.5)*.46+(ch-.5)*.20+(gn-.5)*.10;h-=(1.-cr)*.20+(1.-c2)*.09;
       float pit=ss(.34,.24,vn(u,58.))*ss(.5,.6,n);h-=pit*.08;h+=.06;
       c=pal(fract(w1*.75+w2*.35),vec3(.255,.200,.160),vec3(.330,.290,.250),vec3(.215,.200,.195));c*=.86+.28*w3;c=mix(c,vec3(.33,.205,.125),ss(.52,.74,fb(u+.7,vec2(3.,6.),6))*.6);c*=.66+.66*n;c*=.80+.40*gn;c*=mix(.58,1.,cr)*mix(.78,1.,c2)*(1.-.3*pit);r=.92-.10*gn;
@@ -60,7 +60,7 @@
     // Gazon : brins couchés, trèfle, feuilles tombées
     herbe: { k: 0.024, cav: 1, lib: BRIN + TREFLE + FEUILLE, src: `
       float n=fb(u,5.,6),pa=fb(u+.41,3.,5);h=.05+n*.14+.05*vn(u,160.);c=vec3(.060,.045,.026)*(.6+.8*vn(u,300.));r=.95;float tr=ss(.52,.60,pa);
-      for(int l=0;l<13;l++){float L=float(l);vec4 b=brin(u+.013*vec2(sin(L*7.),cos(L*5.)),l<5?22.:29.,L);if(b.x<0.||fract(b.y*13.7)<ss(.40,.30,n)*.8+tr*.35)continue;float H=.10+L*.026+b.x*.34;if(H>h){h=H;float id=fract(b.y*37.);vec3 k=pal(id,vec3(.060,.125,.022),vec3(.115,.195,.036),vec3(.195,.235,.060));if(fract(b.y*91.)>.93)k=vec3(.30,.245,.115);c=k*(.42+.80*b.z)*(.78+.05*L)*(1.+.25*ss(.02,.0,abs(b.w)));r=.60+.15*id;}}
+      for(int l=0;l<17;l++){float L=float(l);vec4 b=brin(u+.013*vec2(sin(L*7.),cos(L*5.)),l<5?22.:29.,L);if(b.x<0.||fract(b.y*13.7)<ss(.38,.28,n)*.7+tr*.35)continue;float H=.10+L*.022+b.x*.34;if(H>h){h=H;float id=fract(b.y*37.);vec3 k=pal(id,vec3(.060,.125,.022),vec3(.115,.195,.036),vec3(.195,.235,.060));if(fract(b.y*91.)>.93)k=vec3(.30,.245,.115);c=k*(.50+.72*b.z)*(.80+.035*L)*(1.+.25*ss(.02,.0,abs(b.w)));r=.60+.15*id;}}
       if(tr>.02)for(int l=0;l<3;l++){vec4 b=trefle(u,34.,60.+float(l));if(b.x<0.||fract(b.y*7.7)>tr*.8)continue;float H=.34+float(l)*.05+b.x*.12;if(H>h){h=H;c=mix(vec3(.040,.115,.026),vec3(.075,.17,.042),b.y)*(.75+.4*b.x)+vec3(.10,.13,.08)*b.z*.5;r=.55;}}
       vec4 f=feuille(u,6.,90.);if(f.x>0.&&fract(f.y*17.3)<.24){float H=.46+f.x*.16;if(H>h){h=H;c=pal(fract(f.y*53.),vec3(.40,.060,.020),vec3(.46,.185,.032),vec3(.21,.11,.05))*(.7+.4*vn(u,200.))*(1.+.35*min(f.z,1.));r=.6;}}` },
     // Sable : rides du vent, grain fin
