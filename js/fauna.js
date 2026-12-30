@@ -59,7 +59,7 @@
   const mill = (i, j) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + 77; h = Math.imul(h ^ (h >>> 13), 1274126177); return (h ^ (h >>> 16)) >>> 0; };
   const CAND = [];
   function scan(G, F) { // peuple les territoires voisins, oublie les lointains
-    const p = G.p, I = G.I, k = clamp(F.max / 32, 0.45, 1.15); let n = F.list.length;
+    const p = G.p, I = G.I, k = clamp(F.max / 30, 0.6, 1.2); let n = F.list.length;
     for (const [key, g] of F.groups) { if (!g.m.length) { F.groups.delete(key); if (g.lost) F.cool.set(key, F.t + 55); continue; } const d = hyp(g.cx - p.x, g.cz - p.z); if (d > DROP + (g.vol ? 60 : 0)) { for (const a of g.m.slice()) drop(F, a); F.groups.delete(key); } }
     n = F.list.length; CAND.length = 0; const near = F.fresh ? 12 : NEAR;
     if (hyp(p.x, p.z) < 240) HOME.forEach((h, i) => { const key = 'h' + i, d = hyp(h[1] - p.x, h[2] - p.z); if (!F.groups.has(key) && !(F.cool.get(key) > F.t) && d < FAR + 40 && (F.fresh || d > near)) CAND.push([F.fresh ? i * 4 : d, key, h[1], h[2], h]); });
@@ -204,5 +204,5 @@
   // ---- Caresser
   HO.petAction = function (G) { const F = G.fauna, p = G.p; if (!F || p.ride || p.swim || p.speed > 3.5 || p.atk > 0) return null; let best = null, m = 1e9; for (const a of F.list) { const sp = SP[a.sp]; if (!sp.pet || a.gone || a.fly || a.swim || a.st === 'ko' || a.st === 'fuite' || a.st === 'debout' || a.st === 'charge' || a.st === 'pet') continue; const d = hyp(a.x - p.x, a.z - p.z) - sp.r; if (d < 1.6 && d < m && Math.abs(a.y - p.y) < 1.6) { m = d; best = a; } } return best ? { id: 'pet', a: best, name: 'Caresser' } : null; };
   HO.actFauna = function (G) { const q = HO.advAction(G); if (!q || q.id !== 'pet') return false; const a = q.a, p = G.p; a.st = 'pet'; a.t = 2.6; a.trust = 1; a.v = 0; a.look = p; p.face = Math.atan2(a.x - p.x, a.z - p.z); G.fauna.ev.push(['pet', a]); return true; };
-  void vn; void down;
+  HO.makeBeast = make; void vn; void down;
 })(globalThis.HO);

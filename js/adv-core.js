@@ -169,6 +169,7 @@
     if (!q.placed && near(I.shrine, 3) && Object.keys(q.hearts).length === 3) return { id: 'shrine', name: 'Poser les cœurs' };
     if (q.boss && !q.done && near(I.gate, 3.2)) return { id: 'gate', name: 'Franchir le portail' };
     if (!I.fire.out && near(I.fire, 2.4) && p.hp < p.max) return { id: 'fire', name: 'Se reposer' };
+    if (HO.petAction) return HO.petAction(G);
     return null;
   };
   const heartFree = HO.heartFree = (G, id) => (id === 'ruines' ? G.puzzle.state === 'won' : id === 'poste' ? !G.foes.some((f) => f.kind === 'drone' && f.hp > 0 && hyp(f.hx - HO.PLACES.poste[0], f.hz - HO.PLACES.poste[1]) < 12) : true);
@@ -194,6 +195,7 @@
     gate: ['Le Phare brille à nouveau, grâce à toi. Le portail t’attend, pilote.'], done: ['Encore là ? L’île est à toi. Il reste peut-être des éclats cachés.'] };
   const SAND = [['Ah, te voilà d’humeur destructrice ! Casse ce que tu veux, ma magie rebâtira l’île.', 'Moi, je me protège. Vise ailleurs, tout de même.'], ['Ta lame, Brise-Monde, dormait dans ton dos depuis le premier jour. Elle canalise six pouvoirs.', 'Creuse assez profond près du bord et tu verras les nuages à travers le sol.'], ['Soulève un arbre avec la Lévitation et lance-le sur une colonne. Je ne m’en lasse pas.']];
   function act(G) {
+    if (HO.actFauna && HO.actFauna(G)) return; // caresser un animal
     const a = HO.advAction(G), q = G.q, P = G.puzzle; if (!a) return; if (G.sand) { G.said = ((G.said || 0) + 1); return void G.ev.push(['talk', 'Orso', SAND[(G.said - 1) % 3]]); }
     if (a.id === 'npc') { const n = Object.keys(q.hearts).length; G.ev.push(['talk', 'Orso', TALK[!q.met ? 'first' : q.done ? 'done' : q.boss ? 'gate' : q.placed ? 'boss' : n === 3 ? 'temple' : 'hearts']]); 
       const lines = G.ev[G.ev.length - 1][2].slice(); let got = false; while (q.met && G.ups < 3 && G.shards.size >= HO.UPS[G.ups][0]) { lines.unshift(`Tes éclats ont servi : voici ${HO.UPS[G.ups][1]} !`); G.ups++; got = true; if (G.ups === 1) G.p.max++; if (G.ups === 3) G.p.max += 2; }
