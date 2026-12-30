@@ -30,8 +30,8 @@
     if (p.doux) { // vol coupé : les réacteurs freinent la chute, sans gêner un plongeon ou un nouveau saut
       if (p.ground || p.swim || p.ride || p.climb || p.dead || p.fly || inp.jump || (p.atk > 0 && p.mv === 5)) p.doux = false; else p.vy = Math.max(p.vy, -clamp(6 + (p.y - sol(G, p.x, p.z, p.y + 0.3) - 1.5) * 0.9, 6, 17)); }
     if (!p.verrou) return;
-    const v = p.vol; v.t += dt; const fini = p.dead ? 'mort' : G.talk ? 'parle' : p.ride ? 'planche' : p.climb ? 'rebord' : v.t > 0.5 && p.swim ? 'eau' : p.ground && (inp.bas || (p.mv === 5 && p.atk > 0) || v.pose || v.vide || v.rase > 3) ? 'sol' : ''; if (fini) return HO.debloque(G, fini);
-    v.rase = Math.max(0, v.rase - dt * 2); if (p.ground) { v.rase++; v.tient = true; v.y = Math.max(v.y, p.y + (v.t < 1 ? VERROU.haut : v.marge)); p.ground = false; p.on = null; p.coyote = 0; p.vy = 2.9; } // une bosse ou un meuble frôlés ne coupent pas le vol : seul Descendre pose
+    const v = p.vol; v.t += dt; const fini = p.dead ? 'mort' : G.talk ? 'parle' : p.ride ? 'planche' : p.climb ? 'rebord' : v.t > 0.5 && p.swim ? 'eau' : p.ground && (inp.bas || (p.mv === 5 && p.atk > 0) || v.pose || v.vide || v.rase > 5) ? 'sol' : ''; if (fini) return HO.debloque(G, fini);
+    v.rase = Math.max(0, v.rase - dt * 2); if (p.ground) { v.rase++; v.tient = true; v.y = Math.max(v.y, p.y + (v.t < 1 ? VERROU.haut : v.marge)); p.ground = false; p.on = null; p.coyote = 0; p.vy = Math.max(2.9, Math.min(12, v.pente || 0)); } // une bosse ou un meuble frôlés ne coupent pas le vol : seul Descendre pose
     inp.jump = false; if (p.cdDash <= 0) p.air = 0; // sans retoucher terre, l'esquive en l'air revient
     const F = HO.force(G), max = HO.reservoir(G), s = sol(G, p.x, p.z, p.y + 0.3), h = p.y - s, vite = hyp(p.vx, p.vz), monte = mix(G.sand ? 8.5 : 4, G.sand ? 11 : 6, F), vide = !G.sand && p.fuel <= 0;
     let w = 0; if (inp.haut || inp.hold) v.pose = false; else if (inp.bas) v.pose = h < 0.8; /* relâché au ras du sol : il finit de se poser */ if (vide) w = -Math.min(4, 1.5 + h * 1.2); else if (v.pose) w = -2; else if (inp.haut || inp.hold) w = inp.bas ? 0 : monte; else if (inp.bas) w = -Math.min(G.sand ? 10 : 7, 1.8 + h * 1.3);
@@ -41,9 +41,11 @@
     if (w) { v.tient = false; v.v = w; }
     else {
       if (!v.tient) { v.tient = true; v.y = p.y + p.vy * 0.1; v.marge = clamp(h, 0.4, 1.2); }
-      let y = v.y; if (vite > 1) for (const t of [0.12, 0.4]) { const a = sol(G, p.x + p.vx * t, p.z + p.vz * t, p.y + 1.2); if (a - p.y < 2.6) y = Math.max(y, a + v.marge); } // une butte devant : on passe au-dessus, puis on reprend l'altitude choisie
-      v.v = clamp((y - p.y) * 4.5, -5, Math.max(6, monte)); }
-    v.vide = vide; v.use = G.sand || vide ? 0 : Math.max(mix(cout('place', F), cout('monte', F), v.v > 0.8 ? Math.min(1, v.v / monte) : 0), mix(cout('place', F), cout('plat', F), clamp(vite / (9.7 * (1 + 0.8 * F)), 0, 1)));
+      let y = v.y, w1 = Math.max(6, monte); v.pente = 0;
+      if (vite > 1) for (const t of [0.15, 0.45, 0.8]) { const a = G.I.height(p.x + p.vx * t, p.z + p.vz * t) + Math.max(0.8, v.marge); if (a > y) { y = a; v.pente = Math.max(v.pente, (a - p.y) / t); } } if (v.pente > 15) { const k = Math.exp(-dt * Math.min(6, (v.pente - 15) * 0.8)); p.vx *= k; p.vz *= k; } w1 = Math.max(w1, Math.min(16, v.pente)); // un flanc de montagne : il monte aussi vite que la pente le demande, au lieu de s'y poser, et ralentit si elle est trop raide
+      if (vite > 1) for (const t of [0.12, 0.4]) { const a = sol(G, p.x + p.vx * t, p.z + p.vz * t, p.y + 1.2); if (a - p.y < 2.6) y = Math.max(y, a + v.marge); } // une butte devant : on passe au-dessus, puis on reprend l'altitude choisie
+      v.v = clamp((y - p.y) * 4.5, -5, w1); }
+    v.vide = vide; v.use = G.sand || vide ? 0 : Math.max(mix(cout('place', F), cout('monte', F), v.v > 0.8 ? Math.min(4, v.v / monte) : 0), mix(cout('place', F), cout('plat', F), clamp(vite / (9.7 * (1 + 0.8 * F)), 0, 1)));
     if (!G.sand && !v.alerte && p.fuel < max * VERROU.alerte) { v.alerte = true; G.ev.push(['sec'], ['say', 'Réservoir presque vide']); }
     if (vide && !v.dit) { v.dit = true; G.ev.push(['say', 'Réservoir vide : tu redescends']); } else if (!vide) v.dit = false;
   };

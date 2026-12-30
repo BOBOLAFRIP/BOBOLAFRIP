@@ -237,7 +237,7 @@
     // Déplacement. mx, mz = direction voulue ; un geste (roulade, frappe, sort) peut prendre la main
     if (inp.ride && !p.dead && !p.climb && !p.swim) { p.ride = !p.ride; p.atk = 0; p.roll = null; if (p.ride) { p.vy = Math.max(p.vy, 3); } G.ev.push(['ride', p.ride]); } if (p.dead) p.ride = false;
     const L = hyp(inp.mx, inp.mz), k = L > 1 ? 1 / L : 1, turn = (to, r) => { let d = to - p.face; d = Math.atan2(Math.sin(d), Math.cos(d)); p.face += d * Math.min(1, dt * r); };
-    p.inv = Math.max(0, p.inv - dt); p.cdDash = Math.max(0, p.cdDash - dt); p.buf = inp.atk ? 0.35 : Math.max(0, p.buf - dt); if (p.ground || p.swim) { p.air = 0; p.fuel = Math.min(1.5 + 3.5 * F, p.fuel + dt * 2 * (1 + F)); }
+    p.inv = Math.max(0, p.inv - dt); p.cdDash = Math.max(0, p.cdDash - dt); p.buf = inp.atk ? 0.35 : Math.max(0, p.buf - dt); { const cuve = 1.5 + 3.5 * F; if (p.cuve !== cuve) { p.fuel *= cuve / (p.cuve || cuve); p.cuve = cuve; } /* l'armure agrandit le réservoir : il reste aussi plein qu'avant */ if (p.ground || p.swim) { p.air = 0; p.fuel = Math.min(cuve, p.fuel + dt * 2 * (1 + F)); } }
     if (p.ride) { surf(G, inp, dt, L, k, turn); } else {
     if (inp.dash && !p.dead && p.cdDash <= 0 && !p.climb && (p.ground || p.swim || p.air < 1)) { // roulade au sol, élan en l'air ; coupe la frappe en cours
       const a = L > 0.1 ? Math.atan2(inp.mx, inp.mz) : p.face, up = !p.ground && !p.swim; if (up) p.air++; p.roll = { t: 0, T: up ? 0.28 : 0.58, dx: Math.sin(a), dz: Math.cos(a), up }; p.face = a; p.atk = 0; p.buf = 0; if (p.cast && !p.cast.held) p.cast = null; p.cdDash = p.roll.T + 0.12; p.inv = 0.4; G.ev.push(['dash', up]);
