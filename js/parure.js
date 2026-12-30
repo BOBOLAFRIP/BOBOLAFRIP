@@ -22,14 +22,14 @@
       // Vrai si l'événement est entièrement traité ici
       ev(n, a) {
         const p = o.G().p, t = p.arm && p.arm.teinte;
-        if (n === 'armure') { cache(); vu(1); fx(n, a); if (a) { o.burst(p.x, p.y + 1.25, p.z, 14, 1.8, vif[t], 0, 0.5, [0.016, 0, 1, -1]); secoue(0.25); } return true; }
-        if (n === 'verrou') { fx(n); secoue(0.35); o.burst(p.x, p.y + 0.12, p.z, 16, 3.4, vif[t], 0, 0.4, [0.022, 0, 1, 6]); if ((save.armure || 0) < 2) { vu(2); montre(bR, 'Rayon de poitrine', cle('Vise, puis appuie sur X.', 'Vise, puis touche ici.'), 6); } return true; }
-        if (n === 'encaisse') { fx(n); secoue(0.5); o.burst(a.x, a.y, a.z, 26, 6, vif[t], 0, 0.35, [0.03, 0, 1, 8]); return true; }
-        if (n === 'brise') { fx(n); secoue(1.1); o.burst(a.x, a.y, a.z, 120, 9, vif[t], 0, 0.7, [0.035, 0, 1, 9]); o.burst(a.x, a.y, a.z, 60, 6, acier, 0.9, 1.4, [0.05, 0, 0.6, 11]); return true; }
-        if (n === 'impact') { fx(n); secoue(clamp(a.r * 0.22, 0.4, 0.9)); return true; }
-        if (n === 'onde') { fx(n); secoue(0.7); return true; }
-        if (n === 'nexus') { fx(n); o.burst(p.x, p.y + 1, p.z, 140, 7, vif[t], 0, 1.3, [0.045, 0, 0.7, 2]); return true; }
-        if (n === 'rayonne') cache(); if (n === 'prete' || n === 'rayonne') { fx(n); return true; }
+        if (n === 'armure') { cache(); vu(1); if (a) { o.burst(p.x, p.y + 1.25, p.z, 14, 1.8, vif[t], 0, 0.5, [0.016, 0, 1, -1]); secoue(0.25); } return true; }
+        if (n === 'verrou') { secoue(0.35); o.burst(p.x, p.y + 0.12, p.z, 16, 3.4, vif[t], 0, 0.4, [0.022, 0, 1, 6]); if ((save.armure || 0) < 2) { vu(2); montre(bR, 'Rayon de poitrine', cle('Vise, puis appuie sur X.', 'Vise, puis touche ici.'), 6); } return true; }
+        if (n === 'encaisse') { secoue(0.5); o.burst(a.x, a.y, a.z, 26, 6, vif[t], 0, 0.35, [0.03, 0, 1, 8]); return true; }
+        if (n === 'brise') { secoue(1.1); o.burst(a.x, a.y, a.z, 120, 9, vif[t], 0, 0.7, [0.035, 0, 1, 9]); o.burst(a.x, a.y, a.z, 60, 6, acier, 0.9, 1.4, [0.05, 0, 0.6, 11]); return true; }
+        if (n === 'impact') { secoue(clamp(a.r * 0.22, 0.4, 0.9)); return true; }
+        if (n === 'onde') { secoue(0.7); return true; }
+        if (n === 'nexus') { o.burst(p.x, p.y + 1, p.z, 140, 7, vif[t], 0, 1.3, [0.045, 0, 0.7, 2]); return true; }
+        if (n === 'rayonne') cache(); if (n === 'prete' || n === 'rayonne') return true;
         return false;
       },
       // À chaque image : grains qui s'assemblent, lumière du front de nanites, recul de la caméra
