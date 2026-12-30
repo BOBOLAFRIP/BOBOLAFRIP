@@ -197,7 +197,7 @@
           moves.apply(p, dt, t); const dk = b.deck; dk.visible = !!p.ride; if (p.ride) { const l = p.lean || 0; dk.rotation.set(-clamp((p.vy || 0) * 0.03, -0.4, 0.4), 0, -l * 0.55); dk.position.y = -0.02 + S(t * 3) * 0.012; }
         }
         lid -= dt; if (lid < 0) lid = 2 + Math.random() * 3.5; b.face('blink', p.dead > 0 ? 1 : lid < 0.16 ? S(lid / 0.16 * Math.PI) : 0); talkK = ease(talkK, p.talk ? (0.35 + 0.65 * Math.abs(S(t * 11) * S(t * 6.3 + 1))) : 0, 18, dt); b.face('talk', talkK);
-        if (armure) armure.update(p, dt, t, G);
+        if (armure) armure.update(p, dt, t, G, !!((up && p.jumps === 2 && p.vy > 0.5) || p.fly || (p.roll && p.roll.up)));
         root.updateMatrixWorld(true); if (sword) sword.update(p, dt, t, b, root, moves, G);
         if (staff) { B['hand.R'].getWorldQuaternion(qh).invert(); const g = b.grip('.R').sub(rest['hand.R']).applyMatrix4(B['hand.R'].matrixWorld); root.worldToLocal(g); staff.position.set(g.x, 0, g.z); if (b.br && !b.brOn) { b.brOn = true; const cl = HO.CAST.orso.anchors.cou; b.attach('chest', b.br, V(0, cl[1] - 0.035, cl[2] + 0.115)); } }
         if (scarf) {

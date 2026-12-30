@@ -148,6 +148,7 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/moves.js` : gestes du pilote (frappes, appuis, roulade, vol, incantations)
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
 - `js/hero.js` : matières et animation des personnages, sentinelles
+- `js/armure.js` : armure de nanites, modelée en code : plaques, casque, marée qui la forme, souffles et rayon
 - `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, ambiances et panneau Image
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
 - `js/folk.js` : habitants, dialogues et petites quêtes (aucun affichage)
@@ -176,6 +177,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 - `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
 - `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les neuf quêtes avec sauvegardes.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
+- `node tests/armure-image.js` : la coque de l'armure est saine : poids, instants d'arrivée, symétrie, budget de triangles.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 - `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
 - `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
