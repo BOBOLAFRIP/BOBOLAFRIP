@@ -198,7 +198,7 @@
     transformed-=aP*(1.-nG);float nR=exp(-pow((nL-.02)/.022,2.));transformed+=normal*nR*(.006+.007*sin(position.y*95.+position.x*70.+uT*26.)*(1.-aR.w));`;
 
   function matiere(u) {
-    const m = HO.kit.mat('nanite', { roughness: 0.4, metalness: 1, clearcoat: 0.6, clearcoatRoughness: 0.26, envMapIntensity: 1.25 }, {
+    const m = HO.kit.mat('nanite', { roughness: 0.4, metalness: 1, clearcoat: 0.4, clearcoatRoughness: 0.38, envMapIntensity: 1.25 }, {
       uniforms: u, vPars: 'attribute float aT;attribute vec3 aP;attribute vec4 aR;attribute vec2 aW;varying float vT;flat varying vec4 vR;varying vec2 vW;uniform float uT;' + FRONT, vPos: POSE + 'vT=aT;vR=aR;vW=aW;',
       pars: 'varying float vT;flat varying vec4 vR;varying vec2 vW;uniform float uT,uE,uLum,uCo;uniform vec3 uA,uB,uC,uL;' + FRONT + OUT,
       couleur: `vec2 q=vUv,w=vW;float rl=floor(vR.x+.5),st=floor(vR.y+.5),sd=vR.z,pl=vR.w,ed=min(min(q.x,w.x-q.x),min(q.y,w.y-q.y)),px=length(fwidth(q))+1e-6;
@@ -207,7 +207,7 @@
         float dm=1.-uE,tr=1.,cr=0.;if(dm>.02){float fd=ff3(P*4.6+sd*1.3)+(hc-.5)*.06;tr=fd-mix(.2,.52,dm)*smoothstep(.02,.15,dm);if(pl>.5&&tr<0.&&rl<4.5&&!(rl==3.&&st==5.))discard;cr=(1.-smoothstep(.004,.004+.02*dm,abs(ff3(P*13.+7.)-.47)))*smoothstep(.0,.3,dm)*smoothstep(.16,.10,tr);}
         float jeune=1.-smoothstep(0.,.075,nl),mil=abs(q.x-w.x*.5),fine=1.-smoothstep(.0002,.0005,px),br=mix(.5,nn3(vec3(q.x*1100.,q.y*22.,sd*9.)),1.-smoothstep(.0004,.0016,px));
         vec3 ca=rl<.5?uC*.75:rl<1.5?uA:rl<2.5?uB:rl<3.5?vec3(.02):rl<4.5?mix(uC,vec3(.16,.165,.175),.55):uC*.18;
-        float ra=rl<.5?.52:rl<1.5?.34:rl<2.5?.3:rl<3.5?.3:rl<4.5?.38:.1,me=rl>4.5?.35:rl<.5?.8:1.,lu=0.,hb=0.;
+        float ra=rl<.5?.52:rl<1.5?.44:rl<2.5?.42:rl<3.5?.3:rl<4.5?.47:.1,me=rl>4.5?.35:rl<.5?.8:1.,lu=0.,hb=0.;
         // rainures : un liseré le long du bord, puis le dessin propre à la plaque
         float lg=pl>.5&&min(w.x,w.y)>.035&&rl<4.5&&rl!=3.?1.-smoothstep(.0006,.0006+px,abs(ed-.0085)):0.,lm=0.;
         if(st==1.&&pl>.5&&rl<2.5){float a=smoothstep(.012,.02,q.y-w.y*.2)*smoothstep(.012,.02,w.y*.78-q.y);lm=(1.-smoothstep(.0013,.0013+px,mil))*a;lg=max(lg*(1.-a*step(mil,.012)),(1.-smoothstep(.0008,.0008+px,abs(mil-.0045)))*a);}
@@ -233,6 +233,7 @@
         ca=mix(ca,vec3(.62,.64,.68),jeune*.85);ra=mix(ra,.13,jeune);me=mix(me,1.,jeune);
         ca*=1.-.8*cr;ca=mix(ca,vec3(.03),pl>.5?smoothstep(.05,.0,tr)*step(.02,dm)*step(0.,tr):0.);
         diffuseColor.rgb=ca;`,
+      fin: 'reflectedLight.directSpecular/=1.+.75*max(reflectedLight.directSpecular.r,max(reflectedLight.directSpecular.g,reflectedLight.directSpecular.b));', // soleil de face : l'éclat plafonne, les plaques ne blanchissent pas
       rugo: 'roughnessFactor=clamp(ra+cr*.4,.05,1.);', metal: 'metalnessFactor=me*(1.-cr);',
       relief: `normal=bumpN(normal,-vViewPosition,hb-cr*.0012);{vec3 tl=vec3(hc,nH(ce.yx+3.1),nH(ce.xy+7.7))-.5;normal=normalize(normal+tl*(jeune*jeune*2.2*(1.-.5*pl)+mt*.10*pl));}`,
       emis: `{float vie=uLum*(dm>.3?.55+.45*step(.35,nn3(vec3(uT*11.,sd*7.,1.))):1.),fr=exp(-max(nl,0.)*55.)*(1.-smoothstep(.09,.13,nl)),jo=pl*exp(-pow((nF(vT)-vT-.105)/.022,2.));vec3 bl=mix(uL,vec3(1.),.25);
