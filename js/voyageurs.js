@@ -182,8 +182,8 @@
     if (aller(G, v, v.but[0], v.but[1], v.al, dt)) { v.but = null; if (r() < 0.55) { v.wait = 2 + r() * 7; v.geste = v.tient === 'caisse' ? null : tirer(r, L.reg === 'ville' ? ['filme', 'tel', 'montre0', 'visiere', null] : L.sauvage ? ['cueille'] : ['montre0', 'visiere', null, 'repos4']); } else if (L.k === 'ville' && r() < 0.3 && L.n > 6) v.m = 'part'; } else if (v.bloc > 2) { v.bloc = 0; v.but = null; } marchant(v);
   }
   function quitter(G, v) { // la place est rendue ; on repart de là où l'on s'était installé
-    const q = v.poste; if (q) { q.occ = null; v.poste = null; } v.but = null; v.bloc = 0; v.vt = 0; v.act = 'debout'; if (q && q.siege) { v.m = 'rail'; v.rail = [[q.ax, q.az]]; v.apres = v.L.k === 'ville' ? 'trottoir' : 'flane'; v.y = G.I.height(q.ax, q.az); } else v.m = v.L.k === 'ville' ? 'part' : 'flane';
-    if (q && q.siege) { v.x += (q.ax - v.x) * 0.5; v.z += (q.az - v.z) * 0.5; } // debout devant le siège, pas dedans
+    const q = v.poste, assis = q && q.siege && v.m === 'poste'; if (q) { q.occ = null; v.poste = null; } v.but = null; v.bloc = 0; v.vt = 0; v.act = 'debout'; if (assis) { v.m = 'rail'; v.rail = [[q.ax, q.az]]; v.apres = v.L.k === 'ville' ? 'trottoir' : 'flane'; v.y = G.I.height(q.ax, q.az); } else v.m = v.L.k === 'ville' ? 'part' : 'flane';
+    if (assis) { v.x += (q.ax - v.x) * 0.5; v.z += (q.az - v.z) * 0.5; } // debout devant le siège, pas dedans
   }
   function effrayer(G, v, x, z, T) { if (v.act === 'tombe' || v.act === 'terre' || v.act === 'leve' || v.gone) return; const r = G.foule.r, deja = v.peur > 0; v.peur = Math.max(v.peur, T); v.wait = 0; v.vise = v.geste = null; if (v.g) v.g.peur = Math.max(v.g.peur, T); if (deja) return; v.t = 0; if (v.m === 'poste' && v.poste && v.poste.siege) { v.x += (v.poste.ax - v.x) * 0.6; v.z += (v.poste.az - v.z) * 0.6; v.y = G.I.height(v.x, v.z); } if (v.pousse || r() < 0.28) v.tapi = 1 + r() * 2.5; const a = Math.atan2(v.x - x, v.z - z) + (r() - 0.5) * 0.9; v.fx = v.x + S(a) * 16; v.fz = v.z + C(a) * 16; v.bloc = 0; v.vt = 0; dire(G, v, tirer(r, CRIS), 1.5, 0.12); }
 
