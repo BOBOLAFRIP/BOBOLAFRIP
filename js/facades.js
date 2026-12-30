@@ -96,7 +96,7 @@
           // Rideaux ou stores, puis petits bois
           float hr=h1(id*1.7+vec2(i,0.)*.37);if(st!=6.&&hr>.5){float y=mix(R.z,R.w,.25+1.1*(hr-.5)),b;if(st==1.||st==7.){float w=.18+.5*(hr-.5);b=step(hx*(1.-w),abs(q.x-cx));c=mix(c,(vec3(.5,.42,.34)*(.75+.25*sin(q.x*42.)))*(g*lit*.55+.05),b);}else{b=step(y,q.y);c=mix(c,vec3(.55,.52,.46)*(.8+.2*step(.5,fract(q.y*9.)))*(g*lit*.5+.05),b);}}
           vu=mix(c,moy,far);vec2 mu=st==5.?vec2(.72,.62):st==1.||st==7.?vec2(hx,1.15):st==6.?vec2(1.4,9.):vec2(9.);float mb=max(trait(mod(q.x-cx+mu.x*.5,mu.x)-mu.x*.5,.055,ee),trait(mod(q.y-R.z+mu.y*.5,mu.y)-mu.y*.5,.05,ee));if(st==2.||st==4.||tole)mb=0.;gl*=1.-mb*(1.-far);}
-        float k=M*gl;alb=mix(mix(alb,vec3(.085,.085,.09),M*(1.-gl)*step(.001,gl)),F0,k);if(gl<.01)alb*=.8;me=mix(me,1.,k);ro=mix(ro,.06,k);grain*=1.-k;relief*=1.-k;verre=k;emi+=vu*k*1.15;emi+=g*lit*.05*M*(1.-gl);}
+        float k=M*gl;alb=mix(mix(alb,vec3(.085,.085,.09),M*(1.-gl)*step(.001,gl)),F0,k);if(gl<.01)alb*=.8;me=mix(me,1.,k);ro=mix(ro,.06,k);grain*=1.-k;relief*=1.-k;verre=k;emi+=vu*k*1.15*kL;emi+=g*lit*.05*M*(1.-gl);}
       if(st==5.&&vA.w>31.)me*=1.;}
       alb*=mix(.72,1.,smoothstep(0.,2.2,vWP.y-KY+.2));
       if(are>.5)emi+=vC.rgb*1.7*trait(vD.x-abs(vUV.x)-.09,.10,e.x);
@@ -104,13 +104,14 @@
     alb*=mix(vec3(1.),gr,grain);if(grain>0.)mN=normalize(mN+(cap?vec3(tB.x,0.,tB.y):Tg*tB.x+Bt*tB.y)*relief*(1.-smoothstep(.02,.09,ee)));
     diffuseColor.rgb=alb;`;
 
+  HO.vitrines = HO.vitrines || { value: [1, 1, 1] }; // lumière derrière les vitres : une ambiance sombre la monte et la réchauffe (looks.js)
   function matiere(o) {
     const { tex, time, tier } = o, m = new T3.MeshStandardMaterial({ roughness: 1, metalness: 0 }), t = tex.enduit || tex.roche, fin = HO.niveau(tier) > 0;
-    return HO.patch(m, 'cite-facade' + HO.niveau(tier), { uniforms: { mA0: { value: t.a }, mB0: { value: t.b }, mA1: { value: t.a }, mB1: { value: t.b }, mS0: { value: 1 }, mS1: { value: 1 }, kT: time },
+    return HO.patch(m, 'cite-facade' + HO.niveau(tier), { uniforms: { mA0: { value: t.a }, mB0: { value: t.b }, mA1: { value: t.a }, mB1: { value: t.b }, mS0: { value: 1 }, mS1: { value: 1 }, kT: time, kL: HO.vitrines },
       vPars: 'attribute vec4 aF,iA,iP,iC;varying vec3 vWP,vTw,vNw,vLN,vL,vH;varying vec2 vUV,vD;flat varying vec4 vA,vP,vC;',
       vert: { defaultnormal_vertex: '@\n vNw=inverseTransformDirection(transformedNormal,viewMatrix);',
         project_vertex: '@\n {mat3 im=mat3(instanceMatrix);vec3 sc=vec3(length(im[0]),length(im[1]),length(im[2]))+1e-6;vWP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vLN=normal;vL=position*sc;vH=sc;vTw=normalize(im*vec3(aF.x/sc.x,0.,aF.y/sc.z)+vec3(1e-6,0.,0.));float k=length(vec2(aF.x*sc.x,aF.y*sc.z))/max(length(aF.xy),1e-4);vUV=vec2(aF.z*k,(position.y*.5+.5)*2.*sc.y);vD=vec2(aF.w*k,2.*sc.y);vA=iA;vP=iP;vC=iC;}' },
-      fPars: `varying vec3 vWP,vTw,vNw,vLN,vL,vH;varying vec2 vUV,vD;flat varying vec4 vA,vP,vC;uniform float kT;${HO.MATTER}${LIB(fin)}`,
+      fPars: `varying vec3 vWP,vTw,vNw,vLN,vL,vH;varying vec2 vUV,vD;flat varying vec4 vA,vP,vC;uniform float kT;uniform vec3 kL;${HO.MATTER}${LIB(fin)}`,
       frag: { map_fragment: FACADE.replace(/KY/g, HO.CITE.y.toFixed(2)).replace(/KX/g, HO.CITE.x.toFixed(1)).replace(/KZ/g, HO.CITE.z.toFixed(1)).replace('.12,.34', ['.08,.20', '.10,.28', '.12,.34'][HO.niveau(tier)]), /* la pièce peinte derrière une vitre coûte cher : dès qu'elle ne fait que quelques pixels, sa couleur moyenne suffit */ roughnessmap_fragment: 'float roughnessFactor=ro;', metalnessmap_fragment: 'float metalnessFactor=me;', normal_fragment_maps: 'normal=normalize((viewMatrix*vec4(mN,0.)).xyz);', emissivemap_fragment: '@\n totalEmissiveRadiance+=emi;',
         lights_fragment_end: '@\n if(verre>.01){vec3 Rf=reflect(-V,mN);float oc=ciel(Rf,vWP.y);reflectedLight.indirectSpecular*=mix(vec3(1.),vec3(.30,.27,.28)+.25*step(.8,h1(floor(vec2(atan(Rf.z,Rf.x)*40.,Rf.y*30.))))*vec3(1.,.6,.3),oc*verre);reflectedLight.indirectSpecular=min(reflectedLight.indirectSpecular,vec3(1.5));reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(1.1));}else{reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.3));if(cap)reflectedLight.indirectSpecular*=.4;reflectedLight.directDiffuse*=1.-dedans*smoothstep(vD.y-.7,vD.y-.45,vUV.y);}' } });
   }
