@@ -173,6 +173,7 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/ruin.js` : débris, objets qui basculent, effets des six premiers pouvoirs
 - `js/magic.js` : effets des dix-huit autres et des projectiles
 - `js/armory.js` : modèles des armes
+- `js/fourreaux.js` : où et comment chaque arme se porte : fourreaux, carquois, berceau du dos, ceinturon
 - `js/icons.js` : pictogrammes
 - `js/moves.js` : gestes du pilote (frappes, appuis, roulade, vol, incantations)
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
@@ -211,6 +212,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 - `node tests/chaos.js` : malmène la ville assemblée : tours abattues sous le pilote, rayon et débris contre les engins, ville rebâtie, fuite des habitants.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/armure-image.js` : la coque de l'armure est saine : poids, instants d'arrivée, symétrie, budget de triangles.
+- `node tests/armes.js` : armes rangées dans toutes les poses, avec et sans armure : fixes sur le corps, sans le traverser ; dégainé fini avant le coup, retour à l'étui.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 - `node tests/ville.js` : rues libres, immeubles bien posés, portes et escaliers praticables, écroulement d'une tour, temps de calcul, et le reste du monde inchangé.
 - `node tests/rues.js` : chaussées, trottoirs et accès de la place dégagés, tout le mobilier dessiné et cassable, chaussée creusable.
