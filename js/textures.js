@@ -75,6 +75,7 @@
   HO.patch = function (mat, key, o) {
     mat.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, o.uniforms || {});
+      for (const k of ['0', '1']) { const u = s.uniforms['mA' + k]; if (!u || !u.value || u.value.layer === undefined) continue; s.uniforms['mL' + k] = { value: u.value.layer }; if (k === '0') { s.uniforms.mTA = { value: u.value.tex }; s.uniforms.mTB = { value: s.uniforms.mB0.value.tex }; } delete s.uniforms['mA' + k]; delete s.uniforms['mB' + k]; } // matières peintes : étage du tableau
       s.vertexShader = (o.vPars || '') + '\n' + s.vertexShader; s.fragmentShader = (o.fPars || '') + '\n' + s.fragmentShader;
       const put = (src, map) => { for (const k in map || {}) { const at = `#include <${k}>`; if (!src.includes(at)) throw new Error('shader : ' + k); src = src.replace(at, map[k].replace('@', at)); } return src; };
       s.vertexShader = put(s.vertexShader, o.vert); s.fragmentShader = put(s.fragmentShader, o.frag);

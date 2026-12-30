@@ -7,9 +7,9 @@
 
   // ---- Niveaux graphiques. tex = définition des textures, rt = définition du ray tracing, herbe = nombre de brins
   const GFX = {
-    low: { name: 'Léger', ombres: 1024, miroir: 0, pas: 0, brume: 0, rt: 0, herbe: 6000, tex: 1024, parts: 900, msaa: 0, vue: 900, detail: 0.85, pres: 78, loin: 300, txt: 'Textures 1K, sans ray tracing.' },
-    mid: { name: 'Moyen', ombres: 1024, miroir: 0.35, pas: 8, brume: 0.25, rt: 0.33, herbe: 16000, tex: 2048, parts: 2200, msaa: 2, vue: 1500, detail: 1, pres: 100, loin: 460, txt: 'Textures 2K et ray tracing allégé.' },
-    high: { name: 'Maximum', ombres: 2048, miroir: 0.5, pas: 18, brume: 0.5, rt: 0.5, herbe: 42000, tex: 4096, parts: 4500, msaa: 4, vue: 2400, detail: 1.25, pres: 130, loin: 680, txt: 'Textures 4K et ray tracing complet. Demande une bonne carte graphique.' } };
+    low: { name: 'Léger', ombres: 1024, miroir: 0, pas: 0, brume: 0, rt: 0, herbe: 6000, tex: 1024, parts: 900, msaa: 0, vue: 900, detail: 0.85, pres: 78, loin: 300, txt: 'Quatorze matières, grain de 4 mm, sans ray tracing.' },
+    mid: { name: 'Moyen', ombres: 1024, miroir: 0.35, pas: 8, brume: 0.25, rt: 0.33, herbe: 16000, tex: 2048, parts: 2200, msaa: 2, vue: 1500, detail: 1, pres: 100, loin: 460, txt: 'Quatorze matières, grain de 2 mm, et ray tracing allégé.' },
+    high: { name: 'Maximum', ombres: 2048, miroir: 0.5, pas: 18, brume: 0.5, rt: 0.5, herbe: 42000, tex: 4096, parts: 4500, msaa: 4, vue: 2400, detail: 1.25, pres: 130, loin: 680, txt: 'Quatorze matières, grain de 1 mm, et ray tracing complet. Demande une bonne carte graphique.' } };
   if (save.gfx !== 'auto' && !GFX[save.gfx]) save.gfx = 'auto';
   let renderer; T3.ColorManagement.legacyMode = false;
   const fail = (t) => { body.dataset.screen = 'load'; $('loadMsg').textContent = t; };
@@ -35,7 +35,7 @@
   // Un seul chargement à la fois : un changement de qualité pendant l'attente relance à la fin
   let loading = null; function load() { if (!loading) loading = (async () => { do await build(); while (built !== tier); })().finally(() => { loading = null; }); return loading; }
   async function build() {
-    const g = GFX[tier], relief = coarse ? Math.min(2048, g.tex) : g.tex, id = tier; built = id; ready = false; show('load'); $('loadMsg').textContent = `Peinture des textures ${g.tex} × ${g.tex}…`;
+    const g = GFX[tier], relief = coarse ? Math.min(2048, g.tex) : g.tex, id = tier; built = id; ready = false; show('load'); $('loadMsg').textContent = 'Peinture des quatorze matières…';
     await new Promise((r) => setTimeout(r, 40)); if (world) { world.dispose(); if (sparks) sparks.dispose(); sparks = null; world = null; foes.clear(); shotM.length = waveM.length = 0; }
     const tex = await HO.paint4k(renderer, g.tex, relief, (k) => { document.querySelector('#bar u').style.width = `${k * 85}%`; }); $('loadMsg').textContent = 'Le continent sort des nuages…'; await new Promise((r) => setTimeout(r, 40));
     world = HO.buildIsland(renderer, I, tex, g, mirror, rt);
