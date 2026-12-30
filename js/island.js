@@ -74,7 +74,7 @@
     const waterM = HO.makeEau(tex, HO.niveau(g3), Object.assign({ t: time, H: { value: ground }, S: gsize, sky: { value: envC.texture }, sunD: { value: SUN }, sunC: { value: SUNC }, fogC: { value: FOG } }, mirror.uniforms), I.WATER); land.use(landM, waterM);
 
     // ---- Herbe : des milliers de brins qui suivent le joueur, plantés et agités par la carte graphique
-    const nq = HO.niveau(g3), grass = g3.herbe ? HO.makeHerbe({ n: g3.herbe, S: [24, 34, 44][nq], brins: [3, 3, 4][nq], tex, ground, gsize, time, sun: SUN, rand }) : null; if (grass) grass.list.forEach(add);
+    const nq = HO.niveau(g3), grass = g3.herbe ? HO.makeHerbe({ n: g3.herbe, S: [24, 34, 44][nq], brins: [2, 3, 4][nq], tex, ground, gsize, time, sun: SUN, rand }) : null; if (grass) grass.list.forEach(add);
 
     // ---- Instances de la végétation et des ruines
     const kinds = {}; I.home.forEach((s) => { (kinds[s.kind] = kinds[s.kind] || []).push(s); }); const all = (k) => kinds[k] || [];
