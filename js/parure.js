@@ -14,11 +14,13 @@
       recul: 0,
       // Nouvelle partie, ou monde rebâti : la teinte choisie suit le pilote, l'armure portée aussi
       neuf(avant) { const a = arm(), q = avant && avant.arm; if (HO.TEINTES[save.teinte]) a.teinte = save.teinte; else save.teinte = a.teinte; if (q) { a.on = q.on; a.k = q.k; a.plein = q.plein; } grain = Math.round(a.k * 18); attente = 0; etat = ''; },
+      // Retour au menu : rien ne reste allumé dans le décor, ni rayon ni mise en place à moitié faite
+      range() { const a = arm(); if (a) { a.tir = a.ray = a.charge = a.choc = a.brise = 0; a.k = a.on ? 1 : 0; a.plein = a.on; } },
       // Vrai si l'événement est entièrement traité ici
       ev(n, a) {
         const p = o.G().p, t = p.arm && p.arm.teinte;
         if (n === 'armure') { if (!save.armure) o.say('', 0.01); vu(1); fx(n, a); if (a) { o.burst(p.x, p.y + 1.25, p.z, 34, 2.2, vif[t], 0, 0.7, [0.03, 0, 1, -1]); secoue(0.25); } return true; }
-        if (n === 'verrou') { fx(n); secoue(0.35); o.burst(p.x, p.y + 1, p.z, 30, 5, vif[t], 0, 0.35, [0.03, 0, 1, 4]); if ((save.armure || 0) < 2) { vu(2); o.say(cle('X : rayon de poitrine', 'Nouveau bouton : rayon de poitrine'), 2.6); } return true; }
+        if (n === 'verrou') { fx(n); secoue(0.35); o.burst(p.x, p.y + 1, p.z, 30, 5, vif[t], 0, 0.35, [0.03, 0, 1, 4]); if ((save.armure || 0) < 2) { vu(2); o.say(cle('X : rayon de poitrine', 'Nouveau : rayon de poitrine'), 2.6); } return true; }
         if (n === 'encaisse') { fx(n); secoue(0.5); o.burst(a.x, a.y, a.z, 26, 6, vif[t], 0, 0.35, [0.03, 0, 1, 8]); return true; }
         if (n === 'brise') { fx(n); secoue(1.1); o.burst(a.x, a.y, a.z, 120, 9, vif[t], 0, 0.7, [0.035, 0, 1, 9]); o.burst(a.x, a.y, a.z, 60, 6, acier, 0.9, 1.4, [0.05, 0, 0.6, 11]); return true; }
         if (n === 'impact') { fx(n); secoue(clamp(a.r * 0.22, 0.4, 0.9)); return true; }
@@ -35,7 +37,7 @@
       },
       hud(dt, parle) {
         const G = o.G(), p = G.p, a = p.arm, mis = a.on && a.k > 0.5, k = (a.on ? 1 : 0) + (mis ? 2 : 0) + ((save.armure || 0) < 1 ? 4 : 0) + (a.cd > 0 ? 8 : 0) + 16 * a.teinte + (!G.sand && (p.mana < HO.ARMURE.mana || a.e <= HO.ARMURE.use + 0.02) ? 256 : 0) + (a.nexus ? 512 : 0);
-        if (k !== etat) { etat = k; bS.setAttribute('aria-pressed', a.on); bS.setAttribute('aria-label', a.on ? 'Retirer l’armure' : 'Mettre l’armure'); bS.className = k & 4 ? 'neuf' : ''; bR.hidden = !mis; row.classList.toggle('arme', mis); bR.className = k & 256 ? 'low' : ''; jauge.hidden = !mis || G.sand; const l = HO.TEINTES[a.teinte].lum; row.style.setProperty('--lum', l); jauge.style.setProperty('--lum', l); jauge.style.setProperty('--n', HO.coupsArmure(a)); }
+        if (k !== etat) { etat = k; bS.setAttribute('aria-pressed', a.on); bS.className = k & 4 ? 'neuf' : ''; bR.hidden = !mis; row.classList.toggle('arme', mis); bR.className = k & 256 ? 'low' : ''; jauge.hidden = !mis || G.sand; const l = HO.TEINTES[a.teinte].lum; row.style.setProperty('--lum', l); jauge.style.setProperty('--lum', l); jauge.style.setProperty('--n', HO.coupsArmure(a)); }
         const e = Math.round(a.e * 100); if (e !== niveau) { niveau = e; barre.style.width = e + '%'; jauge.setAttribute('aria-valuenow', e); jauge.classList.toggle('bas', e < 35); }
         const c1 = Math.round(a.cd / HO.ARMURE.repos * 40) / 40, c2 = Math.round(clamp(a.recharge / HO.ARMURE.recharge, 0, 1) * 40) / 40; if (c1 !== cdS) { cdS = c1; uS.style.transform = `scaleY(${c1})`; } if (c2 !== cdR) { cdR = c2; uR.style.transform = `scaleY(${c2})`; }
         // Première fois : on dit comment la mettre, deux fois au plus

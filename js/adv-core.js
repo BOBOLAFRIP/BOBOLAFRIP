@@ -302,7 +302,7 @@
   };
 
   // Vol en armure : presque à plat en avançant ; lever ou baisser les yeux fait monter ou plonger
-  function cap(p, sp) { const dx = p.aim.x - p.x, dy = p.aim.y - p.y - 1.4, dz = p.aim.z - p.z, d = hyp(dx, dy, dz); return 1.5 + (p.aimed && d > 1 ? clamp((dy / d + 0.24) * sp * 1.1, -12, 12) : 0); }
+  function cap(p, sp) { const dx = p.aim.x - p.x, dy = p.aim.y - p.y - 1.4, dz = p.aim.z - p.z, d = hyp(dx, dy, dz); return 2.5 + (p.aimed && d > 1 ? clamp((dy / d + 0.24) * sp * 1.1, -12, 12) : 0); }
 
   // Planche stellaire : glisse au-dessus du sol et de l'eau, plane au-dessus des gouffres
   function surf(G, inp, dt, L, k, turn) {
@@ -342,7 +342,7 @@
     }
     for (const s of G.shots) {
       s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.t > 3.2 || s.y < I.height(s.x, s.z)) s.gone = true;
-      if (s.mine) { for (const f of G.foes) if (f.hp > 0 && !s.gone && hyp(f.x - s.x, f.z - s.z) < f.r + 0.5) { s.gone = true; HO.hitFoe(G, f, f.kind === 'boss' && !G.sand ? Math.min(1, f.hp - 1) : 1, 0, 0, 0); } }
+      if (s.mine) { for (const f of G.foes) if (f.hp > 0 && !s.gone && hyp(f.x - s.x, f.z - s.z) < f.r + 0.5) { s.gone = true; HO.hitFoe(G, f, f.kind === 'boss' && !G.sand ? clamp(f.hp - 1, 0, 1) : 1, 0, 0, 0); } }
       else if (hyp(s.x - p.x, s.z - p.z) < 0.62 && Math.abs(s.y - p.y - 0.9) < 1.1) { hurt(G, s.x - s.vx, s.z - s.vz, 1); s.gone = true; }
       if (!s.gone) for (const w of I.touch(s.x, s.z)) if (!w.dead && w.t === 'cyl' && s.y > w.y0 && s.y < w.y1 && hyp(s.x - w.x, s.z - w.z) < w.r) s.gone = true;
       if (s.gone) G.ev.push(['pop', s]);

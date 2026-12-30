@@ -110,7 +110,7 @@ Disponible dès le départ, dans les deux modes et à tout moment : en marchant,
 | Vol | Cinq secondes au lieu d'une et demie en aventure, bien plus rapide ; regarder vers le haut ou le bas fait monter ou plonger |
 | Réception | Une chute de haut fait trembler le sol et le fissure ; en bac à sable, elle le creuse |
 | Coups reçus | L'armure les encaisse à la place des cœurs : six coups, quatre face au Gardien, qui s'acharne |
-| Rayon de poitrine | Traverse tout sur 48 m et creuse au bout. Coûte 30 d'énergie et un peu d'intégrité |
+| Rayon de poitrine | Porte à 48 m, traverse sentinelles et objets qui cassent, s'arrête au sol ou sur un monument protégé, et creuse au bout. Pas dans l'eau. Coûte 30 d'énergie et un peu d'intégrité |
 
 L'intégrité remonte hors combat. À zéro, l'armure se brise ; elle peut revenir douze secondes plus tard, à moitié solide. Le sanctuaire Nexus, à Port-Altaïr, la rend moitié plus résistante et la répare plus vite. En bac à sable, elle ne s'use pas, les frappes abattent les murs, l'esquive et le vol rapide passent au travers, la Lévitation porte et lance plus loin, les explosions sont plus larges.
 

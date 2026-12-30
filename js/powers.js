@@ -41,7 +41,7 @@
   function topple(G, s, dx, dz, f) { if (s.up) for (const u of s.up) if (!u.dead) { u.dead = true; G.broken++; if (G.loose.length < 70) { const o = loosen(G, u, 'fall'); o.wait = 0.14 + Math.random() * 0.2; o.vx = dx * 1.5 * Math.random() + rnd(); o.vz = dz * 1.5 * Math.random() + rnd(); G.ev.push(['crack', u]); } else G.ev.push(['shatter', u, dx, dz, f, 0]); topple(G, u, dx, dz, f); } }
   function wound(G, s, n, dx, dz, f) { if (s.dead || !HP[s.kind] || (!G.sand && KEEP[s.kind])) return; s.hurt = (s.hurt || 0) + n; if (s.hurt >= hard(s)) HO.breakSolid(G, s, dx, dz, f); else G.ev.push(['chip', s]); }
 
-  HO.wound = (G, s, n, dx, dz, f) => wound(G, s, n, dx, dz, f);
+  HO.wound = wound; HO.tendre = (G, s) => !!loose1(G, s); // ce que l'armure peut casser
   // Onde de choc : casse, projette, creuse. o = { dig, burn, quiet, k (couleur), max (dégâts) }
   HO.blast = function (G, x, y, z, r, n, o) {
     o = o || {}; const F = HO.force(G); if (F > 0 && (G.sand || o.mine)) { n *= 1 + F; if (G.sand) { r = Math.min(r * (1 + 0.3 * F), r + 5); if (o.dig) o = Object.assign({}, o, { dig: o.dig * (1 + 0.25 * F) }); } } // plus fort et plus large en armure
