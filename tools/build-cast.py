@@ -286,4 +286,4 @@ def gardien():
 
 def main():
     data = dict(pilote=pilote(), orso=orso(), gardien=gardien()); data['tex'] = TEX; s = json.dumps(data, separators=(',', ':')); open(OUT, 'w').write('// Fabriqué par tools/build-cast.py à partir des données MakeHuman (CC0). Ne pas modifier à la main.\nwindow.HO.CAST=' + s + ';\n'); print('cast.js', len(s) // 1024, 'Ko')
-main()
+if __name__ == '__main__': main()

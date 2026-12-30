@@ -110,11 +110,12 @@
   HO.travel = function (G, id) { G.check = id; const hp = G.p.hp; spawn(G); G.p.hp = hp; if (G.q.placed && !G.q.boss && !G.sand) callBoss(G); G.ev.push(['jumped'], ['place', id]); };
   HO.equip = function (G, k) { const p = G.p; if (!HO.known(G).w.has(k)) { G.ev.push(['deny'], ['say', 'Cette arme attend dans un sanctuaire']); return false; } if (p.wep === k) return true; p.wep = k; p.atk = 0; p.buf = 0; p.mv = 0; G.ev.push(['equip', k]); return true; };
   // Les gardiens des lieux n'existent que lorsqu'on approche
-  const BAND = { city: 4, fort: 6, citadel: 5, forge: 5, bones: 4, sunken: 4, watch: 3, blades: 5, obelisks: 4, garden: 3, cloister: 4, arena: 7, dome: 4, altar: 2, marsh: 2, tree: 3, village: 0 };
+  const CALM = new Set(['city', 'citadel', 'forge', 'cloister', 'dome', 'marsh']); // lieux habités : les sentinelles rôdent dehors
+  const BAND = { city: 3, fort: 6, citadel: 3, forge: 3, bones: 4, sunken: 4, watch: 3, blades: 5, obelisks: 4, garden: 3, cloister: 3, arena: 7, dome: 3, altar: 2, marsh: 2, tree: 3, village: 0 };
   function camps(G, dt) {
     const p = G.p, I = G.I; if ((G.campT -= dt) > 0) return; G.campT = 0.4; let here = null; if (Math.abs(p.x) + Math.abs(p.z) < 150) { G.here = null; return; }
     for (const s of I.sites) { const d = hyp(s.x - p.x, s.z - p.z), c = G.camps.get(s.id); if (d < s.R + 12) here = s;
-      if (!c && d < 110 && !G.clear.has(s.id)) { const n = BAND[s.type] || 0, l = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + s.id, R = s.R * 0.42 + 2, x = s.x + Math.cos(a) * R, z = s.z + Math.sin(a) * R, f = foe(x, I.height(x, z) + 1.5, z, 'drone'); if (i === 0 && n > 3) { f.big = true; f.hp = f.max = 9; f.r = 1; } l.push(f); G.foes.push(f); } G.camps.set(s.id, l); }
+      if (!c && d < 110 && !G.clear.has(s.id)) { const n = HO.QUIET && HO.QUIET.has(s.id) ? 0 : BAND[s.type] || 0, l = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + s.id, R = CALM.has(s.type) ? s.R + 22 : s.R * 0.42 + 2, x = s.x + Math.cos(a) * R, z = s.z + Math.sin(a) * R; if (CALM.has(s.type) && I.rim(x, z) < 6) continue; const f = foe(x, Math.max(I.height(x, z), I.WATER) + 1.5, z, 'drone'); if (i === 0 && n > 3) { f.big = true; f.hp = f.max = 9; f.r = 1; } l.push(f); G.foes.push(f); } G.camps.set(s.id, l); }
       if (c && d > 200) { if (c.length && !c.some((f) => f.hp > 0)) G.clear.add(s.id); G.foes = G.foes.filter((f) => !c.includes(f)); G.camps.delete(s.id); }
       const q = s.stele; if (!G.found.has(s.id) && hyp(q.x - p.x, q.z - p.z) < 3.4 && Math.abs(p.y - s.y) < 4) { G.found.add(s.id); if (!G.sand) { G.check = s.id; p.hp = p.max; } G.ev.push(['gift', s, HO.GIFTS && HO.GIFTS[s.id]], ['save']); } }
     if (here !== G.here) { G.here = here; if (here) G.ev.push(['place', here.id]); }
