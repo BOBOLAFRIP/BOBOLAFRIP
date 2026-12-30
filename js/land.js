@@ -103,10 +103,16 @@
 
     // ---- Obstacles : rangés par parcelle, retrouvés par voisinage
     let stamp = 0; const span = (s) => s.r || hyp(s.hx, s.hz);
-    function put(s) { s.id = solids.length; solids.push(s); if (s.y0 === undefined) { s.y0 = s.y - s.r; s.y1 = s.y + s.r; s.ball = true; } const c = cell(cc(s.x), cc(s.z)), P = span(s) + 2.2 + (s.mv ? 2 : 0); c.own.push(s); s.c = c; spread(s.x - P, s.z - P, s.x + P, s.z + P, (i, j) => cell(i, j).touch.push(s)); if (home.added) home.added(s); return s; }
-    function touch(x, z) { const c = cell(cc(x), cc(z)); if (!c.ready) { c.ready = true; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (c.i + i >= 0 && c.j + j >= 0 && c.i + i < NC && c.j + j < NC) grow(cell(c.i + i, c.j + j)); } return c.touch; }
-    function near(x, z, r) { const a = cc(x - r), b = cc(x + r), c = cc(z - r), d = cc(z + r); if (a === b && c === d) return touch(x, z).slice(); const o = [], n = ++stamp; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const q = touch((i + 0.5) * CW - HALF, (j + 0.5) * CW - HALF); for (let k = 0; k < q.length; k++) { const s = q[k]; if (s.st !== n) { s.st = n; o.push(s); } } } return o; }
-    function along(x, z, dx, dz, L) { const o = [], n = ++stamp; let last = -1; for (let t = 0; t <= L; t += 12) { const u = x + dx * t, v = z + dz * t, k = key(cc(u), cc(v)); if (k === last) continue; last = k; for (const s of touch(u, v)) if (s.st !== n) { s.st = n; o.push(s); } } return o; }
+    function put(s) { s.id = solids.length; solids.push(s); if (s.y0 === undefined) { s.y0 = s.y - s.r; s.y1 = s.y + s.r; s.ball = true; } const c = cell(cc(s.x), cc(s.z)), P = span(s) + 2.2 + (s.mv ? 2 : 0); c.own.push(s); s.c = c; spread(s.x - P, s.z - P, s.x + P, s.z + P, (i, j) => { const d = cell(i, j); d.touch.push(s); d.fin = null; }); if (home.added) home.added(s); return s; }
+    function parcelle(x, z) { const c = cell(cc(x), cc(z)); if (!c.ready) { c.ready = true; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (c.i + i >= 0 && c.j + j >= 0 && c.i + i < NC && c.j + j < NC) grow(cell(c.i + i, c.j + j)); } return c; }
+    // Ce qui peut se trouver à moins de 2,2 m d'un point : chaque parcelle est redécoupée en 36 cases de 6,4 m, triées à la première visite. En ville une parcelle compte plus de cent obstacles, interrogés cent fois par image
+    const FI = 6, FW = CW / FI;
+    function touch(x, z) {
+      const c = parcelle(x, z), f = c.fin || (c.fin = new Array(FI * FI).fill(null)), i = clamp(Math.floor((x - c.x) / FW), 0, FI - 1), j = clamp(Math.floor((z - c.z) / FW), 0, FI - 1), k = j * FI + i; if (f[k] || c.touch.length < 9) return f[k] || c.touch;
+      const u = c.x + (i + 0.5) * FW, v = c.z + (j + 0.5) * FW; return (f[k] = c.touch.filter((s) => { let a = s.r || 0, b = a, m = 2.2 + FW / 2 + (s.mv ? 2 : 0); if (!s.r) { const e = Math.abs(K(s.yaw || 0)), g = Math.abs(S(s.yaw || 0)); a = s.hx * e + s.hz * g; b = s.hx * g + s.hz * e; m += 1; } return Math.abs((s.bx === undefined ? s.x : s.bx) - u) <= a + m && Math.abs((s.bz === undefined ? s.z : s.bz) - v) <= b + m; }));
+    }
+    function near(x, z, r) { const a = cc(x - r), b = cc(x + r), c = cc(z - r), d = cc(z + r); if (a === b && c === d) return parcelle(x, z).touch.slice(); const o = [], n = ++stamp; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const q = parcelle((i + 0.5) * CW - HALF, (j + 0.5) * CW - HALF).touch; for (let k = 0; k < q.length; k++) { const s = q[k]; if (s.st !== n) { s.st = n; o.push(s); } } } return o; }
+    function along(x, z, dx, dz, L) { const o = [], n = ++stamp; let last = -1; for (let t = 0; t <= L; t += 12) { const u = x + dx * t, v = z + dz * t, k = key(cc(u), cc(v)); if (k === last) continue; last = k; for (const s of parcelle(u, v).touch) if (s.st !== n) { s.st = n; o.push(s); } } return o; }
 
     // ---- Constructions
     // Chaque pièce porte son rôle (role), le style de la région (sty) et un tirage (v) : js/decor.js en déduit poutres, fenêtres, tuiles…

@@ -39,7 +39,8 @@
   };
   const lathe = (pts, seg) => new T3.LatheGeometry(pts.map((p) => new T3.Vector2(p[0], p[1])), seg || 24);
 
-  HO.buildIsland = function (renderer, I, tex, g3, mirror, rt) {
+  // Asynchrone : repos() rend la main au navigateur entre deux morceaux, sinon la page se fige une demi-seconde ou plus
+  HO.buildIsland = async function (renderer, I, tex, g3, mirror, rt, repos) {
     const scene = new T3.Scene(), rand = rng(77), junk = [], add = (o) => { scene.add(o); return o; }, solid = (o) => { o.castShadow = o.receiveShadow = true; return add(o); }, time = { value: 0 }, M = new T3.Matrix4(), Q = new T3.Quaternion(), E = new T3.Euler();
     const cube = (size, type, mip, ...objs) => { const t = new T3.WebGLCubeRenderTarget(size, { type: T3.HalfFloatType, generateMipmaps: mip, minFilter: mip ? T3.LinearMipmapLinearFilter : T3.LinearFilter }), c = new T3.CubeCamera(0.1, 6500, t), s = new T3.Scene(); objs.forEach((o) => s.add(o)); objs[0].renderOrder = -10; c.update(renderer, s); objs[0].geometry.dispose(); objs[0].material.dispose(); junk.push(t); return t; };
     const far = new T3.Group(); far.add(planet(), stars(rand));
@@ -48,7 +49,7 @@
     const sun = add(new T3.DirectionalLight(SUNC, 3)); add(sun.target); const SH = 62; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 420 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
     add(new T3.HemisphereLight('#8fc3d6', '#7a4a30', 0.28));
     const fireL = add(new T3.PointLight('#ff8a3a', 3, 22, 1.5)), aura = add(new T3.PointLight('#7fe9ff', 0, 12, 1.6)), boom = add(new T3.PointLight('#ffb060', 0, 70, 1.4)); fireL.position.set(I.fire.x, I.fire.y + 1.2, I.fire.z);
-
+    await repos();
     const land = HO.makeTerrain(I, scene, g3), { ground, gsize } = land, props = HO.makeProps(I, scene, g3.pres, g3.loin);
 
     // ---- Matériaux 4K. shine > 0 : reflets par ray tracing
@@ -65,6 +66,7 @@
     const rockM = matter('roche', 'roche', 'roche', 7, 7, { color: '#ffffff' }), stoneM = matter('pierre', 'pierre', 'pierre', 4.5, 4.5, { color: '#b3a48f' }), barkM = matter('ecorce', 'ecorce', 'ecorce', 1.7, 1.7, { color: '#ffffff' });
     const floorM = matter('dalle', 'pierre', 'pierre', 5.5, 5.5, { color: '#a3957f' }, 'mA.a*=.62;mN=normalize(mix(mN,wn,.4));', 1);
 
+    await repos();
     // ---- Relief
     const hot = { value: Array.from({ length: 6 }, () => new T3.Vector4(0, 0, 1, 0)) }, wave = { value: new T3.Vector4() }; { // hot = cratères encore brûlants (x, z, rayon, chaleur), wave = onde du séisme
       landM = HO.makeSol(matter, tex, HO.niveau(g3), I.WATER, { hot, wave, sunD: { value: SUN } });
@@ -73,9 +75,11 @@
     // ---- Lac : réflexion planaire, profondeur, écume et vaguelettes
     const waterM = HO.makeEau(tex, HO.niveau(g3), Object.assign({ t: time, H: { value: ground }, S: gsize, sky: { value: envC.texture }, sunD: { value: SUN }, sunC: { value: SUNC }, fogC: { value: FOG } }, mirror.uniforms), I.WATER); land.use(landM, waterM);
 
+    await repos();
     // ---- Herbe : des milliers de brins qui suivent le joueur, plantés et agités par la carte graphique
     const nq = HO.niveau(g3), grass = g3.herbe ? HO.makeHerbe({ n: g3.herbe, S: [24, 34, 44][nq], brins: [2, 3, 4][nq], tex, ground, gsize, time, sun: SUN, rand }) : null; if (grass) grass.list.forEach(add);
 
+    await repos();
     // ---- Instances de la végétation et des ruines
     const kinds = {}; I.home.forEach((s) => { (kinds[s.kind] = kinds[s.kind] || []).push(s); }); const all = (k) => kinds[k] || [];
     // Registre : pour chaque obstacle, les pièces affichées, afin de pouvoir les bouger ou les cacher
@@ -92,10 +96,12 @@
       const at = HO.makeFeuilles(rand), leaf = HO.feuilleM(at, time, SUN); junk.push(at);
       const pal = ['#d23c1c', '#e8641e', '#b82626', '#f09a2c', '#e07a1e'].map(col);
       look('tree', lg, leaf, (s) => [s.x, s.y0 + 0.5, s.z, s.turn, s.k], { lod: 2, when: erable, tint: (s) => pal[s.warm < 0.72 ? Math.floor(s.warm * 4.1) : 3 + (s.id % 2)] }); veg.leaf = leaf; }
+    await repos();
     { // Champignons lumineux
       const pied = [[0.3, -0.3], [0.17, 0.2], [0.13, 1.1], [0.2, 1.75]], cloche = [[0.16, 1.72], [0.62, 1.6], [0.95, 1.55], [0.98, 1.64], [0.78, 1.95], [0.4, 2.18], [0.001, 2.26]], pose = (s) => [s.x, s.y0 + 0.3, s.z, s.turn, s.k], pm = new T3.MeshStandardMaterial({ color: '#5d776e', roughness: 0.7, emissive: '#0c5a58', emissiveIntensity: 0.2, side: T3.DoubleSide }), cm = HO.patch(new T3.MeshPhysicalMaterial({ color: '#1b7f86', roughness: 0.35, clearcoat: 0.8, clearcoatRoughness: 0.2, side: T3.DoubleSide }), 'chapeau', { uniforms: { kT: time }, vPars: 'varying vec3 vL;', vert: { begin_vertex: '@\n vL=position;' }, fPars: 'varying vec3 vL;uniform float kT;', frag: { emissivemap_fragment: `float un=smoothstep(1.7,1.56,vL.y)*smoothstep(.1,.5,length(vL.xz)),a9=atan(vL.z,vL.x);vec2 c9=fract(vec2(a9*2.2,vL.y*7.))-.5;totalEmissiveRadiance+=vec3(.08,.95,.88)*(un*(.62+.46*sin(a9*40.))+smoothstep(.3,.16,length(c9))*step(1.68,vL.y)*1.05)*(1.+.2*sin(kT*1.6));` } });
       // au loin, dix fois moins de triangles : le marais en montre des centaines
       for (const [lod, n] of [[2, 1], [1, 0]]) { look('shroom', lathe(n ? pied : pied.filter((_, i) => i !== 1), n ? 14 : 5), pm, pose, { lod }); look('shroom', lathe(n ? cloche : cloche.filter((_, i) => i !== 1 && i !== 3 && i !== 5), n ? 28 : 9), cm, pose, { lod }); } }
+    await repos();
     { // Rochers et cristaux ; la roche prend la couleur de sa région, et un chapeau de neige en altitude
       const TR = HO.ROCHE = [[0.74, 0.74, 0.72], [1.08, 0.8, 0.52], [0.6, 0.69, 0.84], [0.34, 0.3, 0.31], [0.56, 0.64, 0.5], [0.74, 0.62, 1.08]].map((c) => new T3.Color(...c)), region = HO.region = (s) => { if (s.reg === undefined) { const w = I.biome(s.x, s.z); let m = 0; for (let i = 1; i < 6; i++) if (w[i] > w[m]) m = i; s.reg = m; } return s.reg; }, terne = TR.map((c) => new T3.Color(c.r * 0.2, c.g * 0.175, c.b * 0.155));
       const rocM = matter('rocher', 'roche', 'neige', 5, 3.2, { color: '#ffffff' }, 'if(vColor.b>vColor.r*1.15&&vColor.g>vColor.r){vec4 a1;vec3 n1;float h1;mTri(mA1,mB1,vWP*mS1,wn,a1,n1,h1);float ne=smoothstep(.42,.62,wn.y+(mH-.5)*.35);mA=mix(mA,vec4(a1.rgb/vColor,a1.a),ne);mN=normalize(mix(mN,n1,ne));}');
@@ -108,15 +114,17 @@
             // Voiles et fêlures lus sous la surface, décalés par le regard : on voit dans l'épaisseur
             vec3 rp=vWP-cv*.55;float vo=smoothstep(.055,.0,abs(n3(rp*vec3(1.5,.8,1.5))-.5)),bu=smoothstep(.60,.80,n3(rp*3.7+4.));totalEmissiveRadiance+=vColor*fa*(.02+.33*pied*pied+ed*.50+(vo*.17+bu*.11)*(.35+.65*nv))*(1.+.12*sin(kT*2.+vWP.x));`, lights_fragment_end: '@\n if(rtOn>.5&&length(vViewPosition)<40.){float fr=mix(.12,1.,pow(1.-saturate(dot(cv,cn)),3.));reflectedLight.indirectSpecular=min(rtReflect(vWP+cn*.05,reflect(-cv,cn)),vec3(6.))*fr;}' } });
         look('crystal', cg, m, (s) => [s.x, s.y0 + (s.home ? 0.4 : 0.4 * s.k), s.z, s.turn, s.k], { tint: (s) => new T3.Color(...s.tint) }); } }
+    await repos();
     { // Ruines
       const shaft = new T3.CylinderGeometry(0.86, 1, 1, 20, 6, false); { const p = shaft.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = Math.hypot(p.getX(i), p.getZ(i)) > 0.5 ? 1 - 0.07 * Math.abs(Math.sin(a * 5)) : 1; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } HO.smooth(shaft.index ? (shaft.copy(shaft.toNonIndexed()), shaft.index = null, shaft) : shaft, 0.5); }
       const colM = matter('pierre', 'pierre', 'pierre', 4.5, 4.5, { color: '#ffffff' }), TC = { tint: (s) => PI6[HO.region(s)] }, PI6 = ['#b3a48f', '#bd9966', '#98a4b4', '#5a514e', '#8d987c', '#9a88b8'].map(col);
       look('pillar', shaft, colM, (s) => [s.x, (s.y0 + s.y1) / 2, s.z, s.id, s.r, s.y1 - s.y0, s.r, 0, (s.y1 - s.y0) < 5 ? 0.03 : 0], TC); const base = join([new T3.CylinderGeometry(1.35, 1.5, 0.35, 8), new T3.CylinderGeometry(1.15, 1.3, 0.25, 20).translate(0, 0.28, 0)]);
       look('pillar', base, colM, (s) => [s.x, s.y0 + 1.15, s.z, 0.39, s.r], Object.assign({ lod: 2 }, TC)); look('pillar', base, colM, (s) => (s.y1 - s.y0 > 6 ? [s.x, s.y1 - 0.1, s.z, 0.39, s.r, s.r, s.r, Math.PI] : [s.x, s.y0 - 9, s.z, 0, 0.001]), Object.assign({ lod: 2 }, TC));
       for (const s of all('floor')) { const h = s.y1 - s.y0; slabs[s.id] = []; for (const r of s.rings) { const w = 6.28319 / r.n, sh = new T3.Shape(), g1 = 0.012, steps = 5; if (r.n === 1) sh.absarc(0, 0, r.b - g1, 0, 6.28319); else { const da = g1 / r.a, db = g1 / r.b; for (let i = 0; i <= steps; i++) { const a = da + (w - 2 * da) * i / steps, m = r.a + g1; i ? sh.lineTo(Math.cos(a) * m, Math.sin(a) * m) : sh.moveTo(Math.cos(a) * m, Math.sin(a) * m); } for (let i = steps; i >= 0; i--) { const a = db + (w - 2 * db) * i / steps, m = r.b - g1; sh.lineTo(Math.cos(a) * m, Math.sin(a) * m); } }
-          const g = new T3.ExtrudeGeometry(sh, { depth: h - 0.05, bevelThickness: 0.025, bevelSize: 0.025, bevelOffset: -0.025, bevelSegments: 1, curveSegments: 24 }).rotateX(Math.PI / 2).translate(0, -0.025, 0), m = new T3.InstancedMesh(g, floorM, r.n); for (let k = 0; k < r.n; k++) { M.compose(V(s.x, s.y1, s.z), Q.setFromEuler(E.set(0, -k * w, 0)), V(1, 1, 1)); m.setMatrixAt(k, M); slabs[s.id][r.base + k] = { m, i: k, m0: M.clone() }; } m.frustumCulled = false; m.castShadow = m.receiveShadow = true; add(m); } }
+          const g = new T3.ExtrudeGeometry(sh, { depth: h - 0.05, bevelThickness: 0.025, bevelSize: 0.025, bevelOffset: -0.025, bevelSegments: 1, curveSegments: 24 }).rotateX(Math.PI / 2).translate(0, -0.025, 0), m = new T3.InstancedMesh(g, floorM, r.n); for (let k = 0; k < r.n; k++) { M.compose(V(s.x, s.y1, s.z), Q.setFromEuler(E.set(0, -k * w, 0)), V(1, 1, 1)); m.setMatrixAt(k, M); slabs[s.id][r.base + k] = { m, i: k, m0: M.clone() }; } g.boundingSphere = new T3.Sphere(V(s.x, s.y1, s.z), r.b + 12); m.frustumCulled = true; m.castShadow = m.receiveShadow = true; m.userData.home = true; add(m); } }
       for (const s of all('altar')) { const h = s.y1 - s.y0, o = solid(new T3.Mesh(lathe([[0.001, 0], [s.r * 1.25, 0], [s.r * 1.2, 0.18], [s.r * 0.72, 0.3], [s.r * 0.66, h - 0.3], [s.r, h - 0.12], [s.r, h], [0.001, h]], 32), floorM)); o.position.set(s.x, s.y0, s.z); own(s.id, o); }
       for (const s of all('gate')) { const o = solid(new T3.Mesh(new T3.BoxGeometry(s.hx * 2, s.y1 - s.y0, s.hz * 2), stoneM)); o.position.set(s.x, (s.y0 + s.y1) / 2, s.z); own(s.id, o); } }
+    await repos();
     // Anneau du portail et son voile
     const G = I.gate, ring = solid(new T3.Mesh(new T3.TorusGeometry(3.1, 0.38, 10, 48), stoneM)), glowRing = add(new T3.Mesh(new T3.TorusGeometry(2.78, 0.07, 8, 64), new T3.MeshStandardMaterial({ color: '#000', emissive: '#4fe3ff', emissiveIntensity: 0.15 }))); ring.position.set(G.x, G.y + 3, G.z); glowRing.position.copy(ring.position); own(all('gate')[1].id, ring); own(all('gate')[1].id, glowRing);
     const veil = add(new T3.Mesh(new T3.CircleGeometry(2.75, 48), new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending, uniforms: { t: time, o: { value: 0 } }, vertexShader: 'varying vec2 q;void main(){q=(uv-.5)*2.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec2 q;uniform float t,o;${NOISE}void main(){float r=length(q),a=atan(q.y,q.x);float n=fbm(vec3(r*3.-t*.8,sin(a+r*4.-t)*1.4,cos(a+r*4.-t)*1.4));gl_FragColor=vec4((mix(vec3(.05,.5,.8),vec3(1.,.75,.4),smoothstep(.45,.8,n))*(n*1.6)+vec3(.3,.9,1.)*pow(r,6.))*o,1.);}` }))); veil.position.copy(ring.position);
@@ -125,6 +133,7 @@
     const beam = (c, r, h) => { const o = new T3.Mesh(new T3.CylinderGeometry(r, r, h, 20, 1, true).translate(0, h / 2, 0), new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending, uniforms: { c: { value: new T3.Color(...c) }, o: { value: 1 } }, vertexShader: 'varying vec3 n,v;varying float y;void main(){y=uv.y;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,v;varying float y;uniform vec3 c;uniform float o;void main(){gl_FragColor=vec4(c*pow(abs(dot(n,v)),2.5)*pow(max(1.-y,0.),1.6)*o,1.);}' })); o.layers.set(HO.ONLY_MAIN); return add(o); };
     const pharos = beam([0.5, 1.6, 2], 1.4, 170); pharos.position.set(G.x, G.y + 6, G.z); pharos.visible = false;
 
+    await repos();
     // ---- Runes, caisses, mâts, bouclier
     const glyph = (i) => { const c = document.createElement('canvas'); c.width = 128; c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 128, 256); x.strokeStyle = '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.translate(64, 110); x.beginPath(); [() => { x.arc(0, 0, 34, 0, 6.3); x.moveTo(0, -60); x.lineTo(0, 60); }, () => { x.moveTo(-36, 32); x.lineTo(0, -40); x.lineTo(36, 32); x.closePath(); x.moveTo(0, 50); x.lineTo(0, 4); }, () => { x.moveTo(-34, -40); x.lineTo(34, 40); x.moveTo(34, -40); x.lineTo(-34, 40); x.moveTo(0, -58); x.lineTo(0, 58); }, () => { x.moveTo(-34, -20); x.quadraticCurveTo(0, -70, 34, -20); x.quadraticCurveTo(0, 30, -34, -20); x.moveTo(0, 6); x.lineTo(0, 58); }][i](); x.stroke(); const t = new T3.CanvasTexture(c); junk.push(t); return t; };
     const runes = I.stones.map((s, i) => { const o = solid(new T3.Mesh(new T3.BoxGeometry(s.hx * 2, s.y1 - s.y0, s.hz * 2), stoneM)); o.position.set(s.x, (s.y0 + s.y1) / 2, s.z); o.rotation.y = s.yaw; own(s.id, o); const c = new T3.Color(...HO.RUNES[i]), m = new T3.MeshStandardMaterial({ color: '#000', emissive: c, emissiveMap: glyph(i), alphaMap: glyph(i), transparent: true, side: T3.DoubleSide, depthWrite: false }); for (const k of [-1, 1]) { const f = add(new T3.Mesh(new T3.PlaneGeometry(1.15, 2.3), m)); f.position.set(s.x + Math.sin(s.yaw) * k * (s.hz + 0.02), s.y0 + 2, s.z + Math.cos(s.yaw) * k * (s.hz + 0.02)); f.rotation.y = s.yaw + (k < 0 ? Math.PI : 0); own(s.id, f); } return m; });
@@ -133,6 +142,7 @@
     look('mast', join([new T3.CylinderGeometry(0.1, 0.24, 8, 8), new T3.CylinderGeometry(0.4, 0.4, 0.5, 8).translate(0, -3, 0)]), metal, (s) => [s.x, (s.y0 + s.y1) / 2, s.z, 0, 1]); look('mast', new T3.SphereGeometry(0.26, 16, 12), lampR, (s) => [s.x, s.y1 + 0.1, s.z, 0, 1], { ghost: true });
     const ph = I.hearts[1], shield = add(new T3.Mesh(new T3.SphereGeometry(2, 40, 24), new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending, uniforms: { t: time }, vertexShader: 'varying vec3 n,v,o;void main(){o=position;n=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,v,o;uniform float t;void main(){float f=pow(1.-abs(dot(n,v)),2.);float g=smoothstep(.9,1.,sin(o.y*14.-t*3.))+smoothstep(.96,1.,sin(atan(o.z,o.x)*12.+o.y*3.));gl_FragColor=vec4(vec3(1.,.28,.1)*(f*1.1+g*.25),1.);}' }))); shield.position.set(ph.x, ph.y, ph.z);
 
+    await repos();
     // ---- Vaisseau échoué, feu de camp, lanternes
     { const s = all('ship')[0], g = new T3.Group(), hull = new T3.MeshPhysicalMaterial({ color: '#c9402a', metalness: 0.5, roughness: 0.45, normalMap: HO.tex('panel').normalMap, clearcoat: 0.6, clearcoatRoughness: 0.2, side: T3.DoubleSide }), pale = new T3.MeshStandardMaterial(HO.pbr('panel', { color: '#d9d2c4' })), dark = new T3.MeshStandardMaterial({ color: '#15171c', metalness: 0.6, roughness: 0.4 }), put = (geo, m, x, y, z, rx, ry, rz) => { const o = new T3.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx || 0, ry || 0, rz || 0); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
       put(lathe([[0.001, -5.4], [0.35, -5.1], [0.95, -3.6], [1.45, -1], [1.5, 1.4], [1.2, 3.4], [0.95, 4]], 28), hull, 0, 0, 0, Math.PI / 2).scale.set(1.15, 1, 0.8); put(new T3.SphereGeometry(1, 24, 16), new T3.MeshPhysicalMaterial({ color: '#08121a', metalness: 0.8, roughness: 0.05, clearcoat: 1 }), 0, 0.72, -1.7).scale.set(0.8, 0.62, 1.5);
@@ -141,6 +151,7 @@
     { const g = new T3.CylinderGeometry(0.09, 0.11, 1.2, 8); for (let i = 0; i < 5; i++) { const o = solid(new T3.Mesh(g, barkM)); o.position.set(I.fire.x, I.fire.y + 0.22, I.fire.z); o.rotation.set(1.15, i * 1.257, 0, 'YXZ'); own(all('flame')[0].id, o); } inst(new T3.DodecahedronGeometry(0.2, 1), rockM, Array.from({ length: 10 }, (_, i) => i), (i) => [I.fire.x + Math.cos(i * 0.628) * 0.85, I.fire.y + 0.06, I.fire.z + Math.sin(i * 0.628) * 0.85, i, 1]); }
     look('lamp', join([new T3.CylinderGeometry(0.05, 0.08, 1.5, 7).translate(0, 0.65, 0), new T3.CylinderGeometry(0.17, 0.17, 0.05, 6).translate(0, 1.42, 0), new T3.ConeGeometry(0.22, 0.16, 6).translate(0, 1.84, 0)]), metal, (s) => [s.x, s.y0 + 0.1, s.z, 0, 1], { lod: 2 }); look('lamp', new T3.CylinderGeometry(0.11, 0.11, 0.32, 8), new T3.MeshStandardMaterial({ color: '#000', emissive: '#ffb45e', emissiveIntensity: 3.2 }), (s) => [s.x, s.y0 + 1.7, s.z, 0, 1], { ghost: true });
 
+    await repos();
     // ---- Constructions et végétation des autres régions
     const NU = { mur: 1, terrasse: 1, ponton: 1, marche: 1, crane: 1 }; // rôles entièrement dessinés par decor.js
     { const blockM = matter('bloc', 'pierre', 'pierre', 3.4, 3.4, { color: '#ffffff' }), T = (s) => new T3.Color(...s.col), mid = (s) => (s.y0 + s.y1) / 2, std = (c, o) => new T3.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.9 }, o));
@@ -155,13 +166,16 @@
       { const saguaro = (a1, a2) => { const cap = (r, h) => new T3.CapsuleGeometry(r, h, a1, a2), arm = (h, y, a, l) => [cap(0.17, l).rotateZ(Math.PI / 2).translate(l / 2 + 0.2, y, 0).rotateY(a), cap(0.16, h).translate(l + 0.34, y + h / 2 + 0.05, 0).rotateY(a)], g = join([cap(0.3, 2.8).translate(0, 1.4, 0), ...arm(0.9, 1.3, 0.4, 0.45), ...arm(0.65, 1.75, 3.4, 0.4)]); return g; }, m = HO.patch(std('#3f6b3a', { roughness: 0.65 }), 'cactus', { vPars: 'varying vec3 vL;', vert: { begin_vertex: '@\n vL=position;' }, fPars: 'varying vec3 vL;', frag: { map_fragment: 'diffuseColor.rgb*=.62+.5*pow(abs(sin(atan(vL.z,vL.x)*7.)),2.);' } }); for (const [lod, u, v] of [[2, 4, 10], [1, 1, 5]]) look('cactus', saguaro(u, v), m, (s) => [s.x, s.y0 + 0.4, s.z, s.turn, s.k], { lod }); }
       { const AIG = [[1, 0.95, 0.88], [1.45, 1.02, 0.62], [0.8, 0.9, 1.1], [0.44, 0.38, 0.38], [0.8, 0.85, 0.7], [0.82, 0.66, 1.4]].map((c) => new T3.Color(...c)), am = matter('aiguille', 'roche', 'roche', 6, 6, { color: '#ffffff' }); for (const lod of [2, 1]) { const g = new T3.IcosahedronGeometry(1, lod === 2 ? 3 : 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), b = 1 + 0.17 * Math.sin(y * 9 + x * 2) + 0.12 * Math.sin(x * 5 + z * 4) + 0.35 * Math.max(0, -y); p.setXYZ(i, x * b * (1 - 0.32 * y), y * 4, z * b * (1 - 0.32 * y)); } HO.smooth(g, 0.45); look('spire', g, am, (s) => [s.x, mid(s) - 0.2 * s.k, s.z, s.turn, 1.25 * s.k, s.k, 1.25 * s.k], { lod, tint: (s) => AIG[HO.region(s)] }); } }
     }
+    await repos();
     const decor = HO.makeDecor({ I, tex, props, time, tier: g3, ecorce: barkM, leaf: veg.leaf, fog: FOG, scene });
+    await repos();
     // Colonnes de lumière au-dessus des sanctuaires à découvrir
     let homeOn = true, homeSet = null, kids = []; // objets uniques de l'île centrale : retirés du dessin quand on en est loin
-    const near0 = (cam) => { if (!homeSet) { homeSet = []; for (const o of kids) if ((o.isMesh || o.isGroup) && !o.isInstancedMesh && o.position && !(o.geometry && o.geometry.attributes.bio) && !o.isSkinnedMesh) { const b = new T3.Box3().setFromObject(o), c = b.getCenter(new T3.Vector3()), e = b.getSize(new T3.Vector3()).length(); if (e < 130 && Math.hypot(c.x, c.z) < 230) homeSet.push(o); } } const d = Math.hypot(cam.position.x, cam.position.z) < 150 + g3.loin * 1.3; if (d === homeOn) return; homeOn = d; for (const o of homeSet) o.traverse((q) => { if (q.m0 === undefined) q.m0 = q.layers.mask; q.layers.mask = d ? q.m0 : 0; }); };
+    const near0 = (cam) => { if (!homeSet) { homeSet = []; for (const o of kids) if ((o.isMesh || o.isGroup) && (!o.isInstancedMesh || o.userData.home) && o.position && !(o.geometry && o.geometry.attributes.bio) && !o.isSkinnedMesh) { const b = new T3.Box3().setFromObject(o), c = b.getCenter(new T3.Vector3()), e = b.getSize(new T3.Vector3()).length(); if (e < 130 && Math.hypot(c.x, c.z) < 230) homeSet.push(o); } } const d = Math.hypot(cam.position.x, cam.position.z) < 150 + g3.loin * 1.3; if (d === homeOn) return; homeOn = d; for (const o of homeSet) o.traverse((q) => { if (q.m0 === undefined) q.m0 = q.layers.mask; q.layers.mask = d ? q.m0 : 0; }); };
     const rays = new T3.InstancedMesh(new T3.CylinderGeometry(1, 1, 1, 14, 1, true).translate(0, 0.5, 0), new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending, uniforms: { t: time }, vertexShader: 'varying vec3 n,v,c;varying float y;void main(){y=uv.y;c=instanceColor;n=normalize(normalMatrix*mat3(instanceMatrix)*vec3(normal.x,0.,normal.z));vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'varying vec3 n,v,c;varying float y;uniform float t;void main(){gl_FragColor=vec4(c*.42*smoothstep(2.,60.,length(v))*pow(abs(dot(n,normalize(v))),2.)*pow(max(1.-y,0.),1.5)*(1.+.15*sin(t*2.)),1.);}' }), I.sites.length); rays.frustumCulled = false; rays.layers.set(HO.ONLY_MAIN); add(rays); let raysK = -1;
     const voirie = HO.makeVoirie ? HO.makeVoirie({ I, tex, props, time, tier: g3, junk }) : null; // rues de Port-Altaïr
 
+    await repos();
     // ---- Îlots, cœurs d'étoile et éclats
     const isleG = new T3.IcosahedronGeometry(1, 4); { const p = isleG.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = Math.hypot(x, z) || 1, k = 1 + 0.12 * Math.sin(Math.atan2(z, x) * 5 + y * 3); if (y > -0.12) { const e = Math.min(1, r * 1.35); p.setXYZ(i, x / r * e * 1.04, 0.03 * (1 - e), z / r * e * 1.04); } else p.setXYZ(i, x * k, y * 1.5 * k - 0.05, z * k); } HO.smooth(isleG, 0.55); }
     const isleM = matter('ilot', 'sol', 'roche', 5, 7, { color: '#ffffff' }, 'vec4 a1;vec3 n1;float h1;mTri(mA1,mB1,vWP*mS1,wn,a1,n1,h1);float st=smoothstep(.85,.6,wn.y);mA=mix(mA*vec4(1.25,1.1,.8,1.),a1,st);mN=normalize(mix(mN,n1,st));'), isles = I.isles.map((s) => { const o = solid(new T3.Mesh(isleG, isleM)); o.scale.set(s.r, s.r * 0.85, s.r); o.rotation.y = 0; o.position.set(s.x, s.y1, s.z); return o; });
@@ -175,7 +189,7 @@
     const sunK = SUNC.clone().multiplyScalar(3), ambK = new T3.Color(0.2, 0.22, 0.26);
 
     const ZERO = new T3.Matrix4().makeScale(0, 0, 0), write = (p, m) => { p.m.setMatrixAt(p.i, m); p.m.instanceMatrix.needsUpdate = true; };
-    kids = scene.children.slice();
+    let cites = null; kids = scene.children.slice();
     return {
       rt, matter, metal, time, hot, wave, boom, fireL, refresh: (d) => { land.refresh(d); decor.refresh(d); }, land, props, decor,
       // Construit le monde autour d'un point ; settle : sans limite de temps, après un voyage
@@ -188,6 +202,11 @@
       scene, sun, sunDir: SUN, aura, veil, fog: FOG, get prims() { return rn; },
       shadows(size) { sun.castShadow = size > 0; if (size && sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } },
       aim(x, y, z) { const c = V(x, y, z), px = 2 * SH / sun.shadow.mapSize.x, r = V(0, 1, 0).cross(SUN).normalize(), u = SUN.clone().cross(r); c.addScaledVector(r, -(c.dot(r) % px)).addScaledVector(u, -(c.dot(u) % px)); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(SUN, 210); },
+      // Avant chaque image : ne garder que le décor visible ou dont l'ombre se voit (js/terrain.js). La ville ne projette d'ombre que si elle touche la carte d'ombre
+      voir(cam, eau) {
+        const T = sun.target.position, c = HO.CITE; props.voir(cam, T, SUN, SH, eau ? I.WATER : null); if (!cites) cites = scene.children.filter((o) => o.userData.cite); if (!cites.length || !c) return;
+        const R = V(0, 1, 0).cross(SUN).normalize(), U = SUN.clone().cross(R), d = V(c.x - T.x, c.y + 45 - T.y, c.z - T.z), dans = (a, h) => Math.abs(d.dot(a)) < h + 118 * (Math.abs(a.x) + Math.abs(a.z)) + 55 * Math.abs(a.y), on = dans(R, SH) && dans(U, SH) && dans(SUN, 210); for (const m of cites) m.castShadow = on;
+      },
       update(dt, camera, A) { // A = partie en cours
         if (voirie) voirie.update(camera); near0(camera); if (raysK !== A.found.size + (A.sand ? 100 : 0)) { raysK = A.found.size + (A.sand ? 100 : 0); I.sites.forEach((s, i) => { const k = A.found.has(s.id) ? 0 : 1, w = HO.GIFTS[s.id].w !== undefined; M.compose(V(s.stele.x, s.stele.y1, s.stele.z), Q.identity(), V(0.8 * k, 230 * k, 0.8 * k)); rays.setMatrixAt(i, M); rays.setColorAt(i, w ? new T3.Color(2.2, 1.2, 0.3) : new T3.Color(0.5, 1.5, 2)); }); rays.instanceMatrix.needsUpdate = rays.instanceColor.needsUpdate = true; }
         time.value += dt; const t = time.value, P = A.puzzle; far.position.copy(camera.position); if (grass) grass.u.C.value.set(A.p.x, A.p.y, A.p.z);
@@ -198,7 +217,7 @@
         shield.visible = !HO.heartFree(A, 'poste') && !A.q.hearts.poste; glowRing.material.emissiveIntensity = A.q.boss ? 4 : A.q.placed ? 1 : 0.15; const vo = veil.material.uniforms.o; vo.value += ((A.q.boss ? 1 : 0) - vo.value) * Math.min(1, dt); const up = !gates.some((s) => s.dead); veil.visible = vo.value > 0.01 && up; pharos.visible = A.q.boss && up;
         I.shards.forEach((s, i) => { const k = A.shards.has(s.id) ? 0 : 1; M.compose(V(s.x, s.y + Math.sin(t * 2 + i) * 0.1, s.z), Q.setFromEuler(E.set(0, t * 1.8 + i, 0)), V(k, k, k)); shards.setMatrixAt(i, M); }); shards.instanceMatrix.needsUpdate = true;
       },
-      dispose() { land.dispose(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); }); if (sun.shadow.map) sun.shadow.map.dispose(); junk.forEach((x) => x.dispose()); },
+      dispose() { land.dispose(); scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.customDepthMaterial) o.customDepthMaterial.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); }); if (sun.shadow.map) sun.shadow.map.dispose(); junk.forEach((x) => x.dispose()); },
     };
   };
 })(window.HO);
