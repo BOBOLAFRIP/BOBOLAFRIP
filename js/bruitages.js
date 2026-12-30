@@ -83,7 +83,7 @@
     const now = A.ac.currentTime; for (const { q: v, tour } of pietons) { // tour : js/villagers.js compte en foulées, les autres en mètres
       if (v.act === 'balai') { if (!(v.coupB > now - 3)) v.coupB = now + rnd(); if (v.coupB < now) { v.coupB += 1.366; J('balai', { f: 'gens', v: 0.4, x: v.x, y: v.y, z: v.z }); } continue; }
       if (!marche[v.act]) continue; const kid = /^enfant/.test(v.genre || ''), n = Math.floor((tour ? (v.ph || 0) * 2 : v.ph / ((v.act === 'marche' && v.v > 2.1 ? 0.86 : marche[v.act]) * (kid ? 0.72 : 0.96) * (v.haut || 1))) + 0.1), suit = v.pasT > now - 0.3; /* sinon il vient d'entrer dans la liste */ v.pasT = now; if (n === v.pasA) continue; v.pasA = n; if (!suit) continue;
-      const s = sol(v.x, v.z, null, v.y); J(s, { f: 'gens', v: (kid ? 0.2 : 0.27) * (s === 'pas-ville' ? 0.8 : 1), r: (kid ? 1.28 : v.genre === 'vieux' ? 0.94 : 1.04) + ((v.rnd || 0) - 0.5) * 0.12, x: v.x, y: v.y, z: v.z, sec: 1 });
+      const s = sol(v.x, v.z, null, v.y); J(s, { f: 'gens', v: (kid ? 0.25 : 0.34) * (s === 'pas-ville' ? 0.8 : 1), r: (kid ? 1.28 : v.genre === 'vieux' ? 0.94 : 1.04) + ((v.rnd || 0) - 0.5) * 0.12, x: v.x, y: v.y, z: v.z, sec: 1 });
     }
   }
   // Deux fois par seconde : région, ville, eau proche, toit au-dessus de la tête
@@ -137,6 +137,6 @@
   // Musique : une pièce calme, puis un long silence ; les tambours pendant un combat qui dure
   function musique(D, jeu) {
     if (!HO.SONS['zik-calme'] || !((HO.OPT && HO.OPT.son ? HO.OPT.son.musique : 0.6) > 0)) return; chaud = clamp(chaud + (fight && jeu ? D * 0.5 : -D * 0.16), 0, 1); if (chaud > 0.75) nT = 1; if (chaud <= 0.02) nT = 0;
-    if (nT) { A.lit('musique', 'zik-combat', 0.6, tout(1, 'musique', 0, 1.2)); calme = Math.max(calme, 45); zik = null; return; } if (zik && zik.fini) { zik = null; calme = 70 + rnd() * 80; piste = 1 - piste; } if (!zik && (calme -= D) > 0) return; if (!zik && A.lits.musique) return; const o = tout(1, 'musique', 0, 1.5); o.i = piste; const q = A.lit('musique', 'zik-calme', 0.62, o); o.i = 0; if (q && q.cle === 'zik-calme') zik = q;
+    if (nT) { A.lit('musique', 'zik-combat', 0.6, tout(1, 'musique', 0, 1.2)); calme = Math.max(calme, 45); zik = null; return; } if (zik && zik.fini) { zik = null; calme = 70 + rnd() * 80; piste = 1 - piste; } if (!zik && (calme -= D) > 0) return; if (!zik && A.lits.musique) return; const o = tout(1, 'musique', 0, 1.5); o.i = piste; const q = A.lit('musique', 'zik-calme', 0.95, o); o.i = 0; if (q && q.cle === 'zik-calme') zik = q;
   }
 })(window.HO);

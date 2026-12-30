@@ -219,5 +219,5 @@ son('e-cloche', L('U:sounds/ships_bell', hp=150, v=0.62, fo=1.2), dur=4, cible=-
 son('e-branche', *[L(oga + 'twig_snap-%d' % n, hp=300) for n in (1, 2)], dur=0.5, cible=-24)
 
 # ---------------------------------------------------------------- Musique, dans js/musique.js : jouée une fois, puis un long silence
-son('zik-calme', L('Z:music/Mountain_Idyll', hp=30, t=(0, 100), fi=0.4, fo=4), L('Z:music/Midwinter', hp=30, t=(0, 100), fi=0.4, fo=6), dur=100, cible=-19, kb=48)
+son('zik-calme', L('Z:music/Mountain_Idyll', hp=30, t=(6.5, 104), fi=1.5, fo=4), L('Z:music/Midwinter', hp=30, t=(0, 100), fi=0.4, fo=6), dur=100, cible=-19, kb=48)
 lit('zik-combat', 62, L('Z:music/Taiko_1', hp=30, t=(22, 88)), cible=-20, x=3, kb=48)
