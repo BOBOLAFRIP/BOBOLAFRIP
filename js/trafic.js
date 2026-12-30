@@ -15,7 +15,7 @@
     { id: 'aerobus', L: 7.2, W: 2.9, H: 2.2, c: 1.9, t0: -3.2, t1: 2.2, v: 11, hp: 11, m: 3, n: 0, vol: 1 },
   ], ROBOT = 5;
   // Nombre d'engins, de volants et de passants selon le niveau d'images
-  const QUOTA = { low: [10, 6, 10], mid: [15, 9, 18], high: [20, 12, 28] };
+  const QUOTA = { low: [14, 7, 14], mid: [20, 10, 22], high: [26, 13, 32] };
   const TEINTES = 12, ETAGES = [13, 20.5, 28]; // couloirs aériens au-dessus de la chaussée
 
   // ---------------------------------------------------------------- Réseau : chaque rue porte deux files, on roule à droite
