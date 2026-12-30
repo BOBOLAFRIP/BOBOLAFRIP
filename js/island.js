@@ -57,32 +57,17 @@
       w = w || {}; const m = new T3.MeshStandardMaterial(Object.assign({ roughness: 1, metalness: 0 }, o)), P = w.loc ? 'vLP' : 'vWP'; if (shine) Object.assign(m.defines, rt.defines);
       return HO.patch(m, key, { uniforms: Object.assign({ mA0: { value: tex[a].a }, mB0: { value: tex[a].b }, mA1: { value: tex[b].a }, mB1: { value: tex[b].b }, mS0: { value: 1 / sa }, mS1: { value: 1 / sb }, kT: time }, w.u, shine ? rt.uniforms : {}),
         vPars: `varying vec3 vWP,vWN;attribute float road;varying float vRoad;${w.attr || ''}${w.loc ? 'varying vec3 vLP,vLN;varying mat3 vIM;' : ''}${w.pars || ''}`, vert: Object.assign({ defaultnormal_vertex: '@\n vWN=inverseTransformDirection(transformedNormal,viewMatrix);vRoad=road;', project_vertex: `@\n vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;\n#endif\n vWP=(modelMatrix*wq).xyz;${w.loc ? '\n mat3 im=mat3(1.);float sc=1.,ii=0.;\n#ifdef USE_INSTANCING\n im=mat3(instanceMatrix);sc=length(im[0]);ii=float(gl_InstanceID)*1.37;\n#endif\n vIM=mat3(modelMatrix)*im/max(sc,1e-4);vLN=normal;vLP=position*sc+ii;' : ''}` }, w.begin ? { begin_vertex: w.begin } : null),
-        fPars: `varying vec3 vWP,vWN;varying float vRoad;uniform float kT;${w.loc ? 'varying vec3 vLP,vLN;varying mat3 vIM;' : ''}${w.pars || ''}${HO.MATTER}${NOISE}${shine ? HO.RT_LIB : ''}`,
-        frag: { map_fragment: `vec3 wn=normalize(${w.loc ? 'vLN' : 'vWN'}),mN,hotE=vec3(0.);vec4 mA;float mH;mTri(mA0,mB0,${P}*mS0,wn,mA,mN,mH);${extra || ''} diffuseColor.rgb*=mA.rgb;`, roughnessmap_fragment: 'float roughnessFactor=mA.a;', normal_fragment_maps: `normal=normalize((viewMatrix*vec4(${w.loc ? 'normalize(vIM*mN)' : 'mN'},0.)).xyz);`, emissivemap_fragment: '@\n totalEmissiveRadiance+=hotE;',
-          lights_fragment_end: `@${shine ? `\n if(rtOn>.5&&length(vViewPosition)<70.){vec3 vd=normalize(vWP-cameraPosition),rn=normalize(mix(wn,mN,.35)),rd=reflect(vd,rn);if(dot(rd,wn)<0.)rd=reflect(rd,wn);
+        fPars: `varying vec3 vWP,vWN;varying float vRoad;uniform float kT;${w.loc ? 'varying vec3 vLP,vLN;varying mat3 vIM;' : ''}${w.pars || ''}${HO.MATTER}${NOISE}${w.lib || ''}${shine ? HO.RT_LIB : ''}`,
+        frag: { map_fragment: `vec3 wn=normalize(${w.loc ? 'vLN' : 'vWN'}),${w.nu ? 'hotE=vec3(0.);' : `mN,hotE=vec3(0.);vec4 mA;float mH;mTri(mA0,mB0,${P}*mS0,wn,mA,mN,mH);`}${extra || ''} diffuseColor.rgb*=mA.rgb;`, roughnessmap_fragment: 'float roughnessFactor=mA.a;', normal_fragment_maps: `normal=normalize((viewMatrix*vec4(${w.loc ? 'normalize(vIM*mN)' : 'mN'},0.)).xyz);`, emissivemap_fragment: '@\n totalEmissiveRadiance+=hotE;',
+          lights_fragment_end: `@${w.end ? '\n' + w.end : ''}${shine ? `\n if(rtOn>.5&&length(vViewPosition)<70.){vec3 vd=normalize(vWP-cameraPosition),rn=normalize(mix(wn,mN,.35)),rd=reflect(vd,rn);if(dot(rd,wn)<0.)rd=reflect(rd,wn);
             float gl=(1.-smoothstep(.25,.75,mA.a))*${shine.toFixed(2)},fr=mix(.07,1.,pow(1.-saturate(dot(-vd,rn)),4.));if(gl>.01)reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,min(rtReflect(vWP+wn*.03,rd),vec3(6.))*fr,gl);}` : ''}` } });
     }
-    const rockM = matter('roche', 'roche', 'roche', 7, 7, { color: '#ffffff' }), stoneM = matter('pierre', 'pierre', 'pierre', 4.5, 4.5, { color: '#b3a48f' }), barkM = matter('ecorce', 'roche', 'roche', 2.6, 2.6, { color: '#8a6248' });
+    const rockM = matter('roche', 'roche', 'roche', 7, 7, { color: '#ffffff' }), stoneM = matter('pierre', 'pierre', 'pierre', 4.5, 4.5, { color: '#b3a48f' }), barkM = matter('ecorce', 'ecorce', 'ecorce', 1.7, 1.7, { color: '#ffffff' });
     const floorM = matter('dalle', 'pierre', 'pierre', 5.5, 5.5, { color: '#a3957f' }, 'mA.a*=.62;', 1);
 
     // ---- Relief
     const hot = { value: Array.from({ length: 6 }, () => new T3.Vector4(0, 0, 1, 0)) }, wave = { value: new T3.Vector4() }; { // hot = cratères encore brûlants (x, z, rayon, chaleur), wave = onde du séisme
-      landM = matter('sol', 'sol', 'roche', 5, 8, { color: '#ffffff' }, `
-        vec4 bi=vBio;float big=fbm(vWP*.045),flat1=wn.y+(mH-.4)*.18,st=smoothstep(.86,.68,flat1);
-        mA.rgb*=mix(vec3(.72,.95,.85),vec3(1.5,1.12,.62),smoothstep(.35,.62,big));
-        if(bi.x>.01){float rp=sin(dot(vWP.xz,vec2(1.7,.9))+n3(vWP*.3)*6.)*.5+.5;vec3 c=mix(vec3(.46,.25,.11),vec3(.80,.53,.28),clamp(big*.7+rp*.22,0.,1.))*(.7+.5*mH);mA=mix(mA,vec4(c,.92),bi.x);mN=normalize(mix(mN,normalize(wn+vec3(.12*(rp-.5),0.,.07*(rp-.5))),bi.x*.65));}
-        if(bi.z>.01)mA=mix(mA,vec4(vec3(.05,.043,.045)*(.5+1.3*mH)+vec3(.03,.012,.006)*big,.9),bi.z);
-        if(bi.w>.01)mA=mix(mA,vec4(mA.rgb*vec3(.34,.7,.5)+vec3(.006,.024,.014),.62),bi.w);
-        if(vCry>.01){vec3 c=mix(vec3(.10,.075,.19),vec3(.22,.14,.27),big)*(.6+.8*mH);mA=mix(mA,vec4(c,.7),vCry);hotE+=vec3(.5,.2,1.1)*smoothstep(.80,.9,n3(vWP*3.1))*vCry*.5;}
-        vec3 dirt=mix(vec3(.13,.085,.05),vec3(.3,.21,.13),mH)*(.7+.6*big)*(1.-.62*bi.z);mA=mix(mA,vec4(dirt+mA.rgb*.35,.85),smoothstep(.3,.62,vRoad+(mH-.45)*.5));float burn=smoothstep(1.02,1.75,vRoad+(mH-.5)*.35),lv=smoothstep(2.3,2.7,vRoad);
-        if(st>.01){vec4 a1;vec3 n1;float h1;mTri(mA1,mB1,vWP*mS1,wn,a1,n1,h1);a1.rgb*=mix(mix(mix(vec3(1.),vec3(2.,1.15,.62),bi.x),vec3(.3,.27,.28),bi.z),vec3(.95,.75,1.5),vCry);mA=mix(mA,a1,st);mN=normalize(mix(mN,n1,st));}
-        if(bi.y>.01){float sn=bi.y*smoothstep(.55,.74,flat1+(big-.5)*.2)*(1.-.45*smoothstep(.4,.7,vRoad));mA=mix(mA,vec4(vec3(.40,.47,.60)*(.8+.3*mH),.5),sn);mN=normalize(mix(mN,wn,sn*.6));}
-        if(bi.z>.01){float c=abs(fbm(vWP*.10+3.)-.5);hotE+=vec3(4.5,.95,.13)*(smoothstep(.016,0.,c)+smoothstep(.05,0.,c)*.12)*bi.z*smoothstep(.6,.85,wn.y)*smoothstep(.42,.6,big);}
-        float sh=smoothstep(${(I.WATER + 0.75).toFixed(2)},${(I.WATER + 0.15).toFixed(2)},vWP.y+(big-.5))*smoothstep(.45,.75,wn.y)*(1.-burn);mA=mix(mA,vec4(mix(vec3(.30,.24,.15),vec3(.12,.10,.07),smoothstep(.5,.1,vWP.y-${I.WATER.toFixed(1)}))*(.6+.8*mH),.45),sh*.85);
-        mA.rgb*=1.-.82*burn;mA.a=mix(mA.a,.95,burn);
-        if(lv>.01)hotE+=mix(vec3(9.,2.6,.35),vec3(.9,.07,.01),smoothstep(.36,.62,fbm(vWP*.28+vec3(0.,kT*.05,0.))))*lv;
-        for(int i=0;i<6;i++){vec4 h=hot[i];if(h.w<.01)continue;float d=length(vWP.xz-h.xy)/h.z;if(d<1.25){float c=abs(fbm(vWP*1.1)-.5);float g=smoothstep(.075*h.w,.0,c)+smoothstep(.75,.0,d)*h.w*h.w*.55*(1.-mH);hotE+=vec3(5.,1.15,.18)*g*h.w*smoothstep(1.2,.5,d);}}
-        if(wave.w>.01){float d=length(vWP.xz-wave.xy)-wave.z;hotE+=vec3(.25,2.2,1.5)*wave.w*(smoothstep(1.4,0.,abs(d))*.6+smoothstep(.03,0.,abs(fbm(vWP*.8)-.5))*smoothstep(.5,-1.,d)*smoothstep(-12.,-1.,d)*1.6);}`, 0, { u: { hot, wave }, attr: 'attribute vec4 bio;attribute float cry;', pars: 'uniform vec4 hot[6],wave;varying vec4 vBio;varying float vCry;', begin: '@\n vBio=bio;vCry=cry;if(wave.w>.01){float d=length(position.xz-wave.xy)-wave.z;transformed.y+=exp(-d*d*.35)*wave.w*1.1;}' });
+      landM = HO.makeSol(matter, tex, HO.niveau(g3), I.WATER, { hot, wave, sunD: { value: SUN } });
     }
 
     // ---- Lac : réflexion planaire, profondeur, écume et vaguelettes
