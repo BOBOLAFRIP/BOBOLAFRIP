@@ -78,11 +78,11 @@
     else if (d < 0 && main >= 0.5 && u < 0.5) { moi(LAMES[k] ? 'rengaine' : k === 9 ? 'maillons' : 'range', 'corps', LAMES[k] ? 0.46 : 0.34, POIDS[k]); } main = u;
   }
   // Les gens tout près : pas des quatre plus proches, balais. Liste refaite deux fois par seconde par lieu()
-  const pietons = [], marche = { marche: 1, trot: 1, fuite: 1, porte: 1, pousse: 1 };
+  const pietons = [], marche = { marche: 0.52, course: 1.1, porte: 0.52, fuite: 1.1 }; // longueur d'un pas, comme les gestes de js/passants.js
   function passants() {
     const now = A.ac.currentTime; for (const { q: v, tour } of pietons) { // tour : js/villagers.js compte en foulées, les autres en mètres
       if (v.act === 'balai') { if (!(v.coupB > now - 3)) v.coupB = now + rnd(); if (v.coupB < now) { v.coupB += 1.366; J('balai', { f: 'gens', v: 0.4, x: v.x, y: v.y, z: v.z }); } continue; }
-      if (!marche[v.act] || v.robot) { v.pasA = undefined; continue; } const kid = /^enfant/.test(v.genre || ''), n = Math.floor((tour ? (v.ph || 0) * 2 : v.ph / ((kid ? 0.42 : 0.52) * (v.haut || 1))) + 0.1); if (n === v.pasA) continue; const suit = v.pasA !== undefined; v.pasA = n; if (!suit) continue;
+      if (!marche[v.act]) continue; const kid = /^enfant/.test(v.genre || ''), n = Math.floor((tour ? (v.ph || 0) * 2 : v.ph / ((v.act === 'marche' && v.v > 2.1 ? 0.86 : marche[v.act]) * (kid ? 0.72 : 0.96) * (v.haut || 1))) + 0.1), suit = v.pasT > now - 0.3; /* sinon il vient d'entrer dans la liste */ v.pasT = now; if (n === v.pasA) continue; v.pasA = n; if (!suit) continue;
       const s = sol(v.x, v.z, null, v.y); J(s, { f: 'gens', v: (kid ? 0.2 : 0.27) * (s === 'pas-ville' ? 0.8 : 1), r: (kid ? 1.28 : v.genre === 'vieux' ? 0.94 : 1.04) + ((v.rnd || 0) - 0.5) * 0.12, x: v.x, y: v.y, z: v.z, sec: 1 });
     }
   }
@@ -131,7 +131,7 @@
     dehors += ((couvert ? 0.3 : 1) - dehors) * Math.min(1, D * 3); L.dedans = 1 - (dehors - 0.3) / 0.7; A.sourdine(couvert ? 950 : 20000); const h = clamp((L.y - (g.I.inside(L.x, L.z) ? g.I.height(L.x, L.z) : L.y - 40) - 14) / 45, 0, 1), sol1 = 1 - 0.85 * h, nature = 1 - ville, menu = (jeu ? 1 : 0.7) * (0.1 + 0.9 * dehors);
     for (let i = 0; i < 6; i++) { const v = w6[i] * FORCE[i] * nature * sol1 * menu; if (v > 0.02) A.lit('a' + i, LITS[i], v, tout(1, 'ambiance', 0, 0.6)); } if (h > 0.05) A.lit('altitude', 'l-vent', h * 0.5 * (0.8 + 0.2 * S(g.t * 0.4)), tout(0.8, 'ambiance', 2500, 0.6));
     if (ville > 0.03) A.lit('ville', 'a-ville', ville * 0.68 * (1 - 0.6 * h) * menu, tout(1, 'ambiance', 0, 0.6)); if (couvert) A.lit('piece', 'a-dedans', 0.36, tout(1, 'ambiance', 0, 0.4)); if (eau) A.lit('eau', 'a-rive', clamp(0.25 + eau[3], 0.25, 0.7) * sol1, en1(eau[0], eau[1], eau[2], 1, 9, 60, 'ambiance', 0, 0.5)); // clapot du côté de la rive
-    if (gens > 1.2) A.lit('gens', ville > 0.4 ? 'a-foule' : 'a-village', clamp((gens - 1) / 9, 0, 1) * 0.6 * menu, en1(milieu.x, L.y, milieu.z, 1, 16, 70, 'ambiance', 0, 0.6)); const f = g.I.fire; if (f && !f.out) A.lit('camp', 'l-braise', 0.62, en1(f.x, f.y + 0.4, f.z, 1, 3.5, 40, 'ambiance'));
+    if (gens > 1.2) A.lit('gens', ville > 0.4 ? 'a-foule' : 'a-village', (1 - Math.exp((1 - gens) / 9)) * 0.7 * menu, en1(milieu.x, L.y, milieu.z, 1, 16, 70, 'ambiance', 0, 0.6)); const f = g.I.fire; if (f && !f.out) A.lit('camp', 'l-braise', 0.62, en1(f.x, f.y + 0.4, f.z, 1, 3.5, 40, 'ambiance'));
     if (fight) return; for (const q of HASARD) { const poids = q[0] === 6 ? ville : w6[q[0]] * nature; if (poids > 0.25 && !couvert && h < 0.6 && rnd() < D * poids / q[1]) { const o = dansAir(q[4] * (0.6 + rnd() * 0.7)); J(q[2], { f: 'lieu', v: q[3], x: o.x, y: o.y, z: o.z }); } }
   }
   // Musique : une pièce calme, puis un long silence ; les tambours pendant un combat qui dure
