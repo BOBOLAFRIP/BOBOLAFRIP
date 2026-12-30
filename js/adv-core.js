@@ -174,6 +174,8 @@
     // Un animal et un habitant à portée : celui que le pilote regarde. Une bête qui le suit, ou un objet de quête, ne vole jamais la place
     const s = (o) => { const x = o.x - p.x, z = o.z - p.z, d = hyp(x, z) || 1; return d - (x * Math.sin(p.face) + z * Math.cos(p.face)) / d; }; return who.id === 'folk' && !(pet.a.follow > 0) && s(pet.a) + 0.4 < s(who.v) ? pet : null;
   };
+  // Espace insécable devant la ponctuation double et dans les guillemets
+  HO.fr = (t) => String(t).replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
   const heartFree = HO.heartFree = (G, id) => (id === 'ruines' ? G.puzzle.state === 'won' : id === 'poste' ? !G.foes.some((f) => f.kind === 'drone' && f.hp > 0 && hyp(f.hx - HO.PLACES.poste[0], f.hz - HO.PLACES.poste[1]) < 12) : true);
 
   // Objectif courant et lieux à montrer

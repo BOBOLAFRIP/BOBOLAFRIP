@@ -50,7 +50,8 @@
   function push(G, a, sp) { for (const s of G.I.touch(a.x, a.z)) { if (s.dead || s.t === 'sph' || (s.gone && s.kind !== 'floor') || a.y + sp.h * 1.4 < s.y0 || a.y + 0.08 > s.y1) continue; const r = sp.r * 0.9, dx = a.x - s.x, dz = a.z - s.z; if (s.t === 'cyl') { const d = hyp(dx, dz), m = s.r + r; if (d < m && d > 1e-4 && m - d < 1.5) { a.x = s.x + dx * m / d; a.z = s.z + dz * m / d; a.stuck += 1; } continue; } const c = Math.cos(s.yaw), q = Math.sin(s.yaw), u = dx * c - dz * q, w = dx * q + dz * c, ox = s.hx + r - Math.abs(u), oz = s.hz + r - Math.abs(w); if (ox <= 0 || oz <= 0) continue; const na = ox < oz ? Math.sign(u || 1) * (s.hx + r) : u, nb = ox < oz ? w : Math.sign(w || 1) * (s.hz + r); a.x = s.x + na * c + nb * q; a.z = s.z - na * q + nb * c; a.stuck += 1; } }
 
   // S'écarte des pieds du pilote et des habitants, sans jamais les bloquer
-  function gens(G, a, sp, dt) { const p = G.p, k = Math.min(1, dt * 5), one = (o, m) => { const dx = a.x - o.x, dz = a.z - o.z; if (dx > m || dx < -m || dz > m || dz < -m) return; const d = hyp(dx, dz); if (d < m && d > 1e-3 && Math.abs(o.y - a.y) < 1.5) { a.x += dx / d * (m - d) * k; a.z += dz / d * (m - d) * k; } }; if (!p.ride) one(p, sp.r + 0.38); if (sp.tame && G.folk && G.folk.active) for (const v of G.folk.active) one(v, sp.r + 0.36); }
+  const FOY = { x: 0, y: 0, z: 0 };
+  function gens(G, a, sp, dt) { const p = G.p, k = Math.min(1, dt * 5), one = (o, m) => { const dx = a.x - o.x, dz = a.z - o.z; if (dx > m || dx < -m || dz > m || dz < -m) return; const d = hyp(dx, dz); if (d < m && d > 1e-3 && Math.abs(o.y - a.y) < 1.5) { a.x += dx / d * (m - d) * k; a.z += dz / d * (m - d) * k; } }; if (!p.ride) one(p, sp.r + 0.38); if (sp.tame && G.folk && G.folk.active) for (const v of G.folk.active) { one(v, sp.r + 0.36); const f = v.fx !== undefined ? 1 : v.j === 'forge' ? 0.52 : v.j === 'marmite' ? 0.62 : 0; if (f && v.hx !== undefined) { FOY.x = v.fx !== undefined ? v.fx : v.hx + Math.sin(v.hface) * f; FOY.z = v.fx !== undefined ? v.fz : v.hz + Math.cos(v.hface) * f; FOY.y = v.y; one(FOY, sp.r + 0.42); } } } // ni dans le feu, ni dans l'enclume
 
   // ---- Naissance et départ
   function make(G, F, g, i, x, z) {
@@ -196,7 +197,7 @@
 
   // ---- Pas de temps
   HO.stepFauna = function (G, dt) {
-    const F = state(G), p = G.p, slow = G.slow > 0 ? 0.12 : 1; F.k = slow; dt = Math.min(dt, 0.05) * slow; if (dt <= 0) return; F.t += dt; F.still = p.speed < 0.6 && !(p.atk > 0) && !p.cast && !p.dead ? F.still + dt : 0;
+    const F = state(G), p = G.p, slow = G.slow > 0 ? 0.12 : 1; F.k = slow; if (p.pet > 0) p.pet = p.speed > 0.6 || p.atk > 0 || p.dead ? 0 : p.pet - dt; dt = Math.min(dt, 0.05) * slow; if (dt <= 0) return; F.t += dt; F.still = p.speed < 0.6 && !(p.atk > 0) && !p.cast && !p.dead ? F.still + dt : 0;
     if (F.lx === undefined || hyp(p.x - F.lx, p.z - F.lz) > 25) { F.fresh = true; F.scan = 0; F.sky.set = F.sky.set && F.lx !== undefined && hyp(p.x - F.lx, p.z - F.lz) < 420; for (const a of F.list.slice()) if (hyp(a.x - p.x, a.z - p.z) > DROP) drop(F, a); for (const [k, g] of F.groups) if (!g.m.length) F.groups.delete(k); } F.lx = p.x; F.lz = p.z;
     if ((F.scan -= dt) <= 0) { F.scan = 0.5; scan(G, F); if ((F.pass -= 0.5) < 0) { F.pass = 70 + Math.random() * 60; const n = Math.min(F.max < 20 ? 3 : 7, F.max + 3 - F.list.length, F.free.length); if (n > 2) { const a = Math.random() * TAU, x = p.x - Math.sin(a) * 135 + Math.cos(a) * rnd() * 90, z = p.z - Math.cos(a) * 135 - Math.sin(a) * rnd() * 90; group(G, F, 'v' + F.id, 'grue', x, z, n, null, Math.random, { vol: true, pass: true, a, y: Math.max(ground(G, x, z), 0) + 34, air: 1e9, cx: x, cz: z }); F.ev.push(['passage', { x, y: 40, z }]); } } }
     sky(G, F, dt);
@@ -212,7 +213,7 @@
   };
 
   // ---- Caresser
-  HO.petAction = function (G) { const F = G.fauna, p = G.p; if (!F || p.ride || p.swim || p.speed > 3.5 || p.atk > 0) return null; let best = null, m = 1e9; for (const a of F.list) { const sp = SP[a.sp]; if (!sp.pet || a.gone || a.fly || a.swim || a.st === 'ko' || a.st === 'fuite' || a.st === 'debout' || a.st === 'charge' || a.st === 'pet') continue; const d = hyp(a.x - p.x, a.z - p.z) - sp.r; if (d < 1.6 && d < m && Math.abs(a.y - p.y) < 1.6) { m = d; best = a; } } return best && !(HO.folkAction && HO.folkAction(G)) ? { id: 'pet', a: best, name: 'Caresser' } : null; }; // parler à quelqu'un passe avant
-  HO.actFauna = function (G) { const q = HO.advAction(G); if (!q || q.id !== 'pet') return false; const a = q.a, p = G.p; a.st = 'pet'; a.t = 2.6; a.trust = 1; a.v = 0; a.look = p; p.face = Math.atan2(a.x - p.x, a.z - p.z); G.fauna.ev.push(['pet', a]); return true; };
+  HO.petAction = function (G) { const F = G.fauna, p = G.p; if (!F || p.ride || p.swim || p.speed > 3.5 || p.atk > 0) return null; let best = null, m = 1e9; for (const a of F.list) { const sp = SP[a.sp]; if (!sp.pet || a.gone || a.fly || a.swim || a.st === 'ko' || a.st === 'fuite' || a.st === 'debout' || a.st === 'charge' || a.st === 'pet') continue; const d = hyp(a.x - p.x, a.z - p.z) - sp.r; if (d < 1.6 && d < m && Math.abs(a.y - p.y) < 1.6) { m = d; best = a; } } return best ? { id: 'pet', a: best, name: 'Caresser' } : null; }; // HO.advAction arbitre avec les habitants
+  HO.actFauna = function (G) { const q = HO.advAction(G); if (!q || q.id !== 'pet') return false; const a = q.a, p = G.p; a.st = 'pet'; a.t = 2.6; a.trust = 1; a.v = 0; a.look = p; p.face = Math.atan2(a.x - p.x, a.z - p.z); p.pet = 2.4; p.petY = Math.min(1.1, Math.max(0.45, SP[a.sp].h * a.size * 1.35)); G.fauna.ev.push(['pet', a]); return true; };
   HO.makeBeast = make; void vn; void down;
 })(globalThis.HO);

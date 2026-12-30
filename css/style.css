@@ -62,4 +62,9 @@ body[data-screen=arms] #tools,body[data-screen=world] #tools{visibility:hidden}
 #bubbles div{position:fixed;left:0;top:0;max-width:210px;padding:5px 10px;border-radius:8px;background:#0d1c24eb;box-shadow:0 0 0 1px var(--line);text-shadow:none;font-size:15px;line-height:1.25;text-align:center;width:max-content}
 /* Carte : légende, fiche du lieu */
 #wTxt{white-space:pre-line}#legend{list-style:none;margin:20px 0 0;padding:14px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:auto auto;gap:6px 14px;justify-content:start;font-size:15px;color:var(--mute)}#legend li{display:flex;align-items:center;gap:8px}#legend li::before{content:"";width:11px;height:15px;background:var(--k);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}#legend .a{--k:#ffc05a}#legend .b{--k:#7cc8ff}#legend .c{--k:#8fe4e8}#legend .d{--k:#fbf3e4}
-@media(max-height:480px){#wTxt{font-size:15px;line-height:1.3}#legend{display:none}#wInfo{padding-top:0}#log{grid-column:1/-1;grid-template-columns:1fr 1fr}#log .goal{grid-column:1/-1}}
+@media(max-height:480px){#wTxt{font-size:15px;line-height:1.3}#legend{margin-top:10px;padding-top:8px;font-size:14px;gap:3px 14px}#wInfo{padding-top:0}#log{grid-column:1/-1;grid-template-columns:1fr 1fr}#log .goal{grid-column:1/-1}}
+.big header{position:sticky;top:calc(-16px - var(--st));z-index:1;background:#0d1c24;margin:calc(-16px - var(--st)) auto 10px;padding:calc(12px + var(--st)) 0 8px}
+#legend .b::before{clip-path:circle(50%);height:11px}
+@media(max-height:480px){.big header{top:calc(-8px - var(--st));margin:calc(-8px - var(--st)) auto 4px;padding:calc(4px + var(--st)) 0 4px}#menu{background:linear-gradient(90deg,#0d1c24f2,#0d1c24e0 88%,#0d1c2400)}}
+@media(max-width:700px) and (orientation:portrait){#menu{-webkit-mask-image:linear-gradient(#0000 0,#000 64px);mask-image:linear-gradient(#0000 0,#000 64px)}#menu:has(details[open]){background:linear-gradient(0deg,#0d1c24f5 88%,#0d1c2400)}}
+@media(max-width:700px) and (max-height:720px) and (orientation:portrait){.touch #magic{bottom:calc(200px + var(--sb))}.touch #act{bottom:calc(314px + var(--sb))}}
