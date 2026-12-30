@@ -58,6 +58,7 @@
     b.x = x + dx * L; b.y = y + dy * L; b.z = z + dz * L; let pres = null;
     for (const [e, s] of casse) if (e <= L) { if (!pres || e < pres[0]) pres = [e, s]; HO.wound(G, s, G.sand ? 4 : 1, dx, dz, G.sand ? 5 : 2.5); }
     for (const f of G.foes) if (f.hp > 0) { const u = clamp((f.x - x) * dx + (f.y - y) * dy + (f.z - z) * dz, 0, L + f.r); if (hyp(x + dx * u - f.x, y + dy * u - f.y, z + dz * u - f.z) < f.r + 0.6) HO.hitFoe(G, f, f.kind === 'boss' && !G.sand ? 0.3 : 1, dx, dz, 7); }
+    if (HO.perce) HO.perce(G, x, y, z, dx, dy, dz, L); // engins et passants
     if (G.sand && pres) HO.blast(G, x + dx * pres[0], y + dy * pres[0], z + dz * pres[0], 2, 3, { quiet: true, mine: true }); // le premier obstacle éclate plus largement
     const g = I.height(b.x, b.z); if (!a.touche || g < -100) return; if (G.sand) HO.blast(G, b.x, b.y, b.z, 2, 3, { quiet: true, mine: true, dig: b.y - g < 1.6 ? 0.45 : 0, burn: 1 }); else if (b.y - g < 0.8) HO.dig(G, b.x, b.z, 1.3, 0.16, 1);
   }
