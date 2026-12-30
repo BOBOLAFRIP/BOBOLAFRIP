@@ -17,7 +17,7 @@
     echo = { entree: gain(1), a: null, i: 0, nom: '' }; echo.v = [0, 1].map(() => { const c = ac.createConvolver(), g = gain(0, bus.effets); echo.entree.connect(c); c.connect(g); return { c, g }; });
     const D = window.OfflineAudioContext || window.webkitOfflineAudioContext; try { dec = new D(1, 32, HZ); } catch (e) { dec = ac; } // décodés à 32 kHz : un quart de mémoire en moins
     const vide = ac.createBufferSource(); vide.buffer = ac.createBuffer(1, 64, ac.sampleRate); vide.connect(maitre); vide.start(0); // débloque le son sur iPhone
-    A.mute(A.on); reglages(true); A.charge(); reprend(); Object.keys(LIEUX).forEach((k, i) => setTimeout(() => reponse(k), 600 + 500 * i)); // les échos se calculent un par un, avant qu'un lieu n'en ait besoin
+    A.mute(A.on); reglages(true); A.charge(); reprend(); Object.keys(LIEUX).forEach((k, i) => { for (const j of [0, 1]) setTimeout(() => reponse(k, true), 500 + 400 * i + 200 * j); }); // les échos se calculent un par un, avant qu'un lieu n'en ait besoin
   };
   // Les deux banques (8 Mo) arrivent derrière l'écran de chargement : les lire en pleine partie figerait un téléphone. Son coupé ou données économisées : au premier geste seulement
   let demandee = false; A.charge = () => { if (demandee) return; demandee = true; apporte('js/sons.js', () => apporte('js/musique.js')); };
@@ -91,7 +91,10 @@
 
   // ---------------------------------------------------------------- Écho : quatre lieux, réponses calculées une fois. Durée, premier retour, brillance, niveau
   const LIEUX = { plaine: [1.5, 0.09, 0.12, 0.1], rue: [1.1, 0.028, 0.3, 0.3], salle: [0.75, 0.008, 0.38, 0.4], rocher: [1.9, 0.045, 0.2, 0.26] }, rep = {};
-  function reponse(nom) { if (rep[nom]) return rep[nom]; const [T, pre, br] = LIEUX[nom], sr = ac.sampleRate, n = Math.floor(T * sr), b = ac.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), p = Math.floor(pre * sr); let y = 0; for (let i = p; i < n; i++) { const k = (i - p) / (n - p), a = br * (1 - 0.75 * k); y += a * ((Math.random() * 2 - 1) * Math.exp(-5.5 * k) * Math.min(1, (i - p) / 90 + 0.2) - y); d[i] = y; } for (let j = 0; j < 5; j++) { const i = p + Math.floor((j * 0.021 + Math.random() * 0.012) * sr); if (i < n) d[i] += (Math.random() < 0.5 ? -1 : 1) * 0.5 / (j + 1); } } return (rep[nom] = b); }
+  function reponse(nom, une) { // une : n'avance que d'un canal, pour ne pas retenir une image
+    const [T, pre, br] = LIEUX[nom], sr = ac.sampleRate, n = Math.floor(T * sr), r = rep[nom] || (rep[nom] = { b: ac.createBuffer(2, n, sr), c: 0 });
+    while (r.c < 2) { const d = r.b.getChannelData(r.c++), p = Math.floor(pre * sr), q = Math.exp(-5.5 / (n - p)), da = br * 0.75 / (n - p); let y = 0, e = 2, a = br; for (let i = p; i < n; i++) { y += a * ((Math.random() - 0.5) * e * (i < p + 72 ? (i - p) / 90 + 0.2 : 1) - y); d[i] = y; e *= q; a -= da; } for (let j = 0; j < 5; j++) { const i = p + Math.floor((j * 0.021 + Math.random() * 0.012) * sr); if (i < n) d[i] += (Math.random() < 0.5 ? -1 : 1) * 0.5 / (j + 1); } if (une) break; } return r.b;
+  }
   A.lieu = function (nom) { if (!ac || echo.nom === nom || !LIEUX[nom]) return; echo.nom = nom; const a = echo.v[echo.i], b = echo.v[echo.i = 1 - echo.i]; b.c.buffer = reponse(nom); vise(a.g.gain, 0, 0.3); vise(b.g.gain, LIEUX[nom][3], 0.3); };
 
   // ---------------------------------------------------------------- Gestes de l'écran, sans lieu ni événement : A.fx('click')
