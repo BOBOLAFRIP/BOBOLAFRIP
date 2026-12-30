@@ -85,3 +85,4 @@ body[data-screen=arms] #tools,body[data-screen=world] #tools{visibility:hidden}
 @media(max-height:480px){#hud>#bulle{padding:5px 12px 6px;font-size:14px}#bulle b{font-size:15px}}.nc{white-space:nowrap}
 .touch #bulle.on:not(.bas):not(.cote)~#act{display:none}.big{background:#0d1c24}
 @media(prefers-reduced-motion:reduce){#suitB.neuf{animation:none;box-shadow:inset 0 0 0 2px var(--lum,#7fe9ff)}}
+#credits a{color:inherit}
