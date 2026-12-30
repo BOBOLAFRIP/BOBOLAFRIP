@@ -51,6 +51,8 @@
   const SITES = [
     [A[0], 'city', 'Cité d’Ashkar', 44], [A[1], 'marsh', 'Hutte des Lucioles', 26], [A[2], 'village', 'Village de Brumeval', 36], [A[3], 'citadel', 'Citadelle de Prisme', 34], [A[4], 'fort', 'Fort Givremont', 38], [A[5], 'forge', 'Forge de Cendrelune', 28],
     [B[0], 'bones', 'Ossuaire du Léviathan', 34], [B[1], 'tree', 'L’Arbre-Monde', 34], [B[2], 'sunken', 'Temple englouti', 30], [B[3], 'watch', 'Vigie du mont Brasier', 18], [B[4], 'blades', 'Cimetière des lames', 36], [B[5], 'obelisks', 'Les Trois Obélisques', 28], [B[6], 'garden', 'Jardin de verre', 30], [B[7], 'cloister', 'Monastère du Silence', 32], [B[8], 'watch', 'Refuge de la Dent', 18], [B[9], 'arena', 'Arène des Titans', 34], [B[10], 'dome', 'Observatoire', 28]];
+  // La ville : cinq pâtés de maisons sur cinq, en damier aligné sur les axes. rues = décalage de l'axe des six rues, dans les deux sens
+  const CITE = HO.CITE = { id: 27, name: 'Port-Altaïr', x: 340, z: 180, y: 0, pas: 40, rues: [-100, -60, -20, 20, 60, 100], chaussee: 3.6, trottoir: 5.6, demi: 106, R: 152 };
   const MIDS = ['de l’Aube', 'du Vent', 'de la Pluie', 'des Braises', 'des Racines', 'du Mirage', 'des Échos', 'du Givre', 'du Corbeau', 'du Crépuscule'];
   const ROADS = [], sites = [];
   (function lay() {
@@ -61,6 +63,8 @@
     D.forEach((d, i) => { const c = C.slice().sort((a, b) => hyp(a.x - d.x, a.z - d.z) - hyp(b.x - d.x, b.z - d.z))[0], p = road([c.x, c.z], [d.x, d.z]); if (i < 10) { const m = p[p.length >> 1], q = p[(p.length >> 1) + 1], l = hyp(q[0] - m[0], q[1] - m[1]); add([m[0] - (q[1] - m[1]) / l * 17, m[1] + (q[0] - m[0]) / l * 17], 'altar', `Sanctuaire ${MIDS[i]}`, 11); } });
     for (const r of ROADS) for (const q of [r[0], r[r.length - 1]]) for (const s of sites) if (hyp(q[0] - s.x, q[1] - s.z) < 1) q[2] = s.y;
     for (let n = 0; PITS.length < 9 && n < 900; n++) { const [x, z] = polar(r1() * 360, 380 + r1() * 1560), R = 48 + r1() * 62; let ok = PITS.every((p) => hyp(p[0] - x, p[1] - z) > p[2] + R + 160) && sites.every((s) => hyp(s.x - x, s.z - z) > s.R + R + 45) && PEAKS.every((s) => hyp(s[0] - x, s[1] - z) > s[2] + R); for (const r of ROADS) for (const q of r) if (hyp(q[0] - x, q[1] - z) < R * 1.25 + 40) ok = false; if (ok) PITS.push([x, z, R, r1() * 6]); }
+    // La ville vient en dernier : le hasard des autres lieux ne bouge pas
+    { const c = add([CITE.x, CITE.z], 'ville', CITE.name, CITE.R); CITE.y = c.y; for (const [p, s] of [[[CITE.x + 20, CITE.z + CITE.demi + 30], sites[1]], [[CITE.x + CITE.demi + 30, CITE.z - 20], sites[0]]]) { const r = road(p, [s.x, s.z], c.y); r[r.length - 1][2] = s.y; } }
   })();
 
   // ---- Grille de parcelles
@@ -147,6 +151,7 @@
     function gate(x, z, y, a, w, h, col) { const p = [-1, 1].map((k) => { const [X, Z] = loc(x, z, a, k * (w + 0.8), 0); return box('block', X, y + h / 2 - 0.3, Z, 0.8, h / 2 + 0.3, 0.95, a, col, { role: 'pile', sty, v: rnd() }); }), t = box('block', x, y + h + 0.6, z, w + 1.9, 0.6, 1.1, a, col, { role: 'arche', sty, v: rnd() }); for (const q of p) on(q, t); return t; }
     const palm = (x, z, y, k, R) => { const t = cyl('tree', x, z, 0.24 * k, y - 0.4, y + 5.6 * k, [0.28, 0.19, 0.11], { k, turn: (R || rnd)() * 6.28, warm: (R || rnd)(), sp: 4, feu: [0.12, 0.3, 0.05] }); put({ t: 'sph', kind: 'leaves', x, z, y: y + 6 * k, r: 1.7 * k, col: [0.12, 0.26, 0.05], emi: NONE, of: t }); };
     const BUILD = {
+      ville() {},
       city(s, c) {
         tower(s.x - 11, s.z - 7, s.y, 2.6, 7, c, 'dome'); stand(s, 'fontaine', 0.55, 9.5, 2.3, 1, 1.4);
         ringOf(5, 17.5, (a, i) => seat(s, a, 17.5, 3.6, (x, z, w) => house(x, z, s.y, w, { w: 2.9, d: 2.5, h: i % 2 ? 3.1 : 5, toit: 'plat', coupole: i % 2 })), 0.75);

@@ -219,7 +219,7 @@
 
   // inp : { mx, mz (direction voulue, longueur 0 à 1), run, jump, atk, act } ; jump, atk, act sont vrais une seule fois par appui
   HO.stepAdventure = function (G, inp, dt) {
-    const p = G.p, I = G.I, P = G.puzzle, MOVES = moves(p), W = HO.WEAPONS ? HO.WEAPONS[p.wep] : { reach: 2.5 }; G.t += dt; if (HO.GIFTS) camps(G, dt); p.safe = Math.max(0, p.safe - dt);
+    const p = G.p, I = G.I, P = G.puzzle, MOVES = moves(p), W = HO.WEAPONS ? HO.WEAPONS[p.wep] : { reach: 2.5 }; G.t += dt; if (HO.GIFTS) camps(G, dt); p.safe = Math.max(0, p.safe - dt); if (HO.stepArmure) HO.stepArmure(G, inp, dt);
     for (const s of I.isles) if (s.mv) { const a = Math.sin(G.t * 0.7 + s.ph) * s.mv, nx = s.bx + a, nz = s.bz + a * 0.5; s.vx = (nx - s.x) / dt; s.vz = (nz - s.z) / dt; s.x = nx; s.z = nz; }
     if (p.dead) { p.dead -= dt; if (p.dead <= 0) { spawn(G); if (G.q.placed && !G.q.boss) callBoss(G); G.ev.push(['spawn']); } }
 

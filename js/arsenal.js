@@ -35,5 +35,6 @@
   // Ce que chaque sanctuaire enseigne : une arme (w) ou un pouvoir (p). Les plus proches d'abord.
   const W = [3, 4, 5, 6, 7, 8, 9, 10, 11], Q = [6, 8, 12, 18, 15, 14, 7, 9, 10, 13, 17, 20, 21, 19, 22, 11, 16, 23], order = [0, 1, 2, 3, 4, 5, 18, 22, 17, 21, 19, 20, 23, 25, 24, 26, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
   HO.GIFTS = []; order.forEach((site, i) => { HO.GIFTS[site] = i % 3 === 0 ? { w: W[i / 3] } : { p: Q[i - 1 - Math.floor(i / 3)] }; });
-  HO.known = (G) => { const w = new Set(), p = new Set(); if (G.sand) { HO.WEAPONS.forEach((_, i) => w.add(i)); HO.POWERS.forEach((_, i) => p.add(i)); } else { for (let i = 0; i < HO.START; i++) w.add(i); for (let i = 0; i < HO.PSTART; i++) p.add(i); for (const id of G.found) { const g = HO.GIFTS[id]; if (!g) continue; if (g.w !== undefined) w.add(g.w); else p.add(g.p); } } return { w, p }; };
+  HO.GIFTS[27] = {}; // la ville n'a ni arme ni pouvoir à donner
+  HO.known = (G) => { const w = new Set(), p = new Set(); if (G.sand) { HO.WEAPONS.forEach((_, i) => w.add(i)); HO.POWERS.forEach((_, i) => p.add(i)); } else { for (let i = 0; i < HO.START; i++) w.add(i); for (let i = 0; i < HO.PSTART; i++) p.add(i); for (const id of G.found) { const g = HO.GIFTS[id]; if (!g) continue; if (g.w !== undefined) w.add(g.w); else if (g.p !== undefined) p.add(g.p); } } return { w, p }; };
 })(typeof window !== 'undefined' ? window.HO : globalThis.HO);
