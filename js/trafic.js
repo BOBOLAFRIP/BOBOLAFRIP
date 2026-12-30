@@ -15,7 +15,7 @@
     { id: 'aerobus', L: 7.2, W: 2.9, H: 2.2, c: 1.9, t0: -3.2, t1: 2.2, v: 11, hp: 11, m: 3, n: 0, vol: 1 },
   ], ROBOT = 5;
   // Nombre d'engins, de volants et de passants selon le niveau d'images
-  const QUOTA = { low: [14, 7, 48], mid: [20, 10, 74], high: [26, 13, 98] }; // ceux qui ne marchent pas sur un trottoir sont dans js/voyageurs.js
+  const QUOTA = { low: [14, 7, 62], mid: [20, 10, 94], high: [26, 13, 130] }; // ceux qui ne marchent pas sur un trottoir sont dans js/voyageurs.js
   const TEINTES = 12, ETAGES = [13, 20.5, 28]; // couloirs aériens au-dessus de la chaussée
 
   // ---------------------------------------------------------------- Réseau : chaque rue porte deux files, on roule à droite
@@ -173,7 +173,7 @@
       const q = trace(G, v.b, v.d, v.w), e = 2 * BORD / (PN - 1); v.s += v.v * dt * v.sens; const f = clamp(v.s / e, 0, PN - 1), n = Math.min(PN - 2, Math.floor(f)), k = f - n, m = clamp(n + (v.sens > 0 ? 2 : 0), 0, PN - 1); if (!q.ok[m] && !v.hors) { v.s -= v.v * dt * v.sens; v.sens *= -1; v.wait = 0.8; v.face += 3.14159; }
       const o = mix(q.o[n], q.o[n + 1], k) + v.lat * (v.w ? 1 : -1) * 0.8, u = v.s - BORD; tx = X + ux * u + uz * o; tz = Z + uz * u - ux * o; ty = mix(q.y[n], q.y[n + 1], k); sx *= v.sens; sz *= v.sens;
       if (v.chef) v.s = clamp(v.s, 0, 2 * BORD); else if (v.s <= 0 && v.sens < 0) { v.d = (v.d + 3) % 4; v.s = 2 * BORD; const i2 = i + SENS[v.d][0], j2 = j + SENS[v.d][1]; if (T.r() < 0.4 && i2 >= 0 && j2 >= 0 && i2 < 5 && j2 < 5) { v.sens = 1; v.w = 1; v.choix = 1; } } // au coin : on tourne, ou on va attendre au passage
-      if (!v.chef && v.s >= 2 * BORD && v.sens > 0) { const [i2, j2] = [i + ux, j + uz], ok = i2 >= 0 && j2 >= 0 && i2 < 5 && j2 < 5; if (!ok) v.choix = 0; else if (v.choix === undefined) v.choix = ok && T.r() < 0.42 ? 1 : 0; if (v.choix) { v.s = 2 * BORD - (v.chef ? 0 : v.rnd * 0.9); if (vert(T.t, carrefour(i, j, v.d), v.d) > (v.genre === 'vieux' ? 6.6 : 4.6) || v.peur > 0) { v.route = true; v.s = 0; v.vers = j2 * 5 + i2; v.off = o; v.choix = undefined; } else { v.v *= Math.exp(-9 * dt); v.act = 'debout'; if ((v.pat = (v.pat || 0) + dt) > 14) { v.pat = 0; v.choix = 0; } } } else { v.choix = undefined; v.d = (v.d + 1) % 4; v.s = 0; } }
+      if (!v.chef && v.s >= 2 * BORD && v.sens > 0) { const i2 = i + SENS[v.d][0], j2 = j + SENS[v.d][1], ok = i2 >= 0 && j2 >= 0 && i2 < 5 && j2 < 5; if (!ok) v.choix = 0; else if (v.choix === undefined) v.choix = ok && T.r() < 0.42 ? 1 : 0; if (v.choix) { v.s = 2 * BORD - (v.chef ? 0 : v.rnd * 0.9); if (vert(T.t, carrefour(i, j, v.d), v.d) > (v.genre === 'vieux' ? 6.6 : 4.6) || v.peur > 0) { v.route = true; v.s = 0; v.vers = j2 * 5 + i2; v.off = o; v.choix = undefined; } else { v.v *= Math.exp(-9 * dt); v.act = 'debout'; if ((v.pat = (v.pat || 0) + dt) > 14) { v.pat = 0; v.choix = 0; } } } else { v.choix = undefined; v.d = (v.d + 1) % 4; v.s = 0; } }
     }
     if (v.chef) v.dem = false; else if (v.dem && !v.route && v.s < 0.4) { v.dem = false; v.d = (v.d + 3) % 4; v.sens = -1; v.w = 0; v.s = 2 * BORD; } else v.dem = false;
     const k = v.hors ? Math.min(1, dt * 2.2) : Math.min(1, dt * 7), ox = v.x, oz = v.z; v.x += (tx - v.x) * k; v.z += (tz - v.z) * k; v.y += (ty - v.y) * Math.min(1, dt * 12); if (v.hors && hyp(tx - v.x, tz - v.z) < 0.3) v.hors = 0; const mx = v.x - ox, mz = v.z - oz, sp = hyp(mx, mz); if (sp > 0.2 * dt) { let a = Math.atan2(mx, mz) - v.face; a = Math.atan2(S(a), C(a)); v.face += a * Math.min(1, dt * 8); } v.ph += sp; v.wheel += sp;

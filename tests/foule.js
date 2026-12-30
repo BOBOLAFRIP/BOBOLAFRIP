@@ -7,7 +7,7 @@ const niveau = (k) => { FL.niveau = k; TR.quota = Object.values(TR.QUOTA)[k]; HO
 const debout = (v) => v.act !== 'tombe' && v.act !== 'terre' && v.act !== 'leve';
 
 // ---- Nombre selon le lieu et le niveau d'images
-const VILLE = [55, 100, 165]; for (const n of [0, 1, 2]) { niveau(n); va(27); step(600); const c = pres(100); ok(c >= VILLE[n], `ville, niveau ${n} : ${c} personnes`); if (n < 2) for (const id of [0, 2, 1, 3, 5, 13, 16]) { va(id); const c = G.foule.list.filter((v) => v.L.k === id).length; ok(c >= (n ? 18 : 12) && c <= 40, `${I.sites[id].name}, niveau ${n} : ${c} villageois de plus`); } }
+const VILLE = [90, 150, 230]; for (const n of [0, 1, 2]) { niveau(n); va(27); step(600); const c = pres(100); ok(c >= VILLE[n], `ville, niveau ${n} : ${c} personnes`); if (n < 2) for (const id of [0, 2, 1, 3, 5, 13, 16]) { va(id); const c = G.foule.list.filter((v) => v.L.k === id).length; ok(c >= (n ? 18 : 12) && c <= 45, `${I.sites[id].name}, niveau ${n} : ${c} villageois de plus`); } }
 niveau(1); let vides = 0; for (let k = 0; k < HO.LAND.ROADS.length; k++) for (const f of [0.3, 0.55, 0.8]) { const L = FL.LONG[k], q = FL.surRoute(k, L[L.length - 1] * f); if (hyp(q.x, q.z) < 130) continue; met(q.x, q.z); step(3); if (!G.foule.list.some((v) => hyp(v.x - G.p.x, v.z - G.p.z) < 100)) vides++; } ok(vides < 4, `${vides} points de route sans personne à 100 m`);
 
 // ---- Vie en ville : personne dans un mur, sur la chaussée, à deux sur un siège ; personne ne surgit sous les yeux

@@ -3,7 +3,7 @@
   const { clamp } = HO, { mix, rng } = HO.maths, hyp = Math.hypot, S = Math.sin, C = Math.cos, PI = Math.PI, TAU = PI * 2, V = HO.CITE, ROADS = HO.LAND.ROADS, TR = HO.TRAFIC, { free, clear } = HO.POSER, angle = (a) => Math.atan2(S(a), C(a));
 
   // ---------------------------------------------------------------- Combien, selon le niveau d'images (0 bas, 1 moyen, 2 élevé)
-  const NIV = [{ ville: 46, village: 22, hameau: 16, visite: 3, route: 58, scene: 0.42, port: 115 }, { ville: 74, village: 29, hameau: 22, visite: 5, route: 46, scene: 0.55, port: 160 }, { ville: 108, village: 35, hameau: 27, visite: 7, route: 38, scene: 0.66, port: 210 }];
+  const NIV = [{ ville: 66, village: 26, hameau: 19, visite: 3, route: 58, scene: 0.42, port: 115 }, { ville: 108, village: 34, hameau: 26, visite: 5, route: 46, scene: 0.55, port: 160 }, { ville: 156, village: 40, hameau: 30, visite: 7, route: 38, scene: 0.66, port: 210 }];
   const FOULE = HO.FOULE = { niveau: 1, NIV, facteur: () => { const f = HO.OPT ? HO.OPT.foule : 1; return f < 1 ? 0.35 + 0.65 * Math.max(0, f) : Math.min(2, f); } };
   const REGION = { 0: 'dunes', 1: 'marais', 2: 'foret', 3: 'prisme', 5: 'cendre', 13: 'neige', 16: 'prisme' }, BIO = ['foret', 'dunes', 'neige', 'cendre', 'marais', 'prisme'], GRAND = { 0: 1, 2: 1 };
   const region = (I, x, z) => { const w = I.biome(x, z); let b = 0; for (let i = 1; i < 6; i++) if (w[i] > w[b]) b = i; return BIO[b]; };
