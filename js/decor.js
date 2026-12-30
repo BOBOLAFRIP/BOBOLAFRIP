@@ -29,6 +29,8 @@
   }
   const flat = (g) => { g.computeVertexNormals(); return g; }, dent = (g, k) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 1 + k * (S(x * 6.1 + y * 3.3) * K(z * 5.7 - x * 2.1) + 0.6 * S(y * 8.7 + z * 4)); p.setXYZ(i, x * f, y * f, z * f); } return flat(g); };
 
+  HO.MODELE = { part, fuse, bx, cy, lathe, ball, tri, tube, flat, dent }; // mêmes outils pour js/voirie.js
+
   const BOIS = '#6b4a31', SOMBRE = '#3f2a1c', PIERRE = '#8d8272', FER = '#2c2d31', OR = '#a8772c', VERRE = '#ffb866', PAILLE = '#b08a45', LIN = '#8f836c', LEAF = '#3d5a22', NEIGE = '#a9b8cc';
 
   HO.makeDecor = function (o) { // o : scene, I, tex, props, time, bloc, ecorce, leaf, rt, tier, sun

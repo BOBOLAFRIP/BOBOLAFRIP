@@ -4,6 +4,7 @@
   // Résistance de chaque objet ; en aventure, ce qui sert à la quête est protégé
   const HP = { tree: 2, pine: 2, dead: 1.5, cactus: 1.5, shroom: 1, rock: 3, spire: 6, crystal: 1.5, pillar: 4, crate: 1, mast: 2, lamp: 0.5, altar: 5, stele: 5, rune: 4, gate: 7, ship: 6, isle: 4, flame: 1, block: 3, drum: 5, cone: 2, prism: 2, blade: 6, rib: 3 };
   const KEEP = { altar: 1, stele: 1, rune: 1, gate: 1, isle: 1, floor: 1, flame: 1, npc: 1 }, TALL = { tree: 1, pine: 1, dead: 1, cactus: 1, pillar: 1, mast: 1, lamp: 1, rune: 1, gate: 1, blade: 1, rib: 1, spire: 1 }, WOOD = { tree: 1, pine: 1, dead: 1, cactus: 1, shroom: 1, prism: 1 };
+  for (const k in HO.MEUBLES) if (HO.MEUBLES[k][3]) TALL[k] = 1; // mâts et lampadaires basculent d'un bloc
   for (const k in HO.MEUBLES) { const m = HO.MEUBLES[k]; HP[k] = m[0]; if (m[2]) WOOD[k] = 1; } TALL.etendard = TALL.totem = TALL.panneau = 1;
   const span = (s) => s.r || Math.max(s.hx, s.hz), solid = (s) => !s.dead && !s.ball && !s.gone && HP[s.kind], loose1 = (G, s) => solid(s) && (G.sand || !KEEP[s.kind]), hard = (s) => HP[s.kind] * (s.kind === 'rock' ? clamp(s.size, 0.5, 2.5) : s.k > 2 ? s.k / 1.5 : 1);
   HO.ruined = (G) => Math.round(G.broken);
