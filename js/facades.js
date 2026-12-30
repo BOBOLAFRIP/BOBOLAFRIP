@@ -90,12 +90,12 @@
 
   function matiere(o) {
     const { tex, time, tier } = o, m = new T3.MeshStandardMaterial({ roughness: 1, metalness: 0 }), t = tex.enduit || tex.roche, fin = HO.niveau(tier) > 0;
-    return HO.patch(m, 'cite-facade' + (fin ? 1 : 0), { uniforms: { mA0: { value: t.a }, mB0: { value: t.b }, mA1: { value: t.a }, mB1: { value: t.b }, mS0: { value: 1 }, mS1: { value: 1 }, kT: time },
+    return HO.patch(m, 'cite-facade' + HO.niveau(tier), { uniforms: { mA0: { value: t.a }, mB0: { value: t.b }, mA1: { value: t.a }, mB1: { value: t.b }, mS0: { value: 1 }, mS1: { value: 1 }, kT: time },
       vPars: 'attribute vec4 aF,iA,iP,iC;varying vec3 vWP,vTw,vNw,vLN,vL,vH;varying vec2 vUV,vD;flat varying vec4 vA,vP,vC;',
       vert: { defaultnormal_vertex: '@\n vNw=inverseTransformDirection(transformedNormal,viewMatrix);',
         project_vertex: '@\n {mat3 im=mat3(instanceMatrix);vec3 sc=vec3(length(im[0]),length(im[1]),length(im[2]))+1e-6;vWP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vLN=normal;vL=position*sc;vH=sc;vTw=normalize(im*vec3(aF.x/sc.x,0.,aF.y/sc.z)+vec3(1e-6,0.,0.));float k=length(vec2(aF.x*sc.x,aF.y*sc.z))/max(length(aF.xy),1e-4);vUV=vec2(aF.z*k,(position.y*.5+.5)*2.*sc.y);vD=vec2(aF.w*k,2.*sc.y);vA=iA;vP=iP;vC=iC;}' },
       fPars: `varying vec3 vWP,vTw,vNw,vLN,vL,vH;varying vec2 vUV,vD;flat varying vec4 vA,vP,vC;uniform float kT;${HO.MATTER}${LIB(fin)}`,
-      frag: { map_fragment: FACADE.replace('KY', HO.CITE.y.toFixed(2)), roughnessmap_fragment: 'float roughnessFactor=ro;', metalnessmap_fragment: 'float metalnessFactor=me;', normal_fragment_maps: 'normal=normalize((viewMatrix*vec4(mN,0.)).xyz);', emissivemap_fragment: '@\n totalEmissiveRadiance+=emi;',
+      frag: { map_fragment: FACADE.replace('KY', HO.CITE.y.toFixed(2)).replace('.12,.34', ['.08,.20', '.10,.28', '.12,.34'][HO.niveau(tier)]), /* la pièce peinte derrière une vitre coûte cher : dès qu'elle ne fait que quelques pixels, sa couleur moyenne suffit */ roughnessmap_fragment: 'float roughnessFactor=ro;', metalnessmap_fragment: 'float metalnessFactor=me;', normal_fragment_maps: 'normal=normalize((viewMatrix*vec4(mN,0.)).xyz);', emissivemap_fragment: '@\n totalEmissiveRadiance+=emi;',
         lights_fragment_end: '@\n if(verre>.01){vec3 Rf=reflect(-V,mN);float oc=ciel(Rf,vWP.y);reflectedLight.indirectSpecular*=mix(vec3(1.),vec3(.30,.27,.28)+.25*step(.8,h1(floor(vec2(atan(Rf.z,Rf.x)*40.,Rf.y*30.))))*vec3(1.,.6,.3),oc*verre);reflectedLight.indirectSpecular=min(reflectedLight.indirectSpecular,vec3(1.5));reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(1.1));}else reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.3));' } });
   }
 
