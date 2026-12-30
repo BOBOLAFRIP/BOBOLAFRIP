@@ -129,9 +129,9 @@
   };
   const NAMES = HO.MATIERES = ['sol', 'roche', 'pierre', 'herbe', 'sable', 'neige', 'basalte', 'boue', 'cristal', 'chemin', 'ecorce', 'planches', 'tuiles', 'enduit'];
   const PAINT = (m) => `${LIB}${m.lib}void M(vec2 u,out float h,out vec3 c,out float r){${m.src}}
-    void main(){float h,r;vec3 c;M(q,h,c,r);h=clamp(h,0.,1.);float a=floor(h*255.)/255.;o0=vec4(a,h-a,0.,1.);o1=vec4(sqrt(clamp(c,0.,1.)),clamp(r,.04,1.));}`; // hauteur en deux morceaux : plus fine qu'un demi-flottant
+    void main(){float h,r;vec3 c;M(q,h,c,r);h=clamp(h,0.,1.);float a=floor(h*255.)/255.;o0=vec4(a,(h-a)*255.,0.,1.);o1=vec4(sqrt(clamp(c,0.,1.)),clamp(r,.04,1.));}`; // hauteur en deux octets (16 bits) : plus fine qu'un demi-flottant, et tout appareil sait l'écrire
   // Ombre des creux à trois échelles, puis relief
-  const HAUT = 'uniform sampler2D S,C;float H(ivec2 p){ivec2 n=textureSize(S,0);vec2 v=texelFetch(S,ivec2(mod(vec2(p),vec2(n))),0).rg;return v.r+v.g;}';
+  const HAUT = 'uniform sampler2D S,C;float H(ivec2 p){ivec2 n=textureSize(S,0);vec2 v=texelFetch(S,ivec2(mod(vec2(p),vec2(n))),0).rg;return v.r+v.g/255.;}';
   const COLOR = `${LIB}${HAUT}uniform float cav;void main(){ivec2 p=ivec2(gl_FragCoord.xy);float h=H(p),o=0.;for(int s=0;s<3;s++){float R=(s==0?.0022:s==1?.007:.02)/px,m=0.;for(int i=0;i<8;i++){float a=(float(i)+float(s)*.33)*.7854;m+=max(H(p+ivec2(round(vec2(cos(a),sin(a))*max(R,1.))))-h,0.);}o+=m*.125*(s==0?2.2:s==1?1.7:1.3);}
       vec4 c=texelFetch(C,p,0);float k=exp(-o*cav*2.4);o0=vec4(c.rgb*sqrt(k),mix(c.a,max(c.a,.9),(1.-k)*step(.2,c.a)));o1=o0;}`;
   const RELIEF = `${LIB}${HAUT}uniform float k;void main(){ivec2 p=ivec2(gl_FragCoord.xy);vec2 g=vec2(0.);for(int y=-1;y<=1;y++){float w=y==0?.5:.25;g.x+=w*(H(p+ivec2(-1,y))-H(p+ivec2(1,y)));g.y+=w*(H(p+ivec2(y,-1))-H(p+ivec2(y,1)));}vec3 n=normalize(vec3(g/(2.*px)*k,1.));o0=vec4(n*.5+.5,H(p));o1=o0;}`;
@@ -154,7 +154,9 @@
     // Tableau de textures créé à la main : on y recopie chaque étage de réduction
     const array = (n) => { const t = new T3.DataArrayTexture(null, 1, 1, 1), g = gl.createTexture(), T = gl.TEXTURE_2D_ARRAY, x = renderer.extensions.get('EXT_texture_filter_anisotropic'); renderer.state.bindTexture(T, g); gl.texStorage3D(T, Math.floor(Math.log2(n)) + 1, gl.RGBA8, n, n, NAMES.length); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.REPEAT); if (x) gl.texParameterf(T, x.TEXTURE_MAX_ANISOTROPY_EXT, an); const p = renderer.properties.get(t); p.__webglTexture = g; p.__webglInit = true; t.userData = { shared: true, gl: g }; return t; };
     const chain = (n) => { const l = []; for (let s = n; s >= 1; s >>= 1) l.push(new T3.WebGLRenderTarget(s, s, near)); return l; };
-    const TA = array(nA), TB = array(nB), cA = chain(nA), cB = nB === nA ? chain(nB) : chain(nB), src = new Map(), rts = [...cA, ...cB]; for (const n of new Set([nA, nB])) { const r = new T3.WebGLMultipleRenderTargets(n, n, 2, near); r.texture[0].type = T3.HalfFloatType; src.set(n, r); rts.push(r); }
+    while (gl.getError()); const TA = array(nA), TB = array(nB);
+    if (gl.getError() === gl.OUT_OF_MEMORY && size > 512) { for (const t of [TA, TB]) { gl.deleteTexture(t.userData.gl); renderer.properties.remove(t); } renderer.state.unbindTexture(); return HO.paint4k(renderer, size >> 1, Math.min(relief, size >> 1), progress); } // pas assez de mémoire : matières deux fois moins fines plutôt qu'un sol noir
+    const cA = chain(nA), cB = nB === nA ? chain(nB) : chain(nB), src = new Map(), rts = [...cA, ...cB]; for (const n of new Set([nA, nB])) { const r = new T3.WebGLMultipleRenderTargets(n, n, 2, near); src.set(n, r); rts.push(r); }
     const out = { size: nA, reliefSize: nB, an, A: TA, B: TB, bytes: (mipBytes(nA) + mipBytes(nB)) * NAMES.length, dispose() { for (const t of [TA, TB]) { gl.deleteTexture(t.userData.gl); renderer.properties.remove(t); } bruit.dispose(); cache = null; } };
     const bruit = new T3.WebGLRenderTarget(256, 256, { type: T3.HalfFloatType, generateMipmaps: true, minFilter: T3.LinearMipmapLinearFilter, magFilter: T3.LinearFilter, wrapS: T3.RepeatWrapping, wrapT: T3.RepeatWrapping, depthBuffer: false }); out.bruit = bruit.texture;
     const keep = renderer.autoClear; renderer.autoClear = false;

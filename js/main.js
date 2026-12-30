@@ -14,19 +14,40 @@
   let renderer; T3.ColorManagement.legacyMode = false;
   const fail = (t) => { body.dataset.screen = 'load'; $('loadMsg').textContent = t; };
   try { renderer = new T3.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); if (!renderer.capabilities.isWebGL2) throw 0; } catch (e) { return fail('Ce jeu a besoin de WebGL 2. Essaie un navigateur récent, ou active l’accélération graphique.'); }
-  $('view').addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (save.gfx === 'high' || save.gfx === 'auto') { save.gfx = 'low'; store(); } fail('La carte graphique a manqué de mémoire. Recharge la page : le jeu repartira en qualité Léger.'); ready = false; });
+  // Contexte perdu. En arrière-plan, le système a repris la mémoire : on relance tel quel. En jeu, elle a manqué : on relance un niveau plus bas
+  let perdu = false; $('view').addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); if (perdu) return; perdu = true; ready = false; const fond = document.hidden || performance.now() - vu < 2500, bas = built === 'high' ? 'mid' : 'low', p = $('loadMsg'); let seul = true;
+    if (!fond) { save.gfx = 'auto'; save.plafond = { t: bas, d: Date.now() }; } store(); if (HO.audio.sleep) HO.audio.sleep(true);
+    try { const t = +sessionStorage.getItem(KEY + '-relance') || 0; seul = Date.now() - t > 60000; sessionStorage.setItem(KEY + '-relance', Date.now()); } catch (x) { seul = false; }
+    fail(fond ? 'Le jeu redémarre, ta partie est sauvegardée.' : `La carte graphique a manqué de mémoire. Le jeu redémarre en qualité ${GFX[bas].name}.`); const b = document.createElement('button'); b.className = 'main'; b.textContent = 'Relancer'; b.onclick = () => location.reload(); p.after(b);
+    const go = () => { if (document.hidden) document.addEventListener('visibilitychange', go, { once: true }); else setTimeout(() => location.reload(), 1500); }; if (seul) go(); // deux pertes en une minute : on laisse la main, pour ne pas tourner en rond
+  });
+  let vu = -1e9; document.addEventListener('visibilitychange', () => { if (!document.hidden) vu = performance.now(); });
+  // La profondeur et les hauteurs se lisent en pleine précision : par défaut, un téléphone les arrondit à 16 bits (bandes, halos)
+  const gl = renderer.getContext(); { const f = gl.shaderSource; gl.shaderSource = (s, t) => f.call(gl, s, t.replace(/uniform sampler2D (?=(\w+,)*(z|gH|rtH|H)[,;])/g, 'uniform highp sampler2D ')); }
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) { // rare : l'appareil ne sait pas dessiner en demi-flottant. Les cibles passent en octets : moins d'éclat, mais pas d'écran noir
+    const T = gl.texImage2D, A = gl.renderbufferStorage, B = gl.renderbufferStorageMultisample, F = gl.RGBA16F, O = gl.RGBA8;
+    gl.texImage2D = (...a) => { if (a.length === 9 && a[2] === F && a[8] === null) { a[2] = O; a[7] = gl.UNSIGNED_BYTE; } return T.apply(gl, a); }; gl.renderbufferStorage = (t, f, w, h) => A.call(gl, t, f === F ? O : f, w, h); gl.renderbufferStorageMultisample = (t, s, f, w, h) => B.call(gl, t, s, f === F ? O : f, w, h);
+  }
+  const maxMsaa = (() => { try { return gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)[0] || 0; } catch (e) { return 0; } })(); // un demi-flottant n'accepte pas toujours le multi-échantillon
   renderer.toneMapping = T3.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const camera = new T3.PerspectiveCamera(58, 1, 0.1, 6500); camera.layers.enable(HO.ONLY_MAIN = 1);
   const post = HO.makePost(renderer), mirror = HO.makeMirror(renderer), rt = HO.makeRT(renderer), I = HO.makeIsland();
   { const cut = rt.cut; rt.cut = () => { cut(); post.cut(); }; } // l'anticrénelage temporel repart aussi de zéro
   let coarse = matchMedia('(pointer:coarse)').matches; body.classList.toggle('touch', coarse);
-  const auto = () => (save.gfx !== 'auto' ? save.gfx : coarse ? 'mid' : 'high');
+  if (coarse) { Object.assign(GFX.low, { ciel: 512 }); Object.assign(GFX.mid, { ciel: 768, herbe: 12000 }); Object.assign(GFX.high, { tex: 2048, herbe: 31000, txt: 'Quatorze matières, grain de 2 mm, et ray tracing complet. Demande un téléphone très puissant.' }); } // même image sur un petit écran, bien moins de mémoire
+  // Puces connues pour être modestes : on part un niveau plus bas, plutôt que d'attendre que l'image rame
+  const puce = (() => { try { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { return ''; } })(), modeste = () => (navigator.deviceMemory || 8) <= 2 || (coarse ? /Adreno.*\b[345]\d\d\b|Mali-(4|T|G3|G5)|PowerVR/i : /Intel(?!.*Arc)|SwiftShader|llvmpipe|Basic Render/i).test(puce);
+  const RANG = ['low', 'mid', 'high'], auto = () => { // Auto se souvient une semaine du niveau que l'appareil a tenu
+    if (save.gfx !== 'auto') return save.gfx; const c = save.plafond, t = coarse ? (modeste() ? 'low' : 'mid') : modeste() ? 'mid' : 'high'; return c && GFX[c.t] && Date.now() - c.d < 6048e5 && RANG.indexOf(c.t) < RANG.indexOf(t) ? c.t : t;
+  };
   let tier = auto(), quality = coarse ? 0.85 : 1, ready = false, redraw = false, screen = 'load', built = '', world, sparks, G = HO.newAdventure(I, save.adv), hero, orso, ruin, beasts, folk, looks = null;
   const show = (s) => { screen = s; body.dataset.screen = s; };
   function size() {
     post.petit = coarse; if (looks) looks.apply();
-    const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2) * quality, g = GFX[tier], W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
-    renderer.setPixelRatio(1); renderer.setSize(W, H, false); post.size(W, H, g.msaa, g.pas, g.brume || 0.25); mirror.size(W * g.miroir, H * g.miroir); rt.size(W, H, g.rt); camera.aspect = w / h; redraw = true;
+    const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), g = GFX[tier], r = Math.min(Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2), Math.sqrt(6e6 / (w * h))) * quality, // au-delà de 6 millions de pixels, un écran 4K coûterait plus d'un gigaoctet
+      ms = Math.min(g.msaa, maxMsaa, w * h * r * r > 3.6e6 ? 2 : 4), W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
+    renderer.setPixelRatio(1); renderer.setSize(W, H, false); post.size(W, H, ms, g.pas, g.brume || 0.25); mirror.size(W * g.miroir, H * g.miroir); rt.size(W, H, g.rt); camera.aspect = w / h; redraw = true;
     if (world) { world.shadows(g.ombres); if (!sparks || sparks.max !== g.parts) { if (sparks) sparks.dispose(); sparks = HO.makeParticles(world.scene, g.parts); } if (ruin) ruin.use(sparks); }
   }
 
@@ -36,17 +57,33 @@
   function settle(x, z) { const p = G.p; if (x === undefined) { x = p.x; z = p.z; } const c = { x, y: p.y + 3, z }; world.stream(c, x, z, 260); if (rt.on) world.rays(x, z, true); }
   // Un seul chargement à la fois : un changement de qualité pendant l'attente relance à la fin
   let loading = null; function load() { if (!loading) loading = (async () => { do await build(); while (built !== tier); })().finally(() => { loading = null; }); return loading; }
+  const barre = document.querySelector('#bar u'), avance = (k) => { barre.style.width = `${deja + k * (1 - deja / 100)}%`; }, etape = (k) => { avance(k); return new Promise((r) => setTimeout(r, 0)); }; // rend la main entre deux gros morceaux : la barre avance et le navigateur ne croit pas la page figée
+  let deja = 40; // part de la barre déjà remplie par le téléchargement (index.html), au premier chargement seulement
   async function build() {
     const g = GFX[tier], relief = coarse ? Math.min(2048, g.tex) : g.tex, id = tier; built = id; ready = false; show('load'); $('loadMsg').textContent = 'Peinture des quatorze matières…';
-    await new Promise((r) => setTimeout(r, 40)); if (world) { if (folk) folk.dispose(); folk = null; world.dispose(); if (sparks) sparks.dispose(); sparks = null; world = null; foes.clear(); shotM.length = waveM.length = 0; }
-    const tex = await HO.paint4k(renderer, g.tex, relief, (k) => { document.querySelector('#bar u').style.width = `${k * 85}%`; }); $('loadMsg').textContent = 'Le continent sort des nuages…'; await new Promise((r) => setTimeout(r, 40));
-    world = HO.buildIsland(renderer, I, tex, g, mirror, rt);
-    await HO.loadCast(renderer, tex, rt); hero = HO.makePerson({ cloth: '#a89c86', plate: '#b8501c', glow: '#5fe6ff', scarf: '#c22f2a' }); orso = HO.makePerson({ npc: true, cloth: '#6d5230', plate: '#8a7a55', glow: '#ffb84d' }); world.scene.add(hero.root, hero.scarf, hero.fx, orso.root); hero.who.floor = (x, y, z) => HO.floorAt(G, x, z, y)[0]; ruin = HO.makeRuin(world, I, g, calm); ruin.arms(hero.sword.forge); for (const k of ['drone', 'boss']) { const m = HO.makeFoe(k); m.root.visible = false; world.scene.add(m.root); } /* modèles cachés : leurs shaders sont prêts avant le premier combat */
-    beasts = HO.makeBeasts(world, I, g); HO.faunaMax(G, beasts.Q.max);
+    await new Promise((r) => setTimeout(r, 40)); if (world) { if (folk) folk.dispose(); folk = null; rt.uniforms.rtH.value = rt.uniforms.rtSky.value = null; /* sinon l'ancien sol serait renvoyé à la carte graphique */ world.dispose(); if (sparks) sparks.dispose(); sparks = null; world = null; foes.clear(); shotM.length = waveM.length = 0; }
+    const tex = await HO.paint4k(renderer, g.tex, relief, (k) => avance(k * 85)); $('loadMsg').textContent = 'Le continent sort des nuages…'; await new Promise((r) => setTimeout(r, 40));
+    HO.leger = !coarse ? 0 : id === 'low' ? 2 : 1; world = HO.buildIsland(renderer, I, tex, g, mirror, rt); await etape(86);
+    await HO.loadCast(renderer, tex, rt); await etape(87); hero = HO.makePerson({ cloth: '#a89c86', plate: '#b8501c', glow: '#5fe6ff', scarf: '#c22f2a' }); orso = HO.makePerson({ npc: true, cloth: '#6d5230', plate: '#8a7a55', glow: '#ffb84d' }); world.scene.add(hero.root, hero.scarf, hero.fx, orso.root); await etape(88); hero.who.floor = (x, y, z) => HO.floorAt(G, x, z, y)[0]; ruin = HO.makeRuin(world, I, g, calm); ruin.arms(hero.sword.forge); hero.sword.forge(1); await etape(89); for (const k of ['drone', 'boss']) { const m = HO.makeFoe(k); m.root.visible = false; world.scene.add(m.root); } /* modèles cachés : leurs shaders sont prêts avant le premier combat */
+    await etape(90); beasts = HO.makeBeasts(world, I, g); HO.faunaMax(G, beasts.Q.max);
     const lamp = (c) => new T3.MeshStandardMaterial({ color: '#000', emissive: c, emissiveIntensity: 4 }), sg = new T3.SphereGeometry(0.17, 14, 10), wg = new T3.TorusGeometry(1, 0.035, 8, 90).rotateX(Math.PI / 2), hot = lamp('#ff5a26'), cool = lamp('#5fe6ff');
     for (let i = 0; i < 24; i++) { const m = new T3.Mesh(sg, hot); m.visible = false; m.userData = { hot, cool }; world.scene.add(m); shotM.push(m); } for (let i = 0; i < 3; i++) { const m = new T3.Mesh(wg, hot); m.visible = false; world.scene.add(m); waveM.push(m); }
-    await HO.loadFolk(renderer); folk = HO.makeVillagers(world, I, g, { sample: HO.FOLK.map((d) => ({ d })), bubbles: $('bubbles') }); // habitants
-    size(); cam.init = false; $('gfxT').textContent = GFX[tier].txt; document.querySelector('#bar u').style.width = '95%'; await new Promise((r) => setTimeout(r, 30)); menuCam(0); for (let i = 0; i < 60; i++) { const ok = world.stream(camera.position, G.p.x, G.p.z, 70); document.querySelector('#bar u').style.width = `${86 + i / 8}%`; if (ok) break; await new Promise((r) => setTimeout(r, 0)); } last = performance.now(); tick(0.016); ruin.warm(true); folk.warm(true); hero.sword.trails[0].visible = true; draw(0.016); ruin.warm(false); folk.warm(false); hero.sword.trails[0].visible = false; document.querySelector('#bar u').style.width = '100%'; ready = true; perf.n = perf.t = perf.before = 0; perf.skip = 40; toMenu();
+    await etape(91); await HO.loadFolk(renderer); await etape(92); folk = HO.makeVillagers(world, I, g, { sample: HO.FOLK.map((d) => ({ d })), bubbles: $('bubbles') }); // habitants
+    size(); cam.init = false; $('gfxT').textContent = GFX[tier].txt; await etape(95); menuCam(0); for (let i = 0; i < 60; i++) { const ok = world.stream(camera.position, G.p.x, G.p.z, 70); avance(95 + i / 60); if (ok) break; await new Promise((r) => setTimeout(r, 0)); } last = performance.now(); const dessin = post.render; post.render = () => {}; tick(0.016); post.render = dessin; /* tout est en place, rien n'est encore dessiné */ ruin.warm(true); folk.warm(true); hero.sword.trails[0].visible = true; await shaders(); const remet = devoile(); post.track(null, true, 1); draw(0.016); post.track(null, false, 1); remet(); ruin.warm(false); folk.warm(false); hero.sword.trails[0].visible = false; avance(100); deja = 0; if (perdu) return; ready = true; regie.neuf(); toMenu();
+  }
+  // Prépare tous les shaders d'un coup, sans attendre chacun : la carte graphique les traduit en parallèle pendant que la barre avance
+  async function shaders() {
+    const D = renderer.debug, K = gl.getExtension('KHR_parallel_shader_compile'), t = new T3.WebGLRenderTarget(2, 2, { type: T3.HalfFloatType }), t0 = performance.now(); $('loadMsg').textContent = 'La lumière se règle…'; await etape(96);
+    D.checkShaderErrors = false; if (K) gl.getProgramParameter = function (p, k) { return k === gl.ACTIVE_UNIFORMS ? 0 : WebGL2RenderingContext.prototype.getProgramParameter.call(gl, p, k); }; // demander les entrées d'un shader oblige à l'attendre : on le fera à la fin
+    try { renderer.setRenderTarget(t); renderer.compile(world.scene, camera); } finally { delete gl.getProgramParameter; renderer.setRenderTarget(null); t.dispose(); } const l = renderer.info.programs.map((p) => p.program);
+    if (K) for (let n = 0; n < l.length && performance.now() - t0 < 60000;) { n = l.filter((p) => gl.getProgramParameter(p, K.COMPLETION_STATUS_KHR)).length; await etape(96 + 3 * n / l.length); }
+    if (K) { for (const p of renderer.info.programs) { const u = p.getUniforms(), v = new u.constructor(gl, p.program); u.seq = v.seq; u.map = v.map; } world.scene.traverse((o) => { for (const m of [].concat(o.material || [])) { const q = renderer.properties.get(m); if (q.currentProgram) { const u = q.currentProgram.getUniforms(); q.uniformsList = u.constructor.seqWithValue(u.seq, q.uniforms); } } }); }
+    for (const p of l) if (!gl.isContextLost() && !gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('shader', gl.getProgramInfoLog(p), ...(gl.getAttachedShaders(p) || []).map((s) => gl.getShaderInfoLog(s))); D.checkShaderErrors = true;
+  }
+  // Dessine une fois tout ce qui est caché ou hors champ : aucun shader ne se prépare plus en pleine partie
+  function devoile() {
+    const l = []; world.scene.traverse((o) => { if (o.isLight || o === world.scene) return; l.push(o, o.visible, o.frustumCulled); o.visible = true; o.frustumCulled = false; });
+    return () => { for (let i = 0; i < l.length; i += 3) { l[i].visible = l[i + 1]; l[i].frustumCulled = l[i + 2]; } };
   }
 
   // ---- Commandes
@@ -121,8 +158,8 @@
   function rebuild() { ruin.reset(G.dirty); G.dirty = null; hero.reset(); folk.reset(); settle(); }
   function play(sand) { sand = sand === true; setPage(0); const id = G.sand; G = HO.newAdventure(I, sand ? null : save.adv, sand); rebuild(); body.classList.toggle('sand', sand); clear(); foes.forEach((m) => { world.scene.remove(m.root); HO.freeFoe(m); }); foes.clear(); cam.yaw = G.p.face; cam.pitch = 0.22; cam.init = false; rt.cut(); hero.scarf.pts = null; lifeKey = ''; keys.clear(); show('play'); HO.audio.sleep(false); last = performance.now(); if (document.activeElement) document.activeElement.blur(); say(sand ? (id ? 'Le monde est rebâti' : 'Casse tout ce que tu veux') : HO.PLACE_NAMES[G.check], 2.4); }
   function pause(on) { if (on && playing()) { show('pause'); free(); HO.audio.sleep(true); letGo(); $('resume').focus(); } else if (!on && screen === 'pause') { show('play'); HO.audio.sleep(false); last = performance.now(); keys.clear(); document.activeElement.blur(); } }
-  ui('go', () => play()); ui('sandB', () => play(true)); ui('redo', () => play(true)); const send = (boss) => { pause(false); HO.sandFoes(G, boss); say(boss ? 'Le Gardien arrive !' : 'Sentinelles en approche !', 2); }; ui('mob', () => send(false)); ui('bossB', () => send(true)); ui('fresh', () => { if (!sure++) { $('fresh').textContent = 'Effacer la partie et recommencer ?'; return; } save.adv = null; save.time = 0; store(); play(); }); ui('resume', () => pause(false)); ui('quit', () => { HO.audio.sleep(false); toMenu(); }); ui('pauseB', () => pause(true)); ui('stay', () => { show('play'); last = performance.now(); }); ui('back', toMenu);
-  ui('gfx', (e) => { const b = e.target.closest('button'); if (!b) return; save.gfx = b.dataset.id; store(); tier = auto(); quality = coarse ? 0.85 : 1; Object.assign(perf, { n: 0, t: 0, before: 0, done: false }); for (const q of $('gfx').children) press(q, q === b); if (built !== tier) load().catch(oops); else { size(); $('gfxT').textContent = GFX[tier].txt; } });
+  ui('go', () => play()); ui('sandB', () => play(true)); ui('redo', () => play(true)); const send = (boss) => { pause(false); HO.sandFoes(G, boss); say(boss ? 'Le Gardien arrive !' : 'Sentinelles en approche !', 2); }; ui('mob', () => send(false)); ui('bossB', () => send(true)); ui('fresh', () => { if (!sure++) { $('fresh').textContent = 'Effacer la partie et recommencer ?'; return; } save.adv = null; save.time = 0; store(); play(); }); ui('resume', () => pause(false)); ui('quit', () => { HO.audio.sleep(false); toMenu(); if (built !== tier) load().catch(oops); }); ui('pauseB', () => pause(true)); ui('stay', () => { show('play'); last = performance.now(); }); ui('back', toMenu);
+  ui('gfx', (e) => { const b = e.target.closest('button'); if (!b) return; save.gfx = b.dataset.id; store(); tier = auto(); quality = coarse ? 0.85 : 1; delete save.plafond; store(); tier = auto(); regie.neuf(); for (const q of $('gfx').children) press(q, q === b); if (built !== tier) load().catch(oops); else { size(); $('gfxT').textContent = GFX[tier].txt; } });
   const icon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/>${save.sound ? '<path d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/>' : '<path d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2"/>'}</svg>`; }, sound = () => { save.sound = !save.sound; HO.audio.mute(save.sound); icon(); store(); }; HO.audio.on = save.sound; icon(); $('snd').addEventListener('click', () => { HO.audio.start(); sound(); $('snd').blur(); });
 
   looks = HO.makeLooks(post, { save, store, calm, camera, resize: () => size(), redraw: () => { redraw = true; }, say: (t, d) => say(t, d), show: (s) => show(s), screen: () => screen, eco: () => (!coarse || tier === 'high' ? '' : tier === 'mid' ? 'ao' : 'ao flou net'), click: () => { HO.audio.start(); HO.audio.fx('click'); } });
@@ -205,7 +242,7 @@
   }
 
   // ---- Boucle
-  let last = performance.now(), freeze = 0; const perf = { n: 0, t: 0, before: 0, done: false, skip: 40 }, npc = { x: I.npc.x, y: I.npc.y, z: I.npc.z, face: 0, speed: 0, ground: true, vy: 0 }, idle = { ground: true, speed: 0, vx: 0, vz: 0, vy: 0, mv: 0, mt: 0, atk: 0, sel: 0, wep: 0, aim: { x: 0, y: 0, z: 0 }, safe: 0, hp: 5, max: 5, dead: 0, combo: 0 };
+  let last = performance.now(), freeze = 0; const regie = HO.makeRegie(), npc = { x: I.npc.x, y: I.npc.y, z: I.npc.z, face: 0, speed: 0, ground: true, vy: 0 }, idle = { ground: true, speed: 0, vx: 0, vz: 0, vy: 0, mv: 0, mt: 0, atk: 0, sel: 0, wep: 0, aim: { x: 0, y: 0, z: 0 }, safe: 0, hp: 5, max: 5, dead: 0, combo: 0 };
   function tick(dt) {
     const p = G.p; let me = p, gdt = dt; if (freeze > 0) { freeze -= dt; gdt = dt * 0.12; }
     if (playing() || screen === 'end') { const inp = input(dt); if (screen === 'end') { inp.mx = inp.mz = inp.jump = inp.atk = inp.act = inp.dash = inp.ride = 0; inp.cast = -1; inp.beam = inp.hold = false; } const n = Math.max(1, Math.ceil(gdt * 75)); for (let i = 0; i < n; i++) { HO.stepAdventure(G, inp, gdt / n); inp.jump = inp.atk = inp.act = inp.dash = inp.ride = false; inp.cast = -1; } if (playing() && !G.sand) save.time += dt; events(); follow(dt, inp); }
@@ -232,11 +269,12 @@
   function frame(now) {
     requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (!ready) return; if (screen === 'image' && looks.paused) { if (looks.redraw() || redraw) { redraw = false; draw(0); } return; } if (screen === 'pause' || screen === 'arms' || screen === 'world') { if (screen === 'world' && paintAtlas(7)) drawWorld(); if (redraw) { redraw = false; draw(0); } return; }
     tick(clamp(raw, 0, 0.05)); if (raw < 0.03) paintAtlas(1);
-    // Qualité automatique : définition d'abord, puis niveau ; retour en arrière si ça ne change rien
-    if (perf.skip > 0) { perf.skip--; return; } if (perf.done || raw > 0.25) return; perf.t += raw; if (++perf.n < 50) return; const avg = perf.t / perf.n; perf.n = perf.t = 0;
-    if (perf.before && avg > perf.before * 0.94) { quality /= 0.8; perf.done = true; size(); } else if (avg > 0.024 && quality > 0.6) { perf.before = avg; quality *= 0.8; size(); } else if (avg > 0.024 && save.gfx === 'auto' && tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; perf.before = 0; quality = 0.85; size(); } else perf.before = 0;
+    const c = regie.image(raw, { tier, q: quality, auto: save.gfx === 'auto' }); if (!c) return; quality = c.q; if (c.tier === tier) return size(); // js/regie.js décide, ici on applique
+    const k = GFX[c.tier].herbe / GFX[tier].herbe; tier = c.tier; save.plafond = { t: tier, d: Date.now() }; store();
+    if (screen === 'menu') return void load().catch(oops); // au menu, on rebâtit tout au bon niveau ; en jeu, on allège sur place et le reste attend le retour au menu
+    world.scene.traverse((o) => { if (o.material && o.material.userData.herbe) o.geometry.instanceCount = Math.round(o.geometry.instanceCount * k); }); size();
   }
-  addEventListener('resize', size); const oops = (e) => { console.error(e); fail('Le décor n’a pas pu se charger. Recharge la page pour réessayer.'); };
+  let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(size, 120); }); /* une rotation envoie une rafale d'événements : un seul changement de tampons */ const oops = (e) => { if (perdu) return; console.error(e); fail(window.COUPE ? 'Un fichier n’a pas pu être téléchargé. Vérifie ta connexion, puis recharge la page.' : 'Le décor n’a pas pu se charger. Recharge la page pour réessayer.'); };
   HO.debug = { get G() { return G; }, camera, get hero() { return hero; }, get orso() { return orso; }, npc, get foes() { return foes; }, get cam() { return cam; }, get world() { return world; }, get screen() { return screen; }, get quality() { return `${tier} ${quality.toFixed(2)}`; }, get info() { return renderer.info; }, stick, keys, hit, held, play, overlay, setPage, pickSite, paintAtlas, get ruin() { return ruin; }, get beasts() { return beasts; }, follow, aim, rt, post, looks, mirror, draw, tick, I };
   requestAnimationFrame(frame); load().catch(oops);
 })(window.HO);
