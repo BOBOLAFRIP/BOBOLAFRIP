@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#0d1c24">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/image.css">
 </head>
 <body data-screen="load">
 <canvas id="view" aria-label="Vue 3D de l’aventure"></canvas>
@@ -20,8 +21,9 @@
   <button id="fresh">Nouvelle partie</button>
   <button id="sandB"><b>Bac à sable</b><span>12 armes, 24 pouvoirs, énergie sans fin, tout se détruit</span></button>
   <h2>Graphismes</h2><div id="gfx" class="seg"></div><p id="gfxT" class="hint"></p>
+  <button id="imgB">Image et effets<span id="imgN"></span></button>
   <details><summary>Commandes</summary><dl>
-    <dt>Marcher, courir</dt><dd>ZQSD ou flèches, Maj</dd><dt>Regarder, viser</dt><dd>souris</dd><dt>Sauter</dt><dd>Espace, deux fois pour aller plus loin</dd><dt>Voler</dt><dd>garde Espace en l’air</dd><dt>Planche</dt><dd>V, puis Maj pour accélérer</dd><dt>Esquiver</dt><dd>C, au sol ou en l’air</dd><dt>Frapper, tirer</dt><dd>clic gauche ou J, à enchaîner</dd><dt>Changer d’arme</dt><dd>molette ou A</dd><dt>Pouvoirs</dt><dd>1 à 6, R pour la page suivante, clic droit pour le dernier utilisé</dd><dt>Arsenal, carte</dt><dd>Tab, G</dd><dt>Agir, parler</dt><dd>E</dd><dt>Pause, son</dt><dd>Échap, M</dd></dl>
+    <dt>Marcher, courir</dt><dd>ZQSD ou flèches, Maj</dd><dt>Regarder, viser</dt><dd>souris</dd><dt>Sauter</dt><dd>Espace, deux fois pour aller plus loin</dd><dt>Voler</dt><dd>garde Espace en l’air</dd><dt>Planche</dt><dd>V, puis Maj pour accélérer</dd><dt>Esquiver</dt><dd>C, au sol ou en l’air</dd><dt>Frapper, tirer</dt><dd>clic gauche ou J, à enchaîner</dd><dt>Changer d’arme</dt><dd>molette ou A</dd><dt>Pouvoirs</dt><dd>1 à 6, R pour la page suivante, clic droit pour le dernier utilisé</dd><dt>Arsenal, carte</dt><dd>Tab, G</dd><dt>Agir, parler</dt><dd>E</dd><dt>Pause, son</dt><dd>Échap, M</dd><dt>Ambiance d’image</dt><dd>I</dd></dl>
     <p class="hint">Au téléphone : joystick à gauche, glisse à droite pour viser. Touche un pouvoir pour le lancer, l’arme pour en changer, le nom de la page pour voir d’autres pouvoirs, la petite carte pour voyager. Garde le doigt sur le Rayon ou le Souffle pour le prolonger, et sur Sauter pour voler.</p></details>
 </main>
 
@@ -39,7 +41,8 @@
 <div id="touch"><div id="zone" aria-label="Joystick de déplacement"><div id="stick"><i></i></div></div>
   <button data-k="jump">Sauter</button><button data-k="atk">Frapper</button><button data-k="dash">Esquive</button><button data-k="act">Agir</button></div>
 <div id="veil"></div>
-<div id="pause" class="sheet"><h2>Pause</h2><button id="resume" class="main">Reprendre</button><button id="redo" class="s">Rebâtir le monde</button><button id="mob" class="s">Envoyer des sentinelles</button><button id="bossB" class="s">Appeler le Gardien</button><button id="quit">Revenir au menu</button></div>
+<div id="pause" class="sheet"><h2>Pause</h2><button id="resume" class="main">Reprendre</button><button id="redo" class="s">Rebâtir le monde</button><button id="mob" class="s">Envoyer des sentinelles</button><button id="bossB" class="s">Appeler le Gardien</button><button id="imgP">Image et effets</button><button id="quit">Revenir au menu</button></div>
+<div id="image" role="dialog" aria-label="Réglages de l’image"></div>
 <div id="arms" class="big"><header><div><h2>Arsenal</h2><p id="armsN"></p></div><button id="toMap">Carte</button><button id="armsX" class="x">Fermer</button></header><h3>Armes</h3><div id="wList" class="cards"></div><div id="pList"></div></div>
 <div id="world" class="big"><header><div><h2>Le continent</h2></div><button id="worldX" class="x">Fermer</button></header><div id="wBox"><canvas id="wmap" width="700" height="700" aria-label="Carte du monde"></canvas><div id="wInfo"><h3 id="wName"></h3><p id="wTxt"></p><button id="wGo" class="main">Y aller</button></div></div></div>
 <div id="end" class="sheet"><h2>Tu rentres chez toi</h2><p id="endP"></p><button id="stay" class="main">Continuer d’explorer</button><button id="back">Revenir au menu</button></div>
@@ -64,7 +67,9 @@
 <script src="js/hero.js"></script>
 <script src="js/magic.js"></script>
 <script src="js/ruin.js"></script>
+<script src="js/aa.js"></script>
 <script src="js/postfx.js"></script>
+<script src="js/looks.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/main.js"></script>
 </body>
