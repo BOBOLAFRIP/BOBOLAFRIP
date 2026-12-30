@@ -21,6 +21,8 @@
   // Semis d'objets : une graine par case, le plus haut gagne. Renvoie (hauteur, identifiant, abscisse, écart)
   const scat = (name, body) => `vec4 ${name}(vec2 u,float per,float sd){vec2 p=u*per,i=floor(p);vec4 b=vec4(-1.,0.,0.,0.);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=i+vec2(x,y);vec4 k=h4(g,vec2(per),sd);float a=k.z*TAU,ca=cos(a),sa=sin(a),r=fract(k.w*91.7);vec2 d=p-g-k.xy,q=vec2(ca*d.x+sa*d.y,ca*d.y-sa*d.x);float h=-1.,t=0.;${body}if(h>b.x)b=vec4(h,k.w,t,q.y);}return b;}`;
   const BRIN = scat('brin', 't=q.x/.96+.5;if(t>0.&&t<1.){float w=(.05+.05*r)*pow(1.-t,.6)*ss(-.05,.15,t),e=abs(q.y-(r-.5)*.9*t*t+.1*(r-.5))/w;if(e<1.)h=(.25+.75*ss(0.,.6,t)-.25*ss(.7,1.,t))*(.55+.45*k.w)*(1.-.35*e*e);}');
+  // Gazon : brins fins, couchés par mèches dans un même sens
+  const GAZON = scat('gazon', 'float a2=(vn(g/per+.03,5.)-.5)*9.+(k.z-.5)*2.3;ca=cos(a2);sa=sin(a2);q=vec2(ca*d.x+sa*d.y,ca*d.y-sa*d.x);t=q.x/1.0+.5;if(t>0.&&t<1.){float w=(.030+.030*r)*pow(1.-t,.55)*ss(-.05,.15,t),e=abs(q.y-(r-.5)*.8*t*t+.1*(r-.5))/w;if(e<1.)h=(.25+.75*ss(0.,.6,t)-.25*ss(.7,1.,t))*(.55+.45*k.w)*(1.-.35*e*e);}');
   const FEUILLE = scat('feuille', `float s=.30+.16*r;vec2 v=q/s;t=v.x;if(abs(v.x)<1.){float w=.52*(1.-v.x*v.x)*(1.+.05*sin(v.x*24.+k.w*9.))*(1.-.25*v.x),e=abs(v.y)/max(w,1e-3);if(e<1.){float ri=ss(.07,.0,abs(v.y)),ve=ss(.75,1.,sin((v.x+abs(v.y)*.9)*22.));h=.55+.25*sin(v.x*2.4+k.w*6.)+.32*e*e*(r-.25)+ri*.10+ve*.05*(1.-e)-.25*ss(.86,1.,e);t=ri*.6+ve*.35*(1.-e)+2.*ss(.8,1.,e);}}if(abs(v.y)<.035&&v.x>=1.&&v.x<1.5){h=.3;t=.6;}`);
   const CAILLOU = scat('caillou', 'float s=.16+.24*r*r;float an=atan(q.y,q.x);float R=s*(1.+.16*sin(an*2.+k.w*9.)+.09*sin(an*5.+k.x*20.));float e=length(q*vec2(1.,1.25))/R;if(e<1.){h=pow(1.-pow(e,2.6),.5)*(.5+.5*r);t=1.-e;}');
   const TREFLE = scat('trefle', 'float R=length(q)/.42;float an=atan(q.y,q.x),l=abs(cos(an*1.5));if(R<.35+.65*pow(l,.6)){h=.6+.4*k.w-.25*R*R+.12*l;t=ss(.12,.0,abs(R-.55-.1*l));}');
@@ -58,9 +60,9 @@
       c=pal(k.x,vec3(.40,.345,.265),vec3(.475,.42,.335),vec3(.40,.37,.325));c*=.62+.66*n;c*=.90+.24*ci;c*=.88+.24*gn;c=mix(c,vec3(.42,.285,.165),ss(.55,.75,fb(u+.17,7.,5))*.4);c*=1.-.40*cra-.35*fr-.25*pit;c+=vec3(.05,.045,.035)*ss(.18,.04,e)*m;
       vec3 mc=vec3(.215,.19,.155)*(.6+.7*vn(u,300.));c=mix(mc,c,ss(.2,.8,m));float mo=ss(.52,.72,fb(u+.6,6.,6)+.10*(1.-m));c=mix(c,mix(vec3(.05,.07,.02),vec3(.15,.18,.06),gn),mo*mix(.75,.42,m));r=mix(.95,mix(.80,.58,ss(.4,.65,n)),m);r=mix(r,.95,mo*.6);` },
     // Gazon : brins couchés, trèfle, feuilles tombées
-    herbe: { k: 0.024, cav: 1, lib: BRIN + TREFLE + FEUILLE, src: `
+    herbe: { k: 0.024, cav: 1, lib: GAZON + TREFLE + FEUILLE, src: `
       float n=fb(u,5.,6),pa=fb(u+.41,3.,5);h=.05+n*.14+.05*vn(u,160.);c=vec3(.060,.045,.026)*(.6+.8*vn(u,300.));r=.95;float tr=ss(.52,.60,pa);
-      for(int l=0;l<17;l++){float L=float(l);vec4 b=brin(u+.013*vec2(sin(L*7.),cos(L*5.)),l<5?22.:29.,L);if(b.x<0.||fract(b.y*13.7)<ss(.38,.28,n)*.7+tr*.35)continue;float H=.10+L*.022+b.x*.34;if(H>h){h=H;float id=fract(b.y*37.);vec3 k=pal(id,vec3(.060,.125,.022),vec3(.115,.195,.036),vec3(.195,.235,.060));if(fract(b.y*91.)>.93)k=vec3(.30,.245,.115);c=k*(.50+.72*b.z)*(.80+.035*L)*(1.+.25*ss(.02,.0,abs(b.w)));r=.60+.15*id;}}
+      for(int l=0;l<26;l++){float L=float(l);vec4 b=gazon(u+.013*vec2(sin(L*7.),cos(L*5.)),l<8?15.:20.,L);if(b.x<0.||fract(b.y*13.7)<ss(.38,.28,n)*.7+tr*.35)continue;float H=.10+L*.0145+b.x*.32;if(H>h){h=H;float id=fract(b.y*37.);vec3 k=pal(id,vec3(.060,.125,.022),vec3(.115,.195,.036),vec3(.195,.235,.060));if(fract(b.y*91.)>.93)k=vec3(.30,.245,.115);c=k*(.46+.74*b.z)*(.72+.026*L)*(1.+.25*ss(.02,.0,abs(b.w)));r=.60+.15*id;}}
       if(tr>.02)for(int l=0;l<3;l++){vec4 b=trefle(u,34.,60.+float(l));if(b.x<0.||fract(b.y*7.7)>tr*.8)continue;float H=.34+float(l)*.05+b.x*.12;if(H>h){h=H;c=mix(vec3(.040,.115,.026),vec3(.075,.17,.042),b.y)*(.75+.4*b.x)+vec3(.10,.13,.08)*b.z*.5;r=.55;}}
       vec4 f=feuille(u,6.,90.);if(f.x>0.&&fract(f.y*17.3)<.24){float H=.46+f.x*.16;if(H>h){h=H;c=pal(fract(f.y*53.),vec3(.40,.060,.020),vec3(.46,.185,.032),vec3(.21,.11,.05))*(.7+.4*vn(u,200.))*(1.+.35*min(f.z,1.));r=.6;}}` },
     // Sable : rides du vent, grain fin
@@ -92,7 +94,7 @@
     cristal: { k: 0.05, cav: 0.6, lib: '', src: `
       vec2 c1,c2,c3;float n=fb(u,14.,7),gn=fb(u,150.,3);vec2 w=u+.02*(n-.5);vec3 a=vo(w,vec2(6.),c1),b=vo(w+.31,vec2(15.),c2),d=vo(w+.63,vec2(36.),c3);float e=a.y-a.x,e2=b.y-b.x,e3=d.y-d.x;float g1=fract(a.z*17.)*TAU,g2=fract(b.z*23.)*TAU,g3=fract(d.z*31.)*TAU;
       float A=.44+(a.z-.5)*.34+dot(c1,vec2(cos(g1),sin(g1)))*.40-.10*fract(a.z*41.)*floor(e*7.)*.3,B=.40+(b.z-.5)*.42+dot(c2,vec2(cos(g2),sin(g2)))*.42,C=.30+(d.z-.5)*.30+dot(c3,vec2(cos(g3),sin(g3)))*.30;h=C;float id=d.z,E=e3*.5;if(B>h&&fract(b.z*7.7)>.30){h=B;id=b.z;E=e2;}if(A*ss(0.,.05,e)>h&&fract(a.z*5.3)>.45){h=A;id=a.z;E=e;}
-      h+=(n-.5)*.06+(gn-.5)*.02;c=pal(fract(id*3.7),vec3(.060,.040,.135),vec3(.175,.105,.260),vec3(.080,.110,.250));c*=.62+.76*n;c*=.65+.8*h;c+=vec3(.13,.11,.19)*ss(.08,.01,E);float ve=crack(u+.15,6.,.010,5);c=mix(c,vec3(.26,.25,.46),ve*.6);r=mix(.14,.40,fract(id*9.1))+.25*(gn-.4);
+      h+=(n-.5)*.06+(gn-.5)*.02;c=pal(fract(id*3.7),vec3(.060,.040,.135),vec3(.175,.105,.260),vec3(.080,.110,.250));c*=.62+.76*n;c*=.65+.8*h;c+=vec3(.13,.11,.19)*ss(.08,.01,E);float ve=crack(u+.15,6.,.010,5);c=mix(c,vec3(.26,.25,.46),ve*.6);r=mix(.24,.48,fract(id*9.1))+.25*(gn-.4);
       float du=ss(.52,.64,fb(u+.7,4.,7));float hd=.34+.35*n+.14*gn;du*=ss(-.10,.06,hd-h+.12);h=mix(h,max(hd,h*.9),du);c=mix(c,mix(vec3(.060,.045,.085),vec3(.185,.135,.215),gn)*(.5+n),du*.92);r=mix(r,.92,du);` },
     // Chemin : terre tassée et cailloux enfoncés
     chemin: { k: 0.018, cav: 0.8, lib: CAILLOU + BRIN, src: `
