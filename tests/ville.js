@@ -1,0 +1,42 @@
+// Port-Altaïr : rues libres, immeubles dans leur pâté et bien posés, portes et escaliers praticables, écroulement, temps de calcul : node tests/ville.js
+const assert = require('assert'), sha = require('crypto').createHash('sha1'); require('../js/land.js'); require('../js/arsenal.js'); require('../js/adv-core.js'); require('../js/powers.js');
+const HO = globalThis.HO, I = HO.makeIsland(), C = HO.CITE, dt = 1 / 60, S = Math.sin, K = Math.cos, hyp = Math.hypot; let g = 7; Math.random = () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
+const V = I.solids.filter((s) => s.role === 'cite'), Y = C.y + 0.15, bat = (n) => C.bats.find((b) => b.nom === n), de = (b) => V.filter((s) => s.bat === b.id), coins = (s) => (s.t === 'cyl' ? [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [s.x + S(i * 0.785) * s.r, s.z + K(i * 0.785) * s.r]) : [[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([a, b]) => [s.x + a * s.hx * K(s.yaw) + b * s.hz * S(s.yaw), s.z - a * s.hx * S(s.yaw) + b * s.hz * K(s.yaw)]));
+
+// Le reste du monde n'a pas bougé d'un millimètre
+for (const s of I.solids) { if (s.id >= I.sites[C.id].first) break; sha.update(JSON.stringify([s.id, s.kind, s.role, s.x, s.z, s.y0, s.y1, s.r, s.hx, s.hz, s.yaw, s.v, s.k, s.turn, s.col])); } assert.equal(sha.digest('hex'), 'a2baa99dc9525afd2877dc698668291668f06e00', 'les lieux d’avant la ville ont changé');
+
+// Nombre, hauteurs et variété
+const im = C.bats.filter((b) => b.nom !== 'cour'), haut = (b) => Math.max(...de(b).map((s) => s.y1)) - Y, H = im.map(haut), n = (a, b) => H.filter((h) => h >= a && h < b).length;
+assert(im.length >= 45 && im.length <= 62, im.length + ' immeubles'); assert(n(45, 110) >= 5, 'tours'); assert(n(14.5, 45) >= 14, 'immeubles moyens'); assert(n(0, 14.5) >= 20, 'maisons'); assert(V.length < 1250, V.length + ' volumes');
+
+// Chaque volume tient dans son pâté : rues et trottoirs restent libres
+const dehors = V.filter((s) => { const i = Math.round((s.x - C.x) / 40), j = Math.round((s.z - C.z) / 40); return coins(s).some(([x, z]) => Math.abs(x - C.x - 40 * i) > 14.55 || Math.abs(z - C.z - 40 * j) > 14.55) || (!i && !j) || (i === -1 && (j === 0 || j === 1)) || (i === 2 && j === 2); });
+assert(!dehors.length, dehors.length + ' volumes débordent : ' + dehors.slice(0, 5).map((s) => [s.f, C.bats[s.bat].nom, (s.x - C.x).toFixed(1), (s.z - C.z).toFixed(1)]));
+for (const r of C.rues) for (let t = -112; t <= 112; t += 2) for (const [x, z] of [[r, t], [t, r]]) for (const e of [-3, 0, 3]) assert(!I.near(C.x + x + (x === r ? e : 0), C.z + z + (x === r ? 0 : e), 0.5).some((s) => s.role === 'cite' && s.y0 < Y + 3 && HO.prise(s, C.x + x, C.z + z) > hyp(s.x - C.x - x, s.z - C.z - z) - 0.3), 'rue barrée');
+
+// Tout est porté, et touche ce qui le porte
+const sous = new Map(); for (const s of V) for (const u of s.up || []) sous.set(u, (sous.get(u) || []).concat(s));
+for (const s of V) { const l = sous.get(s); if (s.y0 < Y + 0.01) continue; assert(l, 'volume en l’air : ' + s.f + ' ' + C.bats[s.bat].nom); if (s.kind !== 'pont' && s.f !== 'linteau') assert(l.some((q) => Math.abs(q.y1 - s.y0) < 0.1 && coins(q).concat([[q.x, q.z]]).some(([x, z]) => within(s, x, z) || within(q, s.x, s.z))), 'volume mal posé : ' + s.f + ' ' + C.bats[s.bat].nom); }
+// Deux bâtiments ne s'interpénètrent pas
+for (const a of im) for (const b of im) if (a.id < b.id && hyp(a.x - b.x, a.z - b.z) < 34) for (const s of de(a)) for (const q of de(b)) if (s.y0 < q.y1 - 0.05 && q.y0 < s.y1 - 0.05) assert(!coins(s).some(([x, z]) => HO.prise(q, x, z) > hyp(q.x - x, q.z - z) - 0.001 && Math.min(q.hx || q.r, q.hz || q.r) > 0.3 && within(q, x, z)), `${a.nom} et ${b.nom} se chevauchent`);
+function within(q, x, z) { const e = 0.08; if (q.t === 'cyl') return hyp(x - q.x, z - q.z) < q.r - e; const dx = x - q.x, dz = z - q.z; return Math.abs(dx * K(q.yaw) - dz * S(q.yaw)) < q.hx - e && Math.abs(dx * S(q.yaw) + dz * K(q.yaw)) < q.hz - e; }
+
+const run = (G, k, o) => { let m = 0; for (let i = 0; i < k; i++) { const t = process.hrtime.bigint(); HO.stepAdventure(G, Object.assign({ mx: 0, mz: 0, cast: -1 }, typeof o === 'function' ? o(i) : o), dt); m += Number(process.hrtime.bigint() - t) / 1e6; assert(Number.isFinite(G.p.x + G.p.y + G.p.z)); G.ev.length = 0; } return m / k; }, pose = (G, x, z, y) => { Object.assign(G.p, { x, z, y: y === undefined ? HO.floorAt(G, x, z, Y + 0.5)[0] : y, vx: 0, vy: 0, vz: 0, ground: true, atk: 0, roll: null, climb: null, ride: false }); };
+// Portes : on entre à pied, on tient debout, on saute sans être éjecté, on ressort
+assert(C.portes.length >= 8); assert(new Set(C.portes.map((q) => q.theme)).size >= 7, 'pas assez de commerces différents');
+let G = HO.newAdventure(I, null, true); G.foes = []; for (const q of C.portes) { assert(q.larg > 2 && q.haut > 2.6); pose(G, q.x + S(q.a) * 1.6, q.z + K(q.a) * 1.6); const e = { mx: -S(q.a), mz: -K(q.a) }; run(G, 75, e); const d = (G.p.x - q.x) * S(q.a) + (G.p.z - q.z) * K(q.a); assert(d < -1.6, `${q.nom} : on n’entre pas (${d.toFixed(2)})`); assert(Math.abs(G.p.y - Y) < 0.1); for (let i = 0; i < 4; i++) { const x = G.p.x, z = G.p.z; run(G, 14, (k) => ({ jump: k === 0 || k === 12 })); assert(hyp(G.p.x - x, G.p.z - z) < 1.2, q.nom + ' : éjecté par le plafond'); } run(G, 60, {}); assert(G.p.y > Y - 0.1 && G.p.y < Y + 2, q.nom + ' : passé à travers le plafond'); run(G, 130, { mx: S(q.a), mz: K(q.a) }); assert((G.p.x - q.x) * S(q.a) + (G.p.z - q.z) * K(q.a) > 1, q.nom + ' : on ne ressort pas'); }
+console.log(`${C.portes.length} rez-de-chaussée visités : ${C.portes.map((q) => q.nom).join(', ')}`);
+// Escaliers : on monte sur le toit des maisons
+let toits = 0; for (const b of C.bats.filter((q) => q.escalier)) { const l = de(b).filter((s) => s.kind === 'marches').sort((a, c) => a.rang - c.rang), a = l[0], z = l[l.length - 1], d = hyp(z.x - a.x, z.z - a.z), ux = (z.x - a.x) / d, uz = (z.z - a.z) / d; pose(G, a.x - ux * 1.2, a.z - uz * 1.2); for (let i = 0; i < 300 && G.p.y < z.y1 - 0.05; i++) run(G, 1, { mx: ux, mz: uz }); const e = hyp(b.x - G.p.x, b.z - G.p.z); run(G, 50, { mx: (b.x - G.p.x) / e, mz: (b.z - G.p.z) / e }); assert(Math.abs(G.p.y - z.y1) < 0.25 && G.p.on && G.p.on.kind === 'etage', `escalier de ${b.id} : ${(G.p.y - b.y).toFixed(1)} m`); toits++; } console.log(toits + ' toits accessibles par un escalier, ' + C.eclats.length + ' éclats en hauteur');
+for (const [x, z, y] of C.eclats) assert(Math.abs(HO.floorAt(G, x, z, y + 0.3)[0] - y) < 0.2, 'éclat mal posé ' + [x, z, y]);
+
+// Écroulement : casser une vitre ne fait rien tomber, casser le noyau fait tomber tout ce qui est au-dessus, et la chute finit
+G = HO.newAdventure(I, null, true); { const b = bat('altair'), l = de(b), v = l.find((s) => s.kind === 'paroi'); HO.blast(G, v.x, v.y0 + 1.5, v.z, 1, 4, {}); assert(v.dead && !l.some((s) => s.kind === 'etage' && s.dead)); pose(G, b.x, b.z + 60);
+  const m = l.filter((s) => s.kind === 'etage').sort((p, q) => p.y0 - q.y0), c = m[2]; HO.blast(G, c.x + c.hx, (c.y0 + c.y1) / 2, c.z + c.hz, 3, 40, {}); assert(c.dead, 'le tir au coin ne porte pas'); assert(m.every((s) => (s.y0 >= c.y0) === !!s.dead), 'seul ce qui est au-dessus doit tomber'); let pire = 0, t = 0; while (G.loose.length && t < 1200) { pire = Math.max(pire, run(G, 10, {})); t += 10; } assert(!G.loose.length, 'la chute ne finit pas'); console.log(`Tour frappée au 3e tronçon : ${l.filter((s) => s.dead).length} volumes tombés en ${(t / 60).toFixed(1)} s, au pire ${pire.toFixed(2)} ms par image`);
+  HO.breakSolid(G, l.find((s) => s.kind === 'noyau'), 1, 0, 8); run(G, 900, {}); assert(!l.some((s) => s.kind === 'etage' && !s.dead) && !G.loose.length); }
+{ const l = de(bat('jumelles')); HO.breakSolid(G, l.filter((s) => s.kind === 'etage' && s.rang >= 0)[0], 1, 0, 8); assert(l.filter((s) => s.kind === 'pont').every((s) => s.dead), 'passerelle restée en l’air'); run(G, 900, {}); assert(!G.loose.length); }
+
+// Temps de calcul en pleine ville, comparé à la campagne (moyenne sur 600 pas)
+G = HO.newAdventure(I, null, true); HO.travel(G, 27); run(G, 60, {}); const tour = (x, z) => { pose(G, x, z); run(G, 120, {}); return run(G, 600, (i) => ({ mx: S(i / 40), mz: K(i / 40), run: true })); }, a = tour(I.sites[9].x + 60, I.sites[9].z), b = tour(C.x + 20, C.z + 20), c = tour(C.x - 58, C.z - 60); console.log(`Un pas : ${a.toFixed(3)} ms à la campagne, ${b.toFixed(3)} ms sur la place, ${c.toFixed(3)} ms entre les immeubles`); assert(Math.max(b, c) < 3, 'trop lent');
+console.log(`OK : ${im.length} immeubles (${n(45, 110)} tours, ${n(14.5, 45)} moyens, ${n(0, 14.5)} bas), ${V.length} volumes`);
