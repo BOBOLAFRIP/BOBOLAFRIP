@@ -18,11 +18,13 @@
   renderer.toneMapping = T3.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   const camera = new T3.PerspectiveCamera(58, 1, 0.1, 6500); camera.layers.enable(HO.ONLY_MAIN = 1);
   const post = HO.makePost(renderer), mirror = HO.makeMirror(renderer), rt = HO.makeRT(renderer), I = HO.makeIsland();
+  { const cut = rt.cut; rt.cut = () => { cut(); post.cut(); }; } // l'anticrénelage temporel repart aussi de zéro
   let coarse = matchMedia('(pointer:coarse)').matches; body.classList.toggle('touch', coarse);
   const auto = () => (save.gfx !== 'auto' ? save.gfx : coarse ? 'mid' : 'high');
-  let tier = auto(), quality = coarse ? 0.85 : 1, ready = false, redraw = false, screen = 'load', built = '', world, sparks, G = HO.newAdventure(I, save.adv), hero, orso, ruin;
+  let tier = auto(), quality = coarse ? 0.85 : 1, ready = false, redraw = false, screen = 'load', built = '', world, sparks, G = HO.newAdventure(I, save.adv), hero, orso, ruin, looks = null;
   const show = (s) => { screen = s; body.dataset.screen = s; };
   function size() {
+    post.petit = coarse; if (looks) looks.apply();
     const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio || 1, coarse ? 1.5 : 2) * quality, g = GFX[tier], W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
     renderer.setPixelRatio(1); renderer.setSize(W, H, false); post.size(W, H, g.msaa, g.pas, g.brume || 0.25); mirror.size(W * g.miroir, H * g.miroir); rt.size(W, H, g.rt); camera.aspect = w / h; redraw = true;
     if (world) { world.shadows(g.ombres); if (!sparks || sparks.max !== g.parts) { if (sparks) sparks.dispose(); sparks = HO.makeParticles(world.scene, g.parts); } if (ruin) ruin.use(sparks); }
@@ -121,6 +123,8 @@
   ui('gfx', (e) => { const b = e.target.closest('button'); if (!b) return; save.gfx = b.dataset.id; store(); tier = auto(); quality = coarse ? 0.85 : 1; Object.assign(perf, { n: 0, t: 0, before: 0, done: false }); for (const q of $('gfx').children) press(q, q === b); if (built !== tier) load().catch(oops); else { size(); $('gfxT').textContent = GFX[tier].txt; } });
   const icon = () => { $('snd').innerHTML = `<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/>${save.sound ? '<path d="M15 8.5a5 5 0 0 1 0 7M17.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2"/>' : '<path d="m15 9 6 6m0-6-6 6" stroke="currentColor" stroke-width="2"/>'}</svg>`; }, sound = () => { save.sound = !save.sound; HO.audio.mute(save.sound); icon(); store(); }; HO.audio.on = save.sound; icon(); $('snd').addEventListener('click', () => { HO.audio.start(); sound(); $('snd').blur(); });
 
+  looks = HO.makeLooks(post, { save, store, calm, camera, resize: () => size(), redraw: () => { redraw = true; }, say: (t, d) => say(t, d), show: (s) => show(s), screen: () => screen, eco: () => (!coarse || tier === 'high' ? '' : tier === 'mid' ? 'ao' : 'ao flou net'), click: () => { HO.audio.start(); HO.audio.fx('click'); } });
+
   // ---- Arsenal et carte du monde (le jeu attend pendant qu'on les consulte)
   const bars = (w) => ['Force', 'Vitesse', 'Portée'].map((n, i) => `<span>${n}<i style="--v:${w.stat[i]}"></i></span>`).join(''), where = (kind, k) => { const s = I.sites.find((q) => HO.GIFTS[q.id][kind] === k); return s ? `À trouver : ${s.name}, à ${far1(s)}` : ''; }, far1 = (s) => { const d = Math.hypot(s.x - G.p.x, s.z - G.p.z); return d < 950 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1).replace('.', ',')} km`; };
   function fillArms() {
@@ -215,17 +219,18 @@
     world.stream(camera.position, me.x, me.z, calmLoad ? 3 : 2.2); world.aim(me.x, me.y, me.z); ambience(gdt); sparks.update(gdt); camera.updateMatrixWorld(); world.update(gdt, camera, G); if (playing()) hud(dt); draw(gdt);
   }
   function draw(dt) {
+    post.track(hero && hero.root, talk.on, dt);
     const v = post.vol, nearLake = camera.position.y > I.WATER && camera.position.y < 45 && world.land.wetNear(camera.position.x, camera.position.z, 85); v.hp.value.set(0, -9999, 0); v.sunD.value.copy(world.sunDir); v.sunC.value.copy(world.sun.color).multiplyScalar(2.2); v.t.value += dt || 0;
     mirror.uniforms.mirrorOn.value = GFX[tier].miroir && nearLake ? 1 : 0; if (mirror.uniforms.mirrorOn.value) mirror.render(world.scene, camera, [0, I.WATER, 0], [0, 1, 0]); renderer.shadowMap.needsUpdate = true; post.fin.speed.value = 0; post.fin.hit.value = calm ? 0 : clamp(cam.shake - 0.5, 0, 1); post.render(world.scene, camera, world.sun, rt);
   }
   function frame(now) {
-    requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (!ready) return; if (screen === 'pause' || screen === 'arms' || screen === 'world') { if (screen === 'world' && paintAtlas(7)) drawWorld(); if (redraw) { redraw = false; draw(0); } return; }
+    requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (!ready) return; if (screen === 'image' && looks.paused) { if (looks.redraw() || redraw) { redraw = false; draw(0); } return; } if (screen === 'pause' || screen === 'arms' || screen === 'world') { if (screen === 'world' && paintAtlas(7)) drawWorld(); if (redraw) { redraw = false; draw(0); } return; }
     tick(clamp(raw, 0, 0.05)); if (raw < 0.03) paintAtlas(1);
     // Qualité automatique : définition d'abord, puis niveau ; retour en arrière si ça ne change rien
     if (perf.skip > 0) { perf.skip--; return; } if (perf.done || raw > 0.25) return; perf.t += raw; if (++perf.n < 50) return; const avg = perf.t / perf.n; perf.n = perf.t = 0;
     if (perf.before && avg > perf.before * 0.94) { quality /= 0.8; perf.done = true; size(); } else if (avg > 0.024 && quality > 0.6) { perf.before = avg; quality *= 0.8; size(); } else if (avg > 0.024 && save.gfx === 'auto' && tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; perf.before = 0; quality = 0.85; size(); } else perf.before = 0;
   }
   addEventListener('resize', size); const oops = (e) => { console.error(e); fail('Le décor n’a pas pu se charger. Recharge la page pour réessayer.'); };
-  HO.debug = { get G() { return G; }, camera, get hero() { return hero; }, get orso() { return orso; }, npc, get foes() { return foes; }, get cam() { return cam; }, get world() { return world; }, get screen() { return screen; }, get quality() { return `${tier} ${quality.toFixed(2)}`; }, get info() { return renderer.info; }, stick, keys, hit, held, play, overlay, setPage, pickSite, paintAtlas, get ruin() { return ruin; }, follow, aim, rt, post, mirror, draw, tick, I };
+  HO.debug = { get G() { return G; }, camera, get hero() { return hero; }, get orso() { return orso; }, npc, get foes() { return foes; }, get cam() { return cam; }, get world() { return world; }, get screen() { return screen; }, get quality() { return `${tier} ${quality.toFixed(2)}`; }, get info() { return renderer.info; }, stick, keys, hit, held, play, overlay, setPage, pickSite, paintAtlas, get ruin() { return ruin; }, follow, aim, rt, post, looks, mirror, draw, tick, I };
   requestAnimationFrame(frame); load().catch(oops);
 })(window.HO);

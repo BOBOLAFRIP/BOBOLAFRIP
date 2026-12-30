@@ -26,6 +26,7 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | Arsenal, carte du monde | Tab, G | icône d'armes, mini-carte | croix haut, croix bas |
 | Agir, parler | E | Agir | Y |
 | Pause, son | Échap, M | boutons en haut | Start |
+| Ambiance d'image suivante | I | menu ou pause, Image et effets | |
 
 La partie se sauvegarde toute seule dans le navigateur. Depuis la carte, on voyage vers tout lieu déjà découvert (tous en bac à sable).
 
@@ -102,6 +103,8 @@ En aventure, la page Origine est connue dès le départ, les autres s'apprennent
 - **Quatorze matières peintes** (`js/tex4k.js`) : gazon, sous-bois, sable, neige, basalte, vase, cristal, chemin, falaise, pierre taillée, écorce, planches, tuiles et enduit, dessinés par la carte graphique au chargement, donc rien à télécharger. Elles tiennent dans deux tableaux de textures. Le motif couvre 2 à 5 m au lieu de se répéter à l'identique : chaque copie est décalée et tournée (`js/sol.js`).
 - **Sol** : matières mélangées selon leur relief, rivages mouillés, neige et cristal qui scintillent, fissures de lave, parallaxe près de l'œil au niveau Maximum.
 - PBR, normal et alpha mapping, ombres portées, éclairage par image, vernis, émissif, miroir plan du lac, lumière volumétrique, particules sur carte graphique.
+- **Anticrénelage** (`js/aa.js`) : SMAA (trois passes, après l'étalonnage), FXAA en une passe sur téléphone, TAA en option (accumulation reprojetée par la profondeur). Le feuillage et les cheveux découpés utilisent la couverture multi-échantillon.
+- **Image et effets** (`js/looks.js`, `js/postfx.js`), dans l'esprit de ReShade : dix ambiances (Naturel, Cinéma, Éclatant, Onirique, Crépuscule, Froid, Nuit claire, Rétro, Noir et blanc, Bande dessinée) avec intensité réglable, et huit curseurs : netteté, relief local, ombres de contact, flou du lointain, halo, grain, vignette, bandes cinéma. Un effet à zéro ne coûte rien. Accessible depuis le menu et la pause, avec le jeu visible à côté.
 
 | Niveau | Matières (couleur et relief) | Ray tracing |
 |---|---|---|
@@ -128,7 +131,8 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 - `js/moves.js` : gestes du pilote (frappes, appuis, roulade, vol, incantations)
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
 - `js/hero.js` : matières et animation des personnages, sentinelles
-- `js/postfx.js`, `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
+- `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, ambiances et panneau Image
+- `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
 - `js/audio.js` : musique et bruitages synthétisés
 - `js/main.js` : commandes, caméra, interface, boucle
 
