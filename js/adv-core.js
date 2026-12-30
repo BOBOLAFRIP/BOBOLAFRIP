@@ -96,11 +96,12 @@
     if (sand || !G.q.hearts.poste) { const [x, z, y] = HO.PLACES.poste; for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5; G.foes.push(foe(x + Math.cos(a) * 6, y + 1.5, z + Math.sin(a) * 6, 'drone')); } }
     for (const [x, z] of [[-30, -14], [20, -28], [38, 34]]) G.foes.push(foe(x, I.height(x, z) + 1.5, z, 'drone'));
     if (G.q.placed && !G.q.boss) callBoss(G); if (HO.known && HO.known(G).w.has(old.wep)) G.p.wep = old.wep;
+    if (HO.newArmure) G.p.arm = HO.newArmure(old.arm);
     G.p.max = 5 + (G.ups > 0 ? 1 : 0) + (G.ups > 2 ? 2 : 0); spawn(G); return G;
   };
   // Orso transforme les éclats : [éclats réunis, effet]
   HO.UPS = [[6, 'un cœur de vie en plus'], [14, 'une lame deux fois plus tranchante'], [24, 'deux cœurs de vie en plus']];
-  HO.packAdventure = (G) => ({ met: G.q.met, hearts: G.q.hearts, placed: G.q.placed, boss: G.q.boss, done: G.q.done, shards: [...G.shards], ups: G.ups, check: G.check, found: [...G.found], wep: G.p.wep });
+  HO.packAdventure = (G) => ({ met: G.q.met, hearts: G.q.hearts, placed: G.q.placed, boss: G.q.boss, done: G.q.done, shards: [...G.shards], ups: G.ups, check: G.check, found: [...G.found], wep: G.p.wep, arm: HO.packArmure && HO.packArmure(G.p.arm) });
   const foe = (x, y, z, kind) => ({ kind, x, y, z, hx: x, hy: y, hz: z, vx: 0, vz: 0, hp: kind === 'boss' ? 18 : 3, max: kind === 'boss' ? 18 : 3, r: kind === 'boss' ? 1.7 : 0.55, cd: 1.5 + Math.random(), st: 'idle', t: 0, face: 0, flash: 0, stun: 0, aware: false, n: 0 });
   function callBoss(G, at) { const [x, z, y] = G.arena = at || HO.PLACES.temple; G.foes = G.foes.filter((f) => f.kind !== 'boss'); const b = foe(x, y + 9, z - 4, 'boss'); b.hy = y + 2.1; b.cd = 3; G.foes.push(b); G.boss = b; G.ev.push(['boss']); }
   function spawn(G) {
@@ -146,7 +147,9 @@
     }
     return touch;
   }
+  HO.force = () => 0; HO.poids = () => 1; // sans armure ; js/blindage.js les remplace
   function hurt(G, x, z, n) {
+    if (HO.encaisse && HO.encaisse(G, x, z, n)) return; // l'armure prend le coup
     const p = G.p; if (G.sand || G.talk || G.dome > 0 || p.safe > 0 || p.inv > 0 || p.dead) return; p.roll = p.cast = null;
     p.hp -= n; p.safe = 1.1; const d = hyp(p.x - x, p.z - z) || 1; p.vx += (p.x - x) / d * 9; p.vz += (p.z - z) / d * 9; p.vy = Math.max(p.vy, 4); p.ground = false; G.ev.push(['hurt']);
     if (p.hp <= 0) { p.dead = 2.4; G.ev.push(['dead']); }
@@ -156,6 +159,7 @@
   const SWORD = [{ T: 0.56, h0: 0.17, h1: 0.3, c: 0.34, dmg: 1, s0: 0.1, s1: 0.26, step: 5 }, { T: 0.52, h0: 0.13, h1: 0.26, c: 0.32, dmg: 1, s0: 0.07, s1: 0.22, step: 4.5 }, { T: 0.68, h0: 0.15, h1: 0.42, c: 0.46, dmg: 2, s0: 0.12, s1: 0.4, step: 3.5, all: true }, { T: 0.86, h0: 0.37, h1: 0.46, c: 0.64, dmg: 3, s0: 0.2, s1: 0.4, step: 4.5, smash: true }, { T: 0.5, h0: 0.12, h1: 0.28, c: 0.3, dmg: 1, s0: 0.05, s1: 0.2, step: 3 }, { T: 0.9, h0: 0.16, h1: 8, c: 9.3, dmg: 2, s0: 0, s1: 0, step: 0 }];
   const moves = (p) => (HO.WEAPONS ? HO.WEAPONS[p.wep].m : SWORD);
   HO.hitFoe = function (G, f, n, dx, dz, kick) {
+    if (G.p.arm && G.p.atk > 0 && f.hp > 0) G.p.arm.poing = G.p.arm.k; // éclat dans les poings
     if (f.hp <= 0) return; f.hp -= n; f.flash = 0.18; f.aware = true; if (f.kind === 'drone') { f.stun = 0.5; f.vx = dx * kick; f.vz = dz * kick; f.st = 'idle'; } G.ev.push(['hit', f, n]); if (f.hp > 0) return; G.ev.push(['kill', f]); if (G.sand) return;
     if (f.kind === 'boss') { G.q.boss = true; G.waves.length = G.shots.length = 0; G.ev.push(['save'], ['say', 'Le Phare se rallume !']); } else if (hyp(f.hx - 62, f.hz - 2) < 12 && !G.q.hearts.poste && heartFree(G, 'poste')) G.ev.push(['good'], ['say', 'Le bouclier tombe !']);
   };
@@ -223,13 +227,14 @@
   // inp : { mx, mz (direction voulue, longueur 0 à 1), run, jump, atk, act } ; jump, atk, act sont vrais une seule fois par appui
   HO.stepAdventure = function (G, inp, dt) {
     const p = G.p, I = G.I, P = G.puzzle, MOVES = moves(p), W = HO.WEAPONS ? HO.WEAPONS[p.wep] : { reach: 2.5 }; G.t += dt; if (HO.GIFTS) camps(G, dt); p.safe = Math.max(0, p.safe - dt); if (HO.stepArmure) HO.stepArmure(G, inp, dt);
+    const F = HO.force(G);
     for (const s of I.isles) if (s.mv) { const a = Math.sin(G.t * 0.7 + s.ph) * s.mv, nx = s.bx + a, nz = s.bz + a * 0.5; s.vx = (nx - s.x) / dt; s.vz = (nz - s.z) / dt; s.x = nx; s.z = nz; }
     if (p.dead) { p.dead -= dt; if (p.dead <= 0) { spawn(G); if (G.q.placed && !G.q.boss) callBoss(G); G.ev.push(['spawn']); } }
 
     // Déplacement. mx, mz = direction voulue ; un geste (roulade, frappe, sort) peut prendre la main
     if (inp.ride && !p.dead && !p.climb && !p.swim) { p.ride = !p.ride; p.atk = 0; p.roll = null; if (p.ride) { p.vy = Math.max(p.vy, 3); } G.ev.push(['ride', p.ride]); } if (p.dead) p.ride = false;
     const L = hyp(inp.mx, inp.mz), k = L > 1 ? 1 / L : 1, turn = (to, r) => { let d = to - p.face; d = Math.atan2(Math.sin(d), Math.cos(d)); p.face += d * Math.min(1, dt * r); };
-    p.inv = Math.max(0, p.inv - dt); p.cdDash = Math.max(0, p.cdDash - dt); p.buf = inp.atk ? 0.35 : Math.max(0, p.buf - dt); if (p.ground || p.swim) { p.air = 0; p.fuel = Math.min(1.5, p.fuel + dt * 2); }
+    p.inv = Math.max(0, p.inv - dt); p.cdDash = Math.max(0, p.cdDash - dt); p.buf = inp.atk ? 0.35 : Math.max(0, p.buf - dt); if (p.ground || p.swim) { p.air = 0; p.fuel = Math.min(1.5 + 3.5 * F, p.fuel + dt * 2 * (1 + F)); }
     if (p.ride) { surf(G, inp, dt, L, k, turn); } else {
     if (inp.dash && !p.dead && p.cdDash <= 0 && !p.climb && (p.ground || p.swim || p.air < 1)) { // roulade au sol, élan en l'air ; coupe la frappe en cours
       const a = L > 0.1 ? Math.atan2(inp.mx, inp.mz) : p.face, up = !p.ground && !p.swim; if (up) p.air++; p.roll = { t: 0, T: up ? 0.28 : 0.58, dx: Math.sin(a), dz: Math.cos(a), up }; p.face = a; p.atk = 0; p.buf = 0; if (p.cast && !p.cast.held) p.cast = null; p.cdDash = p.roll.T + 0.12; p.inv = 0.4; G.ev.push(['dash', up]);
@@ -239,17 +244,17 @@
       grab.t += dt; const e = Math.min(1, grab.t / grab.T), u = ease(0, 0.7, e), f = ease(0.45, 1, e); p.x = mix(grab.x0, grab.x1, f); p.z = mix(grab.z0, grab.z1, f); p.y = mix(grab.y0, grab.y1, u); p.vx = p.vz = p.vy = 0; if (e >= 1) { p.climb = null; p.ground = true; p.vx = Math.sin(p.face) * 3; p.vz = Math.cos(p.face) * 3; } p.speed = 0;
     } else {
       const can = !p.swim && !p.ground && !p.roll && !p.dead; p.fly = can && !!inp.hold && p.coyote < 0 && (p.vy < 3 || p.fly) && !(mv && p.mv === 5) && (G.sand || p.fuel > 0);
-      const sp = p.dead ? 0 : (inp.run ? 8.4 : 5.8) * (p.swim ? 0.55 : 1) * (p.fly ? (G.sand ? 1.9 : 1.15) : 1) * (mv ? 0.22 : 1) * (p.cast ? 0.4 : 1), grip = p.ground ? 12 : p.fly ? 3.5 : 4.5; let wx = inp.mx * k * sp, wz = inp.mz * k * sp, g1 = grip;
+      const sp = p.dead ? 0 : (inp.run ? 8.4 : 5.8) * (1 + 0.25 * F) * (p.swim ? 0.55 : 1) * (p.fly ? (G.sand ? 1.9 : 1.15) * (1 + 0.55 * F) : 1) * (mv ? 0.22 : 1) * (p.cast ? 0.4 : 1), grip = p.ground ? 12 : p.fly ? 3.5 : 4.5; let wx = inp.mx * k * sp, wz = inp.mz * k * sp, g1 = grip;
       if (mv && mv.step && p.mt > mv.s0 && p.mt < mv.s1) { const v = mv.run ? mv.step : p.tgt ? clamp((hyp(p.tgt.x - p.x, p.tgt.z - p.z) - p.tgt.r - W.reach * 0.4) * 9, 0, 9.5) : mv.step; wx += Math.sin(p.face) * v; wz += Math.cos(p.face) * v; g1 = 26; } // pas d'attaque
       p.vx += (wx - p.vx) * Math.min(1, dt * g1); p.vz += (wz - p.vz) * Math.min(1, dt * g1);
       if (p.roll) { const r = p.roll; r.t += dt; const v = r.up ? 17 * (1 - 0.35 * r.t / r.T) : 11 * (1 - 0.55 * Math.pow(r.t / r.T, 2)); p.vx = r.dx * v; p.vz = r.dz * v; if (r.up) p.vy = Math.max(p.vy, 0.6); if (r.t >= r.T) p.roll = null; }
       if (L > 0.1 && !mv && !p.cast && !p.roll && !p.dead) turn(Math.atan2(inp.mx, inp.mz), 11);
       p.coyote = p.ground ? 0.12 : p.coyote - dt; if (p.ground || p.swim) p.jumps = 0;
       if (inp.jump && !p.dead && !(mv && p.mt < mv.h1)) {
-        if (p.coyote > 0 || p.swim) { p.vy = 8.4; p.ground = false; p.coyote = 0; p.jumps = 1; p.atk = 0; p.roll = null; G.ev.push(['jump', 1]); }
-        else if (p.jumps < 2) { p.vy = 8; p.jumps = 2; G.ev.push(['jump', 2]); }
+        if (p.coyote > 0 || p.swim) { p.vy = 8.4 * (1 + 0.27 * F); p.ground = false; p.coyote = 0; p.jumps = 1; p.atk = 0; p.roll = null; G.ev.push(['jump', 1]); }
+        else if (p.jumps < 2) { p.vy = 8 * (1 + 0.27 * F); p.jumps = 2; G.ev.push(['jump', 2]); }
       }
-      if (p.fly) { p.vy += ((G.sand ? 8.5 : 3) - p.vy) * Math.min(1, dt * 5); p.fuel -= dt; if (!p.jumps) p.jumps = 1; } else p.vy -= 21 * dt; if (mv && p.mv === 5) p.vy = p.mt < 0.16 ? 1.5 : -27;
+      if (p.fly) { p.vy += (mix(G.sand ? 8.5 : 3, L > 0.3 ? cap(p, sp) : G.sand ? 11 : 6, F) - p.vy) * Math.min(1, dt * 5); p.fuel -= dt; if (!p.jumps) p.jumps = 1; } else p.vy -= 21 * dt; if (mv && p.mv === 5) p.vy = p.mt < 0.16 ? 1.5 : -27;
       const ox = p.x, oz = p.z, wasY = p.y, carry = p.ground && p.on && p.on.mv ? p.on : null;
       p.x += (p.vx + (carry ? carry.vx : 0)) * dt; p.z += (p.vz + (carry ? carry.vz : 0)) * dt; p.y += p.vy * dt; const wall = push(G, p, R, TALL);
       // Pentes trop raides : on glisse au lieu de grimper
@@ -258,7 +263,7 @@
       // Rebord à portée de main : on s'y hisse
       if (!p.ground && !p.swim && L > 0.3 && p.vy < 5 && !p.dead && !mv && (wall || steep)) { const ux = inp.mx / L, uz = inp.mz / L; let tx, tz, ty = -1e3; if (wall && wall.kind !== 'npc' && (wall.t === 'box' || wall.r > 0.45) && (wall.x - p.x) * ux + (wall.z - p.z) * uz > 0) { tx = p.x + ux * 0.75; tz = p.z + uz * 0.75; ty = wall.y1; } else if (steep) { tx = p.x + ux * 0.9; tz = p.z + uz * 0.9; ty = I.height(tx, tz); } if (ty - p.y > 0.4 && ty - p.y < 1.75) { p.climb = { t: 0, T: 0.3 + (ty - p.y) * 0.16, x0: p.x, y0: p.y, z0: p.z, x1: tx, y1: ty, z1: tz }; p.face = Math.atan2(ux, uz); p.roll = null; G.ev.push(['climb']); } }
       const [g, on] = floor(G, p.x, p.z, Math.max(p.y, wasY)); const was = p.ground, fall = p.vy;
-      if (p.y <= g || (was && p.vy <= 0 && p.y - g < 0.35)) { p.y = g; p.vy = 0; p.ground = true; p.on = on; if (!was && fall < -7) G.ev.push(['land', -fall]); if (mv && p.mv === 5 && p.mt < 9) { p.mt = 9; p.atk = 0.42; if (HO.blast) { const [a, R1, n, dig] = mv.hit || [0.7, 3.6, 4, 0.9]; HO.blast(G, p.x + Math.sin(p.face) * a, p.y, p.z + Math.cos(p.face) * a, R1, n, { dig, mine: true, k: 40 + p.wep }); } } } else { p.ground = false; p.on = null; }
+      if (p.y <= g || (was && p.vy <= 0 && p.y - g < 0.35)) { p.y = g; p.vy = 0; p.ground = true; p.on = on; if (!was && fall < -7) { G.ev.push(['land', -fall]); if (F > 0.5) HO.atterrit(G, -fall, on); } if (mv && p.mv === 5 && p.mt < 9) { p.mt = 9; p.atk = 0.42; if (HO.blast) { const [a, R1, n, dig] = mv.hit || [0.7, 3.6, 4, 0.9]; HO.blast(G, p.x + Math.sin(p.face) * a, p.y, p.z + Math.cos(p.face) * a, R1, n, { dig, mine: true, k: 40 + p.wep }); } } } else { p.ground = false; p.on = null; }
       p.swim = false; if (I.wet(p.x, p.z) && g < I.WATER - 1.05 && p.y < I.WATER - 1.0 && I.inside(p.x, p.z)) { p.swim = true; p.y += (I.WATER - 1.05 - p.y) * Math.min(1, dt * 9); p.vy = Math.max(p.vy, 0); }
       p.speed = hyp(p.vx, p.vz);
     } }
@@ -280,10 +285,11 @@
       if (!m.shot && p.mt >= m.h0 && p.mt <= m.h1) { if (m.re) { const n = Math.floor((p.mt - m.h0) / m.re); if (n !== p.re) { p.re = n; p.hits.clear(); } }
         const reach = m.reach || W.reach, arc = m.arc === undefined ? (W.arc === undefined ? -0.1 : W.arc * 0.7) : m.arc;
         const sx = Math.sin(p.face), sz = Math.cos(p.face);
-        for (const f of G.foes) { const dx = f.x - p.x, dz = f.z - p.z, d = hyp(dx, dz); if (f.hp <= 0 || p.hits.has(f) || d - f.r > reach || Math.abs(f.y - p.y - 1) > 2.6 + f.r || (!m.all && dx * sx + dz * sz < arc * d && d > f.r + 0.6)) continue; p.hits.add(f); HO.hitFoe(G, f, m.dmg * (G.ups > 1 ? 2 : 1), dx / (d || 1), dz / (d || 1), m.kick || 9); if (m.lift && f.kind === 'drone') f.y += 1.2; }
+        for (const f of G.foes) { const dx = f.x - p.x, dz = f.z - p.z, d = hyp(dx, dz); if (f.hp <= 0 || p.hits.has(f) || d - f.r > reach || Math.abs(f.y - p.y - 1) > 2.6 + f.r || (!m.all && dx * sx + dz * sz < arc * d && d > f.r + 0.6)) continue; p.hits.add(f); HO.hitFoe(G, f, m.dmg * (G.ups > 1 ? 2 : 1) * HO.poids(G, f), dx / (d || 1), dz / (d || 1), (m.kick || 9) * (1 + 0.6 * F)); if (m.lift && f.kind === 'drone') f.y += 1.2; }
         for (const q of G.shots) if (hyp(q.x - p.x, q.z - p.z) < reach + 0.3 && !q.mine) { q.mine = true; q.vx *= -1.6; q.vz *= -1.6; q.vy = 0; G.ev.push(['parry', q]); } // renvoyer un tir
         if (HO.cut) HO.cut(G, m, sx, sz);
       }
+      if (F > 0.5 && p.mv === 3 && !m.shot && p.mt >= m.h1 && p.onde !== p.lastAtk) { p.onde = p.lastAtk; HO.onde(G, Math.sin(p.face), Math.cos(p.face)); } // dernier coup d'un enchaînement
     }
     if (inp.act && !p.dead) act(G);
 
@@ -297,6 +303,9 @@
     for (const s of I.shards) if (Math.abs(s.x - p.x) < 1.4 && !G.shards.has(s.id) && hyp(s.x - p.x, s.z - p.z) < 1.4 && Math.abs(s.y - p.y - 0.9) < 1.8) { G.shards.add(s.id); G.ev.push(['shard', s], ['save']); }
     for (const id in HO.PLACES) { const c = HO.PLACES[id]; if (G.check !== id && p.ground && !p.dead && hyp(p.x - c[0], p.z - c[1]) < c[3]) { G.check = id; G.ev.push(['place', id], ['save']); } }
   };
+
+  // Vol en armure : presque à plat en avançant ; lever ou baisser les yeux fait monter ou plonger
+  function cap(p, sp) { const dx = p.aim.x - p.x, dy = p.aim.y - p.y - 1.4, dz = p.aim.z - p.z, d = hyp(dx, dy, dz); return 2.5 + (p.aimed && d > 1 ? clamp((dy / d + 0.24) * sp * 1.1, -12, 12) : 0); }
 
   // Planche stellaire : glisse au-dessus du sol et de l'eau, plane au-dessus des gouffres
   function surf(G, inp, dt, L, k, turn) {
@@ -317,17 +326,17 @@
       f.flash = Math.max(0, f.flash - dt); f.t += dt; const dx = p.x - f.x, dz = p.z - f.z, d = hyp(dx, dz) || 1, boss = f.kind === 'boss', see = !p.dead && d < (boss ? 40 : f.aware ? 24 : 14) && Math.abs(p.y - f.y) < 9;
       if (see) f.aware = true; else if (d > 26) f.aware = false;
       if (f.stun > 0) { f.stun -= dt; f.vx *= Math.exp(-4 * dt); f.vz *= Math.exp(-4 * dt); f.x += f.vx * dt; f.z += f.vz * dt; continue; }
-      let tx = 0, tz = 0, hy = boss ? f.hy : low(f.x, f.z) + 1.5 + Math.sin(f.t * 2) * 0.15; f.cd -= dt;
+      let tx = 0, tz = 0, hy = boss ? f.hy : low(f.x, f.z) + 1.5 + Math.sin(f.t * 2) * 0.15; f.cd -= dt * (1 + (boss ? 0.6 : -0.35) * HO.force(G)); // devant l'armure, une sentinelle hésite et le Gardien s'acharne
       if (see) f.face = Math.atan2(dx, dz);
       if (f.st === 'idle') {
-        if (see) { const want = boss ? 7 : 6, r = (d - want) * 0.8, s = Math.sin(f.t * 0.6 + f.hx) > 0 ? 1 : -1, v = boss ? 3 : 3.4; tx = dx / d * clamp(r, -v, v) - dz / d * s * v * 0.7; tz = dz / d * clamp(r, -v, v) + dx / d * s * v * 0.7;
+        if (see) { const want = boss ? 7 : 6 + 2.5 * HO.force(G), r = (d - want) * 0.8, s = Math.sin(f.t * 0.6 + f.hx) > 0 ? 1 : -1, v = boss ? 3 : 3.4; tx = dx / d * clamp(r, -v, v) - dz / d * s * v * 0.7; tz = dz / d * clamp(r, -v, v) + dx / d * s * v * 0.7;
           if (f.cd <= 0) { f.st = boss ? ['slam', 'volley', 'charge'][f.n++ % 3] : 'aim'; f.tm = boss ? (f.st === 'slam' ? 1 : 0.8) : 0.65; f.ax = dx / d; f.az = dz / d; G.ev.push(['warn', f]); }
         } else { tx = (f.hx + Math.cos(f.t * 0.4) * 3 - f.x) * 0.6; tz = (f.hz + Math.sin(f.t * 0.4) * 3 - f.z) * 0.6; }
       } else if (f.st === 'aim' || f.st === 'volley') {
         if ((f.tm -= dt) <= 0) { const m = f.st === 'volley' ? 2 : 0, base = Math.atan2(dx, dz); for (let i = -m; i <= m; i++) { const a = base + i * 0.26; G.shots.push({ x: f.x + Math.sin(a) * f.r, y: f.y, z: f.z + Math.cos(a) * f.r, vx: Math.sin(a) * 11.5, vz: Math.cos(a) * 11.5, vy: (p.y + 1 - f.y) / d * 11.5, t: 0 }); } G.ev.push(['shoot', f]); f.st = 'idle'; f.cd = boss ? 1.6 - 0.6 * (1 - f.hp / f.max) : 1.9 + Math.random() * 0.8; }
       } else if (f.st === 'slam') { // monte, puis s'écrase : une onde part au ras du sol
         f.tm -= dt; if (f.tm > 0.18) hy = f.hy + 2.6; else hy = f.hy - 1; if (f.tm <= 0) { G.waves.push({ x: f.x, z: f.z, y: G.arena[2] + 0.3, r: 1.5, hit: false }); G.ev.push(['slam', f]); f.st = 'rest'; f.tm = 2.1; }
-      } else if (f.st === 'rest') { hy = f.hy - 0.75; if ((f.tm -= dt) <= 0) { f.st = 'idle'; f.cd = 0.9; } }
+      } else if (f.st === 'rest') { hy = f.hy - 0.75; if ((f.tm -= dt * (1 + 0.4 * HO.force(G))) <= 0) { f.st = 'idle'; f.cd = 0.9; } }
       else if (f.st === 'charge') { f.tm -= dt; if (f.tm > 0) { f.ax = dx / d; f.az = dz / d; tx = -f.ax * 2; tz = -f.az * 2; } else { tx = f.ax * 17; tz = f.az * 17; hy = f.hy - 0.5; if (f.tm < -0.85) { f.st = 'idle'; f.cd = 1.1; } } }
       const a = Math.min(1, dt * (f.st === 'charge' ? 9 : 4)); f.vx += (tx - f.vx) * a; f.vz += (tz - f.vz) * a; f.x += f.vx * dt; f.z += f.vz * dt; f.y += (hy - f.y) * Math.min(1, dt * (f.st === 'slam' && f.tm < 0.18 ? 16 : 4));
       if (boss) { const [cx, cz] = G.arena, q = hyp(f.x - cx, f.z - cz); if (q > 13) { f.x = cx + (f.x - cx) / q * 13; f.z = cz + (f.z - cz) / q * 13; } }
@@ -336,7 +345,7 @@
     }
     for (const s of G.shots) {
       s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.t > 3.2 || s.y < I.height(s.x, s.z)) s.gone = true;
-      if (s.mine) { for (const f of G.foes) if (f.hp > 0 && !s.gone && hyp(f.x - s.x, f.z - s.z) < f.r + 0.5) { s.gone = true; HO.hitFoe(G, f, f.kind === 'boss' && !G.sand ? Math.min(1, f.hp - 1) : 1, 0, 0, 0); } }
+      if (s.mine) { for (const f of G.foes) if (f.hp > 0 && !s.gone && hyp(f.x - s.x, f.z - s.z) < f.r + 0.5) { s.gone = true; HO.hitFoe(G, f, f.kind === 'boss' && !G.sand ? clamp(f.hp - 1, 0, 1) : 1, 0, 0, 0); } }
       else if (hyp(s.x - p.x, s.z - p.z) < 0.62 && Math.abs(s.y - p.y - 0.9) < 1.1) { hurt(G, s.x - s.vx, s.z - s.vz, 1); s.gone = true; }
       if (!s.gone) for (const w of I.touch(s.x, s.z)) if (!w.dead && w.t === 'cyl' && s.y > w.y0 && s.y < w.y1 && hyp(s.x - w.x, s.z - w.z) < w.r) s.gone = true;
       if (s.gone) G.ev.push(['pop', s]);

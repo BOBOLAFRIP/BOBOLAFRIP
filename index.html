@@ -25,9 +25,9 @@
     <button id="imgB">Image et effets<span id="imgN"></span></button>
     <details name="opts"><summary>Commandes</summary>
       <dl class="pc">
-        <dt>Marcher, courir</dt><dd>ZQSD ou flèches, Maj</dd><dt>Regarder, viser</dt><dd>Souris</dd><dt>Sauter</dt><dd>Espace, deux fois pour aller plus loin</dd><dt>Voler</dt><dd>Garder Espace en l’air</dd><dt>Planche</dt><dd>V, puis Maj pour accélérer</dd><dt>Esquiver</dt><dd>C, au sol ou en l’air</dd><dt>Frapper, tirer</dt><dd>Clic gauche ou J, à enchaîner</dd><dt>Changer d’arme</dt><dd>Molette ou A</dd><dt>Pouvoirs</dt><dd>1 à 6, R pour la page suivante, clic droit pour le dernier utilisé</dd><dt>Agir</dt><dd>E, pour parler à un habitant, caresser un animal, ramasser</dd><dt>Arsenal, carte</dt><dd>Tab, G</dd><dt>Pause, quêtes</dt><dd>Échap</dd><dt>Son</dt><dd>M</dd><dt>Ambiance d’image</dt><dd>I</dd></dl>
+        <dt>Marcher, courir</dt><dd>ZQSD ou flèches, Maj</dd><dt>Regarder, viser</dt><dd>Souris</dd><dt>Sauter</dt><dd>Espace, deux fois pour aller plus loin</dd><dt>Voler</dt><dd>Garder Espace en l’air. En armure, lever ou baisser la vue fait monter ou plonger</dd><dt>Planche</dt><dd>V, puis Maj pour accélérer</dd><dt>Esquiver</dt><dd>C, au sol ou en l’air</dd><dt>Frapper, tirer</dt><dd>Clic gauche ou J, à enchaîner</dd><dt>Armure</dt><dd>N pour la mettre ou la retirer, X pour le rayon de poitrine</dd><dt>Changer d’arme</dt><dd>Molette ou A</dd><dt>Pouvoirs</dt><dd>1 à 6, R pour la page suivante, clic droit pour le dernier utilisé</dd><dt>Agir</dt><dd>E, pour parler à un habitant, caresser un animal, ramasser</dd><dt>Arsenal, carte</dt><dd>Tab, G</dd><dt>Pause, quêtes</dt><dd>Échap</dd><dt>Son</dt><dd>M</dd><dt>Ambiance d’image</dt><dd>I</dd></dl>
       <dl class="tel">
-        <dt>Marcher, courir</dt><dd>Joystick à gauche, poussé à fond pour courir</dd><dt>Regarder, viser</dt><dd>Glisser à droite</dd><dt>Voler</dt><dd>Garder le doigt sur Sauter</dd><dt>Planche</dt><dd>Icône à côté de l’arme</dd><dt>Arsenal</dt><dd>Icône aux deux épées, en haut</dd><dt>Agir</dt><dd>Pour parler à un habitant, caresser un animal, ramasser, ou toucher l’étiquette à l’écran</dd><dt>Pouvoirs</dt><dd>Toucher l’icône. Garder le doigt prolonge le Rayon et le Souffle</dd><dt>Autres pouvoirs</dt><dd>Toucher le nom de la page</dd><dt>Changer d’arme</dt><dd>Toucher l’arme</dd><dt>Voyager</dt><dd>Toucher la petite carte</dd><dt>Quêtes</dt><dd>Bouton Pause</dd></dl>
+        <dt>Marcher, courir</dt><dd>Joystick à gauche, poussé à fond pour courir</dd><dt>Regarder, viser</dt><dd>Glisser à droite</dd><dt>Voler</dt><dd>Garder le doigt sur Sauter. En armure, lever ou baisser la vue fait monter ou plonger</dd><dt>Planche</dt><dd>Icône à côté de l’arme</dd><dt>Armure</dt><dd>Icône du plastron pour la mettre ou la retirer. Une fois portée, l’icône voisine tire le rayon de poitrine</dd><dt>Arsenal</dt><dd>Icône aux deux épées, en haut</dd><dt>Agir</dt><dd>Pour parler à un habitant, caresser un animal, ramasser, ou toucher l’étiquette à l’écran</dd><dt>Pouvoirs</dt><dd>Toucher l’icône. Garder le doigt prolonge le Rayon et le Souffle</dd><dt>Autres pouvoirs</dt><dd>Toucher le nom de la page</dd><dt>Changer d’arme</dt><dd>Toucher l’arme</dd><dt>Voyager</dt><dd>Toucher la petite carte</dd><dt>Quêtes</dt><dd>Bouton Pause</dd></dl>
       <p class="hint"><b>Habitants.</b> Sept villages et une ville, Port-Altaïr, sont habités. Un losange doré au-dessus d’une tête : une quête à prendre. Les repères bleus la suivent.</p>
       <p class="hint"><b>Animaux.</b> Approche sans courir et reste calme : les bêtes à quatre pattes se laissent caresser.</p></details>
   </div>
@@ -35,6 +35,7 @@
 
 <div id="hud">
   <div id="info"><div id="life"></div>
+    <div id="suit" role="meter" aria-label="Intégrité de l’armure" aria-valuemin="0" aria-valuemax="100" hidden><i><u></u></i></div>
     <div id="bag"><span class="star"></span><b id="nHeart">0</b><span class="shard"></span><b id="nShard">0</b></div>
     <p id="goal"></p><p id="quest" hidden><b id="qName"></b><span id="qText"></span></p></div>
   <div id="bubbles"></div>
@@ -42,15 +43,15 @@
   <button id="mapB" aria-label="Ouvrir la carte du monde"><canvas id="map" width="240" height="240"></canvas></button>
   <div id="marks"></div><div id="dot"></div><div id="msg"></div><div id="act"><kbd>E</kbd><span id="actT"></span></div>
 </div>
-<div id="magic"><div id="row"><button id="wepB" aria-label="Changer d’arme"></button><button id="rideB" aria-label="Planche stellaire" aria-pressed="false"></button><i id="mana"><u></u></i><button id="pageB" aria-label="Page de pouvoirs suivante"></button></div><div id="powers"></div></div>
+<div id="magic"><div id="row"><button id="wepB" aria-label="Changer d’arme"></button><button id="rideB" aria-label="Planche stellaire" aria-pressed="false"></button><button id="suitB" aria-label="Armure" aria-pressed="false"></button><button id="rayB" aria-label="Rayon de poitrine" hidden></button><i id="mana"><u></u></i><button id="pageB" aria-label="Page de pouvoirs suivante"></button></div><div id="powers"></div></div>
 <div id="talk" role="dialog" aria-live="polite"><b></b><p></p><button id="next">Suite</button></div>
 <div id="tools"><button id="armsB" aria-label="Arsenal"></button><button id="snd" aria-label="Couper ou remettre le son"></button><button id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
 <div id="touch"><div id="zone" aria-label="Joystick de déplacement"><div id="stick"><i></i></div></div>
   <button data-k="jump">Sauter</button><button data-k="atk">Frapper</button><button data-k="dash">Esquive</button><button data-k="act">Agir</button></div>
 <div id="veil"></div>
-<div id="pause" class="sheet"><h2>Pause</h2><div id="log"></div><button id="resume" class="main">Reprendre</button><button id="redo" class="s">Rebâtir le monde</button><button id="mob" class="s">Envoyer des sentinelles</button><button id="bossB" class="s">Appeler le Gardien</button><button id="imgP">Image et effets</button><button id="quit">Revenir au menu</button></div>
+<div id="pause" class="sheet"><h2>Pause</h2><div id="log"></div><button id="resume" class="main">Reprendre</button><button id="redo" class="s">Rebâtir le monde</button><button id="mob" class="s">Envoyer des sentinelles</button><button id="bossB" class="s">Appeler le Gardien</button><p class="hint pc"><b>Armure.</b> N pour la mettre ou la retirer, X pour le rayon de poitrine. Teintes dans l’Arsenal (Tab).</p><p class="hint tel"><b>Armure.</b> Icône du plastron, en bas ; le rayon de poitrine apparaît à côté. Teintes dans l’Arsenal.</p><button id="imgP">Image et effets</button><button id="quit">Revenir au menu</button></div>
 <div id="image" role="dialog" aria-label="Réglages de l’image"></div>
-<div id="arms" class="big"><header><div><h2>Arsenal</h2><p id="armsN"></p></div><button id="toMap">Carte</button><button id="armsX" class="x">Fermer</button></header><h3>Armes</h3><div id="wList" class="cards"></div><div id="pList"></div></div>
+<div id="arms" class="big"><header><div><h2>Arsenal</h2><p id="armsN"></p></div><button id="toMap">Carte</button><button id="armsX" class="x">Fermer</button></header><h3>Armure</h3><p id="aTxt" class="hint"></p><div id="aList" role="group" aria-label="Teinte de l’armure"></div><h3>Armes</h3><div id="wList" class="cards"></div><div id="pList"></div></div>
 <div id="world" class="big"><header><div><h2>Le continent</h2></div><button id="worldX" class="x">Fermer</button></header><div id="wBox"><canvas id="wmap" width="700" height="700" aria-label="Carte du monde"></canvas><div id="wInfo"><h3 id="wName"></h3><p id="wTxt"></p><button id="wGo" class="main">Y aller</button><ul id="legend"><li class="a">Objectif</li><li class="b">Quête d’habitant</li><li class="c">Découvert</li><li class="d">Inexploré</li></ul></div></div></div>
 <div id="end" class="sheet"><h2>Tu rentres chez toi</h2><p id="endP"></p><button id="stay" class="main">Continuer d’explorer</button><button id="back">Revenir au menu</button></div>
 
@@ -98,6 +99,7 @@
 <script src="js/aa.js"></script>
 <script src="js/postfx.js"></script>
 <script src="js/looks.js"></script>
+<script src="js/parure.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/beasts.js"></script>
 <script src="js/bestiary.js"></script>

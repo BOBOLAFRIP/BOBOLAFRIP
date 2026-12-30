@@ -1,13 +1,14 @@
 // Un robot joue l'aventure du début à la fin : node tests/adv.js
 const assert = require('assert'); require('../js/land.js'); require('../js/arsenal.js'); require('../js/adv-core.js'); require('../js/powers.js');
+require('../js/blindage.js');
 const HO = globalThis.HO, I = HO.makeIsland(), hyp = Math.hypot, dt = 1 / 60;
 console.log(`Île : ${I.solids.length} obstacles, ${I.shards.length} éclats`);
 for (const r of HO.ROADS) for (let i = 0; i < r.length - 1; i++) for (let t = 0; t <= 1; t += 0.05) { const x = r[i][0] + (r[i + 1][0] - r[i][0]) * t, z = r[i][1] + (r[i + 1][1] - r[i][1]) * t; assert(I.inside(x, z) && I.height(x, z) > I.WATER, 'chemin noyé'); assert(I.slope(x, z) < 1, 'chemin trop raide'); }
 
-function play(seed) {
+function play(seed, blinde) { // blinde : le robot garde l'armure dès qu'elle est disponible
   let s = seed; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const G = HO.newAdventure(I), p = G.p, st = { deaths: 0, falls: 0, hurt: 0 }, seen = {};
-  const tick = (o) => { HO.stepAdventure(G, Object.assign({ mx: 0, mz: 0, run: true }, o), dt); for (const e of G.ev) { if (e[0] === 'dead') st.deaths++; if (e[0] === 'fell') st.falls++; if (e[0] === 'hurt') st.hurt++; seen[e[0]] = 1; } G.ev.length = 0; assert(Number.isFinite(p.x + p.y + p.z), 'position invalide'); assert(G.t < 1500, 'le robot est bloqué : ' + JSON.stringify([HO.advGoal(G).text, p.x, p.y, p.z])); };
+  const tick = (o) => { HO.stepAdventure(G, Object.assign({ mx: 0, mz: 0, run: true, suit: !!blinde && !p.arm.on && !p.arm.cd }, o), dt); for (const e of G.ev) { if (e[0] === 'dead') st.deaths++; if (e[0] === 'fell') st.falls++; if (e[0] === 'hurt') st.hurt++; if (e[0] === 'encaisse') st.pare = (st.pare || 0) + 1; if (e[0] === 'brise') st.brise = (st.brise || 0) + 1; if (e[0] === 'boss') st.boss = G.t; if (e[0] === 'say' && /Phare/.test(e[1])) st.duel = G.t - st.boss; seen[e[0]] = 1; } G.ev.length = 0; assert(Number.isFinite(p.x + p.y + p.z), 'position invalide'); assert(G.t < 1500, 'le robot est bloqué : ' + JSON.stringify([HO.advGoal(G).text, p.x, p.y, p.z])); };
   const dir = (x, z) => { const d = hyp(x - p.x, z - p.z) || 1; return { mx: (x - p.x) / d, mz: (z - p.z) / d }; };
   let cool = 0; const fight = (r) => { // frappe ce qui est proche, saute les ondes
     cool -= dt; const w = G.waves.some((w) => { const d = hyp(p.x - w.x, p.z - w.z) - w.r; return d > 0 && d < 2.6; }); let f = null, b = r; for (const q of G.foes) { const d = hyp(q.x - p.x, q.z - p.z); if (q.hp > 0 && d < b) { b = d; f = q; } }
@@ -28,7 +29,7 @@ function play(seed) {
   let tries = 0; while (!hop()) assert(++tries < 12, 'îlots infranchissables'); go(I.hearts[2].x, I.hearts[2].z, 1.5); use('heart'); mark(`îlots franchis (${tries} chute(s))`);
   p.x = 64; p.z = 56; p.y = 8; go(I.npc.x, I.npc.z, 2); use('npc'); travel(0, -40); go(I.shrine.x, I.shrine.z + 2.2, 1); use('shrine'); mark('cœurs posés');
   let n = 0; while (!G.q.boss) { tick(fight(60) || dir(0, -60)); assert(++n < 60 * 400, 'boss invincible'); } mark('Gardien vaincu');
-  go(I.gate.x, I.gate.z + 1, 2.2); use('gate'); assert(G.q.done && seen.end); mark(`fin — ${st.hurt} blessures, ${st.deaths} mort(s), ${G.shards.size} éclats`);
+  go(I.gate.x, I.gate.z + 1, 2.2); use('gate'); assert(G.q.done && seen.end); mark(`fin — ${st.hurt} blessures, ${st.deaths} mort(s), ${G.shards.size} éclats, Gardien en ${st.duel.toFixed(0)} s${blinde ? `, ${st.pare || 0} coup(s) encaissé(s), ${st.brise || 0} rupture(s)` : ''}`);
   const again = HO.newAdventure(I, JSON.parse(JSON.stringify(HO.packAdventure(G)))); assert(again.q.done && again.shards.size === G.shards.size, 'sauvegarde');
 }
-for (const s of [7, 1234, 98765]) { console.log('Partie', s); play(s); } console.log('OK');
+for (const s of [7, 1234, 98765]) { console.log('Partie', s); play(s); play(s, true); } console.log('OK');
