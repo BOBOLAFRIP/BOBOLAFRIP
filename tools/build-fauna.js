@@ -1,0 +1,18 @@
+// Fabrique js/beasts.js : modèle chaque espèce (fauna-species.js), réduit, range les sommets sur 28 octets.
+// Usage : node tools/build-fauna.js [espèce,espèce] (sans argument : toutes ; les autres sont reprises du cache)
+const fs = require('fs'), os = require('os'), path = require('path'), { spawn } = require('child_process'), K = require('./fauna-kit.js'), S = require('./fauna-species.js'), { MAT, clamp } = K;
+const CACHE = process.env.FAUNA_CACHE || path.join(os.tmpdir(), 'faune-cache'), OUT = path.join(__dirname, '../js/beasts.js');
+function pack(m) {
+  const n = m.V.length, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let fm = 1e-6; for (const v of m.V) { for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], v.p[i]); hi[i] = Math.max(hi[i], v.p[i]); } if (v.m === MAT.fur) fm = Math.max(fm, v.f); }
+  const s = Math.max(...lo.map((v, i) => hi[i] - v)), b = Buffer.alloc(n * 28 + (m.I[0].length + m.I[1].length) * 2), i8 = (v) => clamp(Math.round(v * 127), -127, 127); let gm = 1e-6; for (const v of m.V) if (v.m !== MAT.fur) gm = Math.max(gm, v.f);
+  m.V.forEach((v, k) => { let o = k * 28; for (let i = 0; i < 3; i++, o += 2) b.writeUInt16LE(Math.round((v.p[i] - lo[i]) / s * 65535), o); b.writeUInt16LE(Math.round(clamp(v.f / (v.m === MAT.fur ? fm : gm), 0, 1) * 65535), o); o += 2; for (let i = 0; i < 3; i++) b.writeInt8(i8(v.n[i]), o++); b.writeInt8(i8(clamp(v.ao === undefined ? 1 : v.ao, 0, 1)), o++); const f = v.flow || [0, 0, -1]; for (let i = 0; i < 3; i++) b.writeInt8(i8(f[i] || 0), o++); b.writeInt8(v.m, o++);
+    for (let i = 0; i < 3; i++) b.writeUInt8(clamp(Math.round(v.c[i] * 255), 0, 255), o++); b.writeUInt8(255, o++); for (let i = 0; i < 4; i++) b.writeUInt8(v.w[i] && i < 3 ? v.w[i][0] : 0, o++); let left = 255; for (let i = 0; i < 4; i++) { const w = i === 3 ? 0 : v.w[i] ? (i === v.w.length - 1 ? left : Math.min(left, Math.round(v.w[i][1] * 255))) : 0; left -= w; b.writeUInt8(w, o++); } });
+  let o = n * 28; for (const l of m.I) for (const i of l) { b.writeUInt16LE(i, o); o += 2; } const J = {}; for (const j in m.J) J[j] = m.J[j].map((v) => +v.toFixed(4));
+  return { name: m.name, rig: m.rig, bones: m.bones, n, i0: m.I[0].length, i1: m.I[1].length, lo: lo.map((v) => +v.toFixed(5)), s: +s.toFixed(5), fur: +fm.toFixed(5), J, meta: m.meta, b: b.toString('base64'), gm };
+}
+if (process.argv[2] === '--un') { const m = pack(S[process.argv[3]]().build(true)); console.log(`${m.name} poil ${m.fur} lueur ${m.gm.toFixed(3)}`); delete m.gm; fs.writeFileSync(path.join(CACHE, m.name + '.json'), JSON.stringify(m)); process.exit(0); }
+fs.mkdirSync(CACHE, { recursive: true }); const all = Object.keys(S), want = process.argv[2] ? process.argv[2].split(',') : all, todo = all.filter((k) => want.includes(k) || !fs.existsSync(path.join(CACHE, k + '.json')));
+const next = () => { const k = todo.shift(); if (!k) return Promise.resolve(); return new Promise((ok, no) => spawn(process.execPath, [__filename, '--un', k], { stdio: 'inherit' }).on('exit', (c) => (c ? no(new Error(k)) : ok()))).then(next); };
+Promise.all(Array.from({ length: Math.max(1, os.cpus().length - 1) }, next)).then(() => {
+  const l = all.map((k) => fs.readFileSync(path.join(CACHE, k + '.json'), 'utf8')); fs.writeFileSync(OUT, `// Formes de la faune, fabriquées par tools/build-fauna.js : ne pas modifier à la main.\nwindow.HO = window.HO || {};\nHO.BEASTS = {};\nfor (const m of [\n${l.join(',\n')}\n]) HO.BEASTS[m.name] = m;\n`); console.log(`js/beasts.js ${(fs.statSync(OUT).size / 1e6).toFixed(2)} Mo, ${l.length} espèces`);
+}).catch((e) => { console.error(e); process.exit(1); });
