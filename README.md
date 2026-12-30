@@ -215,7 +215,7 @@ Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, p
 - `js/people.js` : corps et vêtements des habitants (6 Mo, produit par `tools/build-people.py`)
 - `js/villagers.js` : assemblage, gestes et affichage des habitants
 - `js/audio.js` : moteur de sons (décodage à la demande, place dans l'espace, écho, voix, limiteur) ; `js/bruitages.js` : quel son pour quel geste, quelle matière et quel lieu, ambiances et musique
-- `js/sons.js` (5,7 Mo) et `js/musique.js` (2,1 Mo) : sons enregistrés, lus derrière l'écran de chargement (au premier geste si le son est coupé), décodés un par un au besoin, produits par `tools/build-sons.py` depuis la liste `tools/sons-liste.py`
+- `js/sons.js` (6 Mo) et `js/musique.js` (2,1 Mo) : sons enregistrés, lus derrière l'écran de chargement (au premier geste si le son est coupé), décodés un par un au besoin, produits par `tools/build-sons.py` depuis la liste `tools/sons-liste.py`
 - `js/regie.js` : qualité automatique (aucun affichage)
 - `js/main.js` : commandes, caméra, interface, boucle
 

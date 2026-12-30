@@ -195,12 +195,12 @@ son('f-ailes', [L(oga + 'wing_flap-2', hp=150), L(oga + 'wing_flap-2', -2, 0.13,
 son('f-pas-lourd', *[[L(ki + 'impactSoft_heavy_00%d' % n, -3, hp=45, v=0.55), L(imp + 'siegeprojectilehit_03', -1, hp=90, lp=3000, t=(0, 0.9), v=v, fo=0.6)] for n, v in ((0, 0.8), (1, 0.72), (2, 0.88))], dur=1.4, hz=24000)
 
 # ---------------------------------------------------------------- Lieux : lits en boucle, puis petits événements semés au hasard
-lit('a-foret', 18, L('X:tilesets/birch_forest/sounds/day', hp=170, t=(2, 22)), L('Z:resource/foraging/leaves_09', -13, hp=400, lp=6000, t=(0.2, 2.9), rep=19.5, fi=0.3, fo=0.3, v=0.8), cible=-26, x=1.5)
+lit('a-foret', 32, L('X:tilesets/birch_forest/sounds/day', hp=170, t=(1, 35.4)), L('Z:ambient/weather/windleaves_10', -13, hp=400, lp=6000, t=(0.4, 4.6), rep=33.8, fi=1.5, fo=1.5, v=0.6), cible=-26, x=1.5, plat=6)
 lit('a-dunes', 14, L('X:tilesets/desert2/sounds/day', hp=110, rep=16, v=0.9), L('X:tilesets/winter/sounds/wind', -6, hp=300, t=(8, 24)), cible=-25, x=1.5)
 lit('a-neige', 16, L('X:tilesets/winter/sounds/wind', hp=130, t=(5, 23)), L('X:tilesets/winter_forest/sounds/wind', -5, hp=300, t=(1, 19)), cible=-25, x=1.5)
 lit('a-lave', 14, L('M:env_sounds/sounds/env_sounds_lava.1', hp=60, rep=16), L('X:tilesets/hell/sounds/hell', 1, hp=350, t=(3, 19)), L('M:fire/sounds/fire_small', -2, hp=350, rep=16), cible=-25, x=1.5, plat=1)
-lit('a-marais', 16, L('X:tilesets/fernland/sounds/night', hp=320, lp=5500, t=(4, 21.8)), L('M:env_sounds/sounds/env_sounds_water.1', -10, hp=300, rep=17.8), cible=-27, x=1.5)
-lit('a-prisme', 10, L('P:ambi_glass_hum', hp=90, lp=1400, t=(0.3, 9.6), v=0.8), L('X:tilesets/winter/sounds/wind', -2, hp=500, t=(12, 24), v=1), cible=-27, x=1.5)
+lit('a-marais', 30, L('X:tilesets/fernland/sounds/night', hp=320, lp=5500, t=(4, 36)), L('Z:ambient/water/river_slow_21', -12, hp=400, lp=4000, t=(1, 23), v=0.68), cible=-27, x=1.5)
+lit('a-prisme', 21, L('P:ambi_glass_hum', hp=90, lp=1400, t=(0.3, 9.6), v=0.8, fo=2), L('P:ambi_glass_hum', 0, 9.6, hp=90, lp=1400, t=(0.3, 9.6), v=0.7, inv=True, fi=2), L('X:tilesets/winter/sounds/wind', -2, hp=500, t=(4, 28), v=1), cible=-27, x=1.5, plat=2)
 lit('a-village', 27, L('Z:ambient/building/amb_trade_13', hp=140, t=(0.5, 19.8), fo=2), L('Z:ambient/building/amb_trade_11', 0, 17.6, hp=140, t=(3, 14.8), fi=2), cible=-26, x=1.5, plat=1.5)
 lit('a-ville', 33, L(fsd + 'traffic-3', hp=100, lp=3800, t=(0.3, 14.6), fi=1, fo=2), L(fsd + 'traffic-5', -2, 12.4, hp=130, lp=3800, t=(0.2, 10.4), fi=2, fo=2), L(fsd + 'traffic-2', 0, 20.8, hp=110, lp=3800, t=(0.2, 14.8), fi=2, fo=1), cible=-25, x=1.5, plat=1.5) # trois rues bout à bout, passages aplanis
 lit('a-foule', 25, L(oga + 'crowd-1', hp=180, t=(0.6, 14.4), fi=0.5, fo=2), L(oga + 'crowd-1', 0, 12.4, hp=180, t=(0.6, 14.2), v=0.94, fi=2, fo=0.5), L('U:sounds/main_square', -2, hp=200, t=(0.1, 8.4), rep=26.8), cible=-25, x=1.5, plat=1)
