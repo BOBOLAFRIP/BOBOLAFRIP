@@ -142,6 +142,9 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 - `js/hero.js` : matières et animation des personnages, sentinelles
 - `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, ambiances et panneau Image
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
+- `js/folk.js` : habitants, dialogues et petites quêtes (aucun affichage)
+- `js/people.js` : corps et vêtements des habitants (6 Mo, produit par `tools/build-people.py`)
+- `js/villagers.js` : assemblage, gestes et affichage des habitants
 - `js/audio.js` : musique et bruitages synthétisés
 - `js/main.js` : commandes, caméra, interface, boucle
 
@@ -153,6 +156,8 @@ Les corps, vêtements et textures de peau partent des données de base de [MakeH
 
 La marche et la course suivent des courbes d'angles d'articulations. Les frappes sont décrites par la trajectoire de l'arme ; bras et jambes sont résolus par cinématique inverse, pieds plantés au sol. Tout est calculé en direct, sans capture de mouvement.
 
+Les 72 habitants partent des mêmes données : sept corps, deux peaux chacun, des vêtements taillés par `tools/build-people.py` (mêmes arguments) et des couleurs propres à chacun. Trente-cinq portent un nom, neuf confient une petite quête.
+
 ## Modelage des animaux
 
 Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), changée en maillage puis allégée en deux niveaux de détail. Après une retouche : `node tools/build-fauna.js [espèce,espèce]` (Node seul, rien à installer).
@@ -160,6 +165,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 ## Test
 
 - `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
+- `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les neuf quêtes avec sauvegardes.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 - `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
