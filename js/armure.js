@@ -160,7 +160,7 @@
     { const an = (i, r) => { const a = i / 6 * PI * 2 + PI / 2; return [C(a) * r * 0.94, S(a) * r]; }, rang = (r, z, n, ao) => Array.from({ length: 7 }, (_, i) => { const [x, y] = an(i, r), b = hex.P(x, y); return { p: add(b, [0, 0, 1], z), n: nor([x * n, y * n, 0.02]), o: [0, 0, z + 0.02], b, ao }; }); nappe([rang(0.062, -0.01, 1, 0.4), rang(0.061, 0.018, 1, 0.9), rang(0.056, 0.026, 1, 1), rang(0.044, 0.026, 1, 1), rang(0.037, 0.015, -1, 0.5)], 'chest', ACIER, 0, 0.0, 0.85);
       nappe([rang(0.038, 0.0155, 1, 1), rang(0.019, 0.019, 1, 1), rang(0.0002, 0.021, 1, 1)].map((r) => r.map((v) => Object.assign(v, { n: [0, 0, 1] }))), 'chest', LUM, 5, 0.0, 0.5); }
     plaque(tronc, { u: [(b) => -0.36 + 0.24 * b, (b) => 0.36 - 0.24 * b], v: [(a) => 1.262 - 0.012 * r2(a), 1.142], h: 0.017, coin: 0.01, coins: [1, 1, 0, 0], nx: 4, ny: 4, os: [['chest', 0.4], ['torso', 0.6]], m: BIS, st: 1, relief: (a) => 0.008 * r2(a) });
-    plaque(tronc, { u: [-0.4, 0.4], v: [(a) => 1.472 - 0.016 * r2(a), (a) => 1.415 - 0.02 * r2(a)], h: 0.013, coin: 0.01, nx: 4, ny: 2, os: 'chest', m: ACIER, relief: (a) => 0.006 * r2(a) });
+    plaque(tronc, { u: [(b) => -0.42 + 0.27 * b, (b) => 0.42 - 0.27 * b], v: [(a) => 1.476 - 0.014 * r2(a), (a) => 1.417 - 0.008 * r2(a)], h: 0.013, coin: 0.004, fa: [0.5], fb: [0.5], os: 'chest', m: ACIER, relief: (a) => 0.006 * r2(a) });
     // abdomen : chevrons
     for (let i = 0; i < 3; i++) for (const k of [1, -1]) plaque(tronc, { u: k > 0 ? [0.03, 0.72 - 0.05 * i] : [-0.72 + 0.05 * i, -0.03], v: [(a) => 1.13 - i * 0.043 + 0.034 * (k > 0 ? a : 1 - a), (a) => 1.094 - i * 0.043 + 0.034 * (k > 0 ? a : 1 - a)], h: 0.011, bv: 0.003, nx: 3, ny: 1, os: [['torso', 0.5 - i * 0.2], ['spine', 0.5 + i * 0.2]], m: i === 1 ? ACIER : MAIN });
     // boucle, pagne
@@ -240,9 +240,9 @@
         // microcellules, visibles de près ; usure sur les arêtes
         vec3 mc=nHex((q+sd)/.0031);float mj=smoothstep(.84,1.,mc.z)*fine,mt=(nH(mc.xy)-.5)*fine;
         float us=pl>.5&&rl<4.5&&rl!=3.?smoothstep(.0032,.0002,ed+(N1-.42)*.014+N2*.0012)*.6+smoothstep(.80,.86,nn3(vec3(P.x*150.+P.z*90.,P.y*700.,P.z*130.)))*smoothstep(.55,.68,N1)*.2:0.;
-        ca*=tn*mix(.78,1.12,br)*mix(.82,1.1,N1)*(1.+mt*.22);ca=mix(ca,vec3(.5,.5,.51)*mix(.7,1.,br),us*(rl<.5?0.:.8));
+        ca*=tn*mix(rl==1.?.93:.80,rl==1.?1.04:1.10,br)*mix(.82,1.1,N1)*(1.+mt*.22);ca=mix(ca,vec3(.5,.5,.51)*mix(.7,1.,br),us*(rl<.5?0.:.8));
         if(rl<.5){vec3 tx=nHex((q+sd)/.0085);float bo=smoothstep(.8,.92,tx.z)*(1.-smoothstep(.002,.006,px))*smoothstep(.06,.2,nf);ca*=1.-.6*bo;hb-=bo*.0008;ra+=.1*bo;}
-        lg*=1.-lm;ca*=1.-.74*lg;hb-=lg*.0006*(1.-smoothstep(.00025,.0006,px))+mj*.00012;ra=mix(ra+(br-.5)*.14+mt*.1,.24,us*.5);
+        lg*=1.-lm;ca*=1.-.74*lg;hb-=lg*.0006*(1.-smoothstep(.00025,.0006,px))+mj*.00012;ra=mix(ra+(br-.5)*(rl==1.?.05:.13)+mt*.1,.24,us*.5);
         if(rl==3.){vec2 c=q/w-.5;if(st==5.)lu=0.;else lu=st==4.?1.5*smoothstep(.0,.25,.5-abs(c.x))*smoothstep(1.06,1.17,nF(.9)):st==2.?.35:st==1.&&pl>.5?mix(.12,.8,smoothstep(.5,.2,abs(c.y)))*mix(.55,1.,step(.25,abs(fract(q.x/.0085)-.5))):.8;}
         lu=max(lu,lm*.9);
         // film jeune : métal liquide sombre, aux couleurs de l'armure, parcouru d'ondes
@@ -255,7 +255,7 @@
       emis: `{float vie=uLum*(dm>.3?.55+.45*step(.35,nn3(vec3(uT*11.,sd*7.,1.))):1.),fr=exp(-max(nl,0.)*190.)*(1.-smoothstep(.03,.05,nl)),jo=pl*exp(-(n0-.115)*(n0-.115)*2066.);vec3 bl=mix(uL,vec3(1.),.25);
         totalEmissiveRadiance+=uL*vie*lu*1.9+bl*fr*(1.3+.8*smoothstep(.6,1.,ce.z))+uL*jo*(smoothstep(.004,.0,ed)*step(.0002,ed)*2.4+lg*1.8+.03);
         if(jeune>0.){vec3 vr=normalize(vViewPosition),rr=reflect(-vr,normal);float re=smoothstep(.05,.75,rr.y+.35*rr.x)*.55+smoothstep(.93,.99,rr.y)*.8+pow(1.-saturate(dot(vr,normal)),3.)*.5;totalEmissiveRadiance+=mix(mix(uA,uB,.45)*1.3,vec3(.55,.6,.66),.22)*re*jeune*(1.-fr);} // reflets de métal liquide, même à l'ombre
-        if(uV>0.){float dv=distance(vRest,vec3(0.,1.335,.05))-(1.-uV)*1.75;totalEmissiveRadiance+=uL*uV*(exp(-dv*dv*34.)*(lg*2.4+pl*smoothstep(.0035,.0,ed)*1.2+.03)+lg*.3)*mix(1.,.45,smoothstep(.0012,.006,px));} // verrouillage : l'éclat court le long des joints, du cœur aux extrémités
+        if(uV>0.){float dv=distance(vRest,vec3(0.,1.335,.05))-(1.-uV)*1.75;totalEmissiveRadiance+=uL*uV*(exp(-dv*dv*34.)*(lg*2.4+pl*smoothstep(.0035,.0,ed)*1.2+.03)+lg*.3)*clamp(.0016/px,.14,1.);} // verrouillage : l'éclat court le long des joints, du cœur aux extrémités
         if(uHt.w>0.){float dh=distance(vWP,uHt.xyz),on=dh-(1.-uHt.w)*.75;totalEmissiveRadiance+=uL*uHt.w*(exp(-on*on*90.)*(.25+1.8*smoothstep(.72,.95,ce.z))+exp(-dh*dh*40.)*1.2);} // coup reçu : une onde de cellules part du point touché
 
         if(pl>.5&&dm>.02&&tr>0.)totalEmissiveRadiance+=mix(uL,vec3(1.,.35,.08),.7)*smoothstep(.02,.0,tr)*(.3+nn3(vec3(P*60.+uT*2.)))*.9*smoothstep(.02,.15,dm)+vec3(1.,.4,.1)*cr*.5*dm;
@@ -292,13 +292,13 @@
   function faisceau(u) { // rayon de poitrine. aC.y : 0 gaine, 1 âme, 2 éclats, 3 halo autour du pilote, 4 anneaux d'onde, 5 étoile d'impact. Axe z, longueur dans uD
     const g = [], c = [], I = []; let n = 0; let N = 14; const nappe = (J) => { for (let j = 0; j < J - 1; j++) for (let i = 0; i < N; i++) { const k = n + j * (N + 1) + i; I.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); } n += J * (N + 1); };
     const tube = (r, k) => { for (let j = 0; j <= 14; j++) for (let i = 0; i <= N; i++) { const a = i / N * PI * 2; g.push(C(a) * r, S(a) * r, 0); c.push(Math.pow(j / 14, 1.6), k, a, 0); } nappe(15); }, boule = (r, z, k) => { for (let j = 0; j <= 6; j++) for (let i = 0; i <= N; i++) { const a = i / N * PI * 2, b = j / 6 * PI; g.push(S(b) * C(a) * r, S(b) * S(a) * r, C(b) * r); c.push(z, k, a, 0); } nappe(7); }, disque = (r0, r1, k, w) => { for (const r of [r0, r1]) for (let i = 0; i <= N; i++) { const a = i / N * PI * 2; g.push(C(a) * r, S(a) * r, 0); c.push(w, k, a, r === r0 ? 0 : 1); } nappe(2); };
-    tube(0.21, 0); tube(0.062, 1); boule(0.15, 0, 2); boule(0.5, 1, 2); N = 36; disque(0.001, 1.35, 3, 0); for (let i = 0; i < 5; i++) disque(0.86, 1, 4, i / 5); disque(0.001, 1.7, 5, 1); const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(g, 3)); geo.setAttribute('aC', new T3.Float32BufferAttribute(c, 4)); geo.setIndex(I);
+    tube(0.26, 0); tube(0.075, 1); boule(0.15, 0, 2); boule(0.5, 1, 2); N = 36; disque(0.001, 1.9, 3, 0); for (let i = 0; i < 5; i++) disque(0.88, 1, 4, i / 5); disque(0.001, 2.6, 5, 1); const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(g, 3)); geo.setAttribute('aC', new T3.Float32BufferAttribute(c, 4)); geo.setIndex(I);
     const m = new T3.Mesh(geo, new T3.ShaderMaterial(Object.assign({ side: T3.DoubleSide, uniforms: { uD: u.uD, uRay: u.uRay, uCo: u.uCo, uL: u.uL, uT: u.uT }, vertexShader: `attribute vec4 aC;uniform float uD,uRay,uCo,uT;varying vec4 vC;varying float vF,vZ;
       void main(){vC=aC;vec3 p=position,n;float z=aC.x*uD,k=aC.y;vF=1.;
         if(k<1.5){float w=smoothstep(0.,.5,z);p.xy*=uRay*mix(.4,1.,w)*(1.+.012*z)*(1.+.10*sin(z*5.-uT*60.)+.06*sin(z*13.-uT*95.));n=vec3(cos(aC.z),sin(aC.z),0.);}
         else if(k<2.5){p*=uRay*(1.+.14*sin(uT*50.));n=normalize(position);}
         else if(k<3.5){p*=mix(.55,1.,uRay)*(1.+.05*sin(uT*47.));z=.30;}
-        else if(k<4.5){float f=fract(aC.x+uT*1.5);z=.3+f*min(uD,24.);p.xy*=(.30+.62*sqrt(f))*uRay;vC.x=f;if(uRay<.05){f=fract(aC.x-uT*2.2);z=.25;p.xy=position.xy*(.15+1.2*f);vC.x=1.-f;}} // avant le tir, les anneaux se resserrent sur le cœur
+        else if(k<4.5){float f=fract(aC.x+uT*1.5);z=.3+f*min(uD,24.);p.xy*=(.45+1.25*sqrt(f))*uRay;vC.x=f;if(uRay<.05){f=fract(aC.x-uT*2.2);z=.25;p.xy=position.xy*(.15+1.2*f);vC.x=1.-f;}} // avant le tir, les anneaux se resserrent sur le cœur
         vec4 mv=modelViewMatrix*vec4(vec3(0.,0.,z)+(k>4.5?vec3(0.):p),1.);if(k>4.5)mv.xyz+=vec3(p.xy*uRay*(1.+.12*sin(uT*41.)),.5);
         if(k<2.5)vF=abs(dot(normalize(normalMatrix*n),normalize(-mv.xyz)));vZ=z;gl_Position=projectionMatrix*mv;}`,
       fragmentShader: `uniform vec3 uL;uniform float uRay,uCo,uT;varying vec4 vC;varying float vF,vZ;void main(){vec3 c;float k=vC.y;
