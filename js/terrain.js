@@ -45,6 +45,7 @@
       if (!t.m) { t.m = new T3.Mesh(g, mat); t.m.castShadow = L < 2; t.m.receiveShadow = true; t.m.visible = false; t.m.matrixAutoUpdate = false; scene.add(t.m); }
       if (low && !t.w && t.w !== 0) water(t, x0, z0, step); else if (!low) t.w = 0; t.built = true; t.stale = false; builds++;
     }
+    const champ = new T3.Frustum(), mv = new T3.Matrix4();
     function water(t, x0, z0, step) { // un lac = les mailles de 4 × 4 où le sol d'origine passe sous l'eau
       const P = [], D = [], k = 4; for (let j = 0; j < N; j += k) for (let i = 0; i < N; i += k) { let low = false; for (let b = 0; b <= k; b++) for (let a = 0; a <= k; a++) if (h0[(j + b) * V1 + i + a] < I.WATER) low = true; const x = x0 + i * step, z = z0 + j * step, s = k * step, cx = x + s / 2, cz = z + s / 2; if (!low || I.rim(cx, cz) < 4 || (Math.hypot(cx, cz) < 100 && Math.hypot(cx - 3, cz - 14) > 46)) continue; for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) { P.push(x + a * s, I.WATER, z + b * s); D.push(I.WATER - h0[(j + b * k) * V1 + i + a * k]); } }
       if (!P.length) { t.w = 0; return; } const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(P, 3)); g.setAttribute('deep', new T3.Float32BufferAttribute(D, 1)); g.computeBoundingSphere(); t.w = new T3.Mesh(g, wmat); t.w.layers.set(HO.ONLY_MAIN); t.w.renderOrder = 1; t.w.visible = false; scene.add(t.w);
@@ -70,6 +71,7 @@
       },
       // Sol modifié : la tuile fine et la fenêtre tout de suite, les tuiles grossières ensuite
       refresh(set) { for (const c of set) { if (at[(c.j & 7) * 8 + (c.i & 7)] === c) paint(c); const t = tiles.get(c.j * 256 + c.i); if (t && t.built) build(t); for (let L = 1; L <= 3; L++) { const u = tiles.get(L * 65536 + (c.j >> L) * 256 + (c.i >> L)); if (u && u.built) u.stale = true; } } },
+      eauVue(cam) { cam.updateMatrixWorld(); champ.setFromProjectionMatrix(mv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const t of shown) if (t.w && champ.intersectsSphere(t.w.geometry.boundingSphere)) return true; return false; }, // de l'eau dans le champ ?
       wetNear(x, z, r) { for (const c of at) if (c && c.wet > 12 && Math.abs(c.x + CW / 2 - x) < r && Math.abs(c.z + CW / 2 - z) < r) return true; return false; }, count: () => shown.size,
       // Carte du monde, peinte par lignes : n pixels de côté
       atlas(ctx, n, a, b) { const p = ctx.createImageData(n, b - a), S = I.HALF * 2, e = S / n; for (let j = a; j < b; j++) for (let i = 0; i < n; i++) { const x = (i + 0.5) * e - I.HALF, z = (j + 0.5) * e - I.HALF; if (I.rim(x, z) < 0.5) continue; const h = I.height0(x, z), q = ((j - a) * n + i) * 4, g = I.biome(x, z), l = clamp(0.82 + (h - I.height0(x + e * 0.6, z + e * 0.6)) * 0.055 + Math.min(0.4, h * 0.0026), 0.35, 1.35); let c = [0, 0, 0]; for (let k = 0; k < 6; k++) for (let m = 0; m < 3; m++) c[m] += INK[k][m] * g[k]; if (h < I.WATER) c = [46, 118, 132]; else if (I.lavaAt(x, z)) c = [255, 110, 30]; p.data[q] = c[0] * l; p.data[q + 1] = c[1] * l; p.data[q + 2] = c[2] * l; p.data[q + 3] = 255; } ctx.putImageData(p, 0, a); },
