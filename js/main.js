@@ -208,7 +208,7 @@
 
   const talk = { on: false, lines: [], i: 0, n: 0 }; function hushTalk() { talk.on = false; $('talk').classList.remove('on'); body.classList.remove('talking'); }
   function openTalk(who, lines) { Object.assign(talk, { on: true, lines: lines.map(HO.fr), i: 0, n: 0 }); $('talk').firstElementChild.textContent = who; $('talk').classList.add('on'); body.classList.add('talking'); letGo(); }
-  function nextLine() { const l = talk.lines[talk.i]; if (talk.n < l.length) { talk.n = l.length; return; } if (++talk.i >= talk.lines.length) return hushTalk(); talk.n = 0; } $('next').addEventListener('click', (e) => { e.stopPropagation(); nextLine(); });
+  function nextLine() { const l = talk.lines[talk.i]; if (!l) return hushTalk(); if (talk.n < l.length) { talk.n = l.length; return; } if (++talk.i >= talk.lines.length) return hushTalk(); talk.n = 0; } $('next').addEventListener('click', (e) => { e.stopPropagation(); nextLine(); });
   let sayT = 0; const say = (t, d) => { $('msg').textContent = HO.fr(t); $('msg').className = 'on'; sayT = d || 2; };
     let lifeKey = '', manaWas = -1, wepWas = -1, rideWas = null, acting; const mc = $('map').getContext('2d'), marks = [];
   function hud(dt) {
