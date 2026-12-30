@@ -79,4 +79,9 @@ body[data-screen=arms] #tools,body[data-screen=world] #tools{visibility:hidden}
 .sheet .hint.pc,.sheet .hint.tel{margin:2px 0}
 @media(max-width:700px) and (orientation:portrait){.touch #act{bottom:calc(348px + var(--sb))}}@media(max-width:700px) and (max-height:720px) and (orientation:portrait){.touch #act{bottom:calc(326px + var(--sb))}}
 @media(max-height:480px){.touch #row #suitB,.touch #row #rayB,.touch #row #rideB{width:44px}#suit i{width:112px;height:9px}#pause .hint{grid-column:1/-1}}
+/* Bulle d'aide : montre un bouton du doigt, une seule fois */
+#hud>#bulle{position:fixed;left:0;top:0;z-index:2;width:max-content;max-width:min(270px,calc(100vw - 24px));padding:9px 14px 10px;border-radius:9px;background:#0d1c24f2;box-shadow:0 0 0 2px var(--sea),0 6px 20px #0007;text-shadow:none;font-size:15px;line-height:1.25;opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}#hud>#bulle.on{opacity:1;visibility:visible}#bulle b{display:block;font-size:17px}#bulle::after{content:"";position:absolute;left:var(--f);top:100%;width:14px;height:14px;margin:-6px 0 0 -7px;background:#0d1c24;box-shadow:2px 2px 0 var(--sea);transform:rotate(45deg)}#bulle.bas::after{top:0;margin-top:-8px;transform:rotate(225deg)}#bulle.cote::after{left:100%;top:50%;margin:-7px 0 0 -6px;transform:rotate(-45deg)}
+@media(max-width:700px) and (orientation:portrait){.touch #msg{top:max(25%,calc(179px + var(--st)))}#talk{grid-template-columns:1fr}#talk b{grid-column:auto}#talk #next{justify-self:end}}
+@media(max-height:480px){#hud>#bulle{padding:5px 12px 6px;font-size:14px}#bulle b{font-size:15px}}.nc{white-space:nowrap}
+.touch #bulle.on:not(.bas):not(.cote)~#act{display:none}.big{background:#0d1c24}
 @media(prefers-reduced-motion:reduce){#suitB.neuf{animation:none;box-shadow:inset 0 0 0 2px var(--lum,#7fe9ff)}}

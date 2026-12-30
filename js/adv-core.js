@@ -199,7 +199,7 @@
   };
 
   const TALK = {
-    first: ['Tiens, un pilote vivant ! J’ai vu ton vaisseau tomber du ciel. Moi, c’est Orso, gardien de cette île.', 'Ton moteur est mort, mais le vieux portail du temple peut te ramener chez toi. Il lui faut trois cœurs d’étoile.', 'Le premier dort au cercle des monolithes, à l’ouest. Écoute les runes, puis réponds-leur dans le même ordre.', 'Le deuxième est tenu par des sentinelles, à l’est. Ta lame suffira si tu bouges sans arrêt.', 'Le dernier flotte au bout des îlots, au sud-est. Saute deux fois pour aller plus loin. Et reviens te reposer au feu !'],
+    first: ['Tiens, un pilote vivant ! J’ai vu ton vaisseau tomber du ciel. Moi, c’est Orso, gardien de cette île.', 'Ton moteur est mort, mais le vieux portail du temple peut te ramener chez toi. Il lui faut trois cœurs d’étoile.', 'Le premier dort au cercle des monolithes, à l’ouest. Écoute les runes, puis réponds-leur dans le même ordre.', 'Le deuxième est tenu par des sentinelles, à l’est. Ta lame suffira si tu bouges sans arrêt.', 'Le dernier flotte au bout des îlots, au sud-est. Saute deux fois pour aller plus loin. Et reviens te reposer au feu !', 'Ce cristal sur ta poitrine ? Une armure de nanites. Enfile-la : ta force doublera. Et loin à l’est, dans la grande ville de Port-Altaïr, le Nexus saura la renforcer.'],
     hearts: ['Il te manque encore des cœurs. Suis les repères lumineux, et rapporte-moi des éclats : j’en fais des merveilles.'],
     temple: ['Trois cœurs ! Je n’y croyais plus. Porte-les au temple, tout au nord. Méfie-toi : le Gardien ne dort que d’un œil.'],
     boss: ['Quand le Gardien frappe le sol, saute par-dessus l’onde. Puis frappe-le : il met du temps à se relever.'],

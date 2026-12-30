@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hors Orbite</title>
-<meta name="claude:search" content="Hors Orbite: 3D third-person adventure game in French. A stranded pilot explores a floating continent over 4 km wide with 6 biomes, 28 sanctuaries and a futuristic city with traffic. 12 weapons, 24 powers (meteor, tornado, volcano, tidal wave), hoverboard, world map with fast travel. 92 inhabitants to talk to in villages and in the city, 12 small quests, 27 animal species, most can be petted. Fully destructible sandbox mode. ReShade-like image presets and sliders, SMAA, FXAA or TAA anti-aliasing, ray-traced light, detailed painted textures. Keyboard and mouse, gamepad or touch.">
+<meta name="claude:search" content="Hors Orbite: 3D third-person adventure game in French. A stranded pilot explores a floating continent over 4 km wide: 6 biomes, 28 sanctuaries, villages and a big futuristic city with traffic and shops to enter. Nanotech armour that forms over the body on demand: double strength, longer flight, chest beam, 4 colours. 12 weapons, 24 powers (meteor, tornado, volcano), hoverboard, world map with fast travel. 92 inhabitants, 12 small quests, 27 animal species. Fully destructible sandbox mode. Image presets, anti-aliasing, ray-traced light. Keyboard and mouse, gamepad or touch.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0d1c24">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Cinzel:wght@600&display=swap" media="print" onload="this.media='all'">
@@ -16,9 +16,9 @@
 
 <main id="menu">
   <h1>Hors Orbite</h1>
-  <p id="pitch">Ton vaisseau s’est écrasé sur un continent suspendu entre les nuages. Trouve trois cœurs d’étoile, rallume le Phare et rentre chez toi. En chemin : des villages, une grande ville et sa circulation, des habitants et leurs quêtes, et vingt-sept espèces d’animaux.</p>
+  <p id="pitch">Ton vaisseau s’est écrasé sur un continent suspendu entre les nuages. Trouve trois cœurs d’étoile, rallume le Phare et rentre chez toi. En chemin : une armure de nanites qui double ta force, <span class="nc">Port-Altaïr</span> et ses navettes, des villages et vingt-sept espèces d’animaux.</p>
   <button id="go" class="main">Partir à l’aventure</button>
-  <button id="sandB"><b>Bac à sable</b><span>12 armes, 24 pouvoirs, et tout se détruit</span></button>
+  <button id="sandB"><b>Bac à sable</b><span>12 armes, 24 pouvoirs. Casse tout, même la ville</span></button>
   <div id="opts">
     <button id="fresh">Nouvelle partie</button>
     <details name="opts"><summary>Graphismes<span id="gfxN"></span></summary><div id="gfx" class="seg"></div><p id="gfxT" class="hint"></p></details>
@@ -41,9 +41,9 @@
   <div id="bubbles"></div>
   <div id="boss"><b>Le Gardien</b><i><u></u></i></div>
   <button id="mapB" aria-label="Ouvrir la carte du monde"><canvas id="map" width="240" height="240"></canvas></button>
-  <div id="marks"></div><div id="dot"></div><div id="msg"></div><div id="act"><kbd>E</kbd><span id="actT"></span></div>
+  <div id="marks"></div><div id="dot"></div><div id="msg"></div><div id="bulle" role="status"></div><div id="act"><kbd>E</kbd><span id="actT"></span></div>
 </div>
-<div id="magic"><div id="row"><button id="wepB" aria-label="Changer d’arme"></button><button id="rideB" aria-label="Planche stellaire" aria-pressed="false"></button><button id="suitB" aria-label="Armure" aria-pressed="false"></button><button id="rayB" aria-label="Rayon de poitrine" hidden></button><i id="mana"><u></u></i><button id="pageB" aria-label="Page de pouvoirs suivante"></button></div><div id="powers"></div></div>
+<div id="magic"><div id="row"><button id="wepB" aria-label="Changer d’arme"></button><button id="rayB" aria-label="Rayon de poitrine" hidden></button><button id="suitB" aria-label="Armure" aria-pressed="false"></button><button id="rideB" aria-label="Planche stellaire" aria-pressed="false"></button><i id="mana"><u></u></i><button id="pageB" aria-label="Page de pouvoirs suivante"></button></div><div id="powers"></div></div>
 <div id="talk" role="dialog" aria-live="polite"><b></b><p></p><button id="next">Suite</button></div>
 <div id="tools"><button id="armsB" aria-label="Arsenal"></button><button id="snd" aria-label="Couper ou remettre le son"></button><button id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h3v14H7zM14 5h3v14h-3z"/></svg></button></div>
 <div id="touch"><div id="zone" aria-label="Joystick de déplacement"><div id="stick"><i></i></div></div>
