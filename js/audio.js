@@ -3,7 +3,7 @@
 (function (HO) {
   const A = HO.audio = { on: true }, { clamp } = HO, HZ = 32000, RESERVE = 40e6; // mémoire gardée pour les sons décodés, en octets
   // Familles : voix simultanées, priorité, distance où le son est entier, portée
-  const FAM = { pas: [4, 1, 4, 45], corps: [4, 2, 5, 50], arme: [5, 3, 5, 60], impact: [7, 3, 6, 80], casse: [9, 3, 8, 130], gros: [5, 6, 22, 900], pouvoir: [9, 5, 12, 260], ennemi: [8, 4, 7, 90], armure: [8, 4, 6, 60], ui: [4, 7, 1, 9], bete: [6, 1, 6, 120], lieu: [6, 0, 9, 220], engin: [4, 1, 8, 110] };
+  const FAM = { pas: [4, 1, 4, 45], corps: [4, 2, 5, 50], arme: [5, 3, 5, 60], impact: [7, 3, 6, 80], casse: [9, 3, 13, 170], gros: [5, 6, 22, 900], pouvoir: [9, 5, 12, 260], ennemi: [8, 4, 7, 90], armure: [8, 4, 6, 60], ui: [4, 7, 1, 9], bete: [6, 1, 6, 120], lieu: [6, 0, 9, 220], engin: [4, 1, 8, 110] };
   let ac = null, dec = null, dort = false, somme, maitre, bus, creux, sourd, echo, blanc, voix = [], tour = 0, charge = 0, baisseT = 0; const lits = {}, banque = {}, dernier = {}, L = A.oreille = { x: 0, y: 0, z: 0, rx: 1, rz: 0, dedans: 0, lent: 1, lieu: 'plaine' };
   const son = () => (HO.OPT && HO.OPT.son) || { general: 1, effets: 1, ambiance: 1, musique: 0.6 }, courbe = (v) => Math.pow(clamp(+v || 0, 0, 1), 1.5), vise = (q, v, t) => q.setTargetAtTime(v, ac.currentTime, t);
 
@@ -12,7 +12,7 @@
     if (ac) { reprend(); return; } const K = window.AudioContext || window.webkitAudioContext; if (!K) return; try { ac = new K(); } catch (e) { return; } A.ac = ac;
     const gain = (v, vers) => { const g = ac.createGain(); g.gain.value = v; if (vers) g.connect(vers); return g; }, comp = (s, k, r, a, d) => { const c = ac.createDynamicsCompressor(); c.threshold.value = s; c.knee.value = k; c.ratio.value = r; c.attack.value = a; c.release.value = d; return c; };
     maitre = A.master = gain(0, ac.destination); const doux = ac.createWaveShaper(), n = 4096, T = new Float32Array(n + 1); for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * 2, a = Math.abs(x); T[i] = Math.sign(x) * (a < 0.7 ? a : 0.7 + 0.25 * Math.tanh((a - 0.7) / 0.25)); } doux.curve = T; doux.connect(maitre); // jamais au-delà de 0,95, même sous un immeuble qui tombe
-    const pre = gain(0.5, doux), lim = comp(-5, 0, 20, 0.001, 0.09), serre = comp(-15, 14, 2.6, 0.005, 0.2), post = gain(0.55, lim); lim.connect(pre); serre.connect(post); somme = gain(1, serre);
+    const pre = gain(0.5, doux), lim = comp(-5, 0, 20, 0.001, 0.09), serre = comp(-10, 12, 2.2, 0.005, 0.2), post = gain(0.72, lim), bas = ac.createBiquadFilter(), sub = ac.createBiquadFilter(); lim.connect(pre); serre.connect(post); bas.type = 'lowshelf'; bas.frequency.value = 130; bas.gain.value = -4; sub.type = 'highpass'; sub.frequency.value = 38; bas.connect(sub); sub.connect(serre); somme = gain(1, bas); // les infrasons d'une explosion, muets sur un téléphone, ne mangent pas le reste
     creux = gain(1, somme); sourd = ac.createBiquadFilter(); sourd.type = 'lowpass'; sourd.frequency.value = 20000; sourd.connect(creux); bus = { effets: gain(1, somme), ambiance: gain(1, sourd), musique: gain(0.5, creux) };
     echo = { entree: gain(1), a: null, i: 0, nom: '' }; echo.v = [0, 1].map(() => { const c = ac.createConvolver(), g = gain(0, bus.effets); echo.entree.connect(c); c.connect(g); return { c, g }; });
     const D = window.OfflineAudioContext || window.webkitOfflineAudioContext; try { dec = new D(1, 32, HZ); } catch (e) { dec = ac; } // décodés à 32 kHz : un quart de mémoire en moins
@@ -31,10 +31,12 @@
   let octets = 0, encours = 0; const file = [];
   const case_ = (cle, i) => { const S = HO.SONS && HO.SONS[cle]; if (!S || !S[i]) return null; const b = banque[cle] || (banque[cle] = S.map(() => null)); return b[i] || (b[i] = { cle, i, b: null, d: 0, t: 0, att: null, faux: false }); };
   function demande(q, vite) { if (q.b || q.att || q.faux) return; q.att = []; if (vite) file.unshift(q); else file.push(q); pompe(); }
+  // La compression abîme un peu les deux bouts d'une boucle : la fin se fond en 15 ms vers ce qui précède le début, le retour ne claque pas
+  function raccord(d, T, sr) { const n = Math.floor(sr * 0.015), a = Math.round(T[0] * sr) - n, b = Math.round(T[1] * sr) - n; if (a < 0 || b + n >= d.length) return; for (let i = 0; i < n; i++) { const w = (i + 1) / n; d[b + i] += (d[a + i] - d[b + i]) * w; } }
   function pompe() {
     while (encours < 3 && file.length) {
       const q = file.shift(); encours++; let fait = false; const s = atob(HO.SONS[q.cle][q.i]), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i);
-      const fin = (b) => { if (fait) return; fait = true; encours--; const w = q.att; q.att = null; if (b) { q.b = b; q.t = ac.currentTime; octets += b.length * 4; const d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.012) i++; q.d = Math.max(0, i / b.sampleRate - 0.002); A.nDec = (A.nDec || 0) + 1; for (const f of w) f(q); range(); } else q.faux = true; pompe(); }; // q.d : le silence ajouté par la compression est sauté
+      const fin = (b) => { if (fait) return; fait = true; encours--; const w = q.att; q.att = null; if (b) { q.b = b; q.t = ac.currentTime; octets += b.length * 4; const d = b.getChannelData(0), T = HO.SONS_BOUCLES[q.cle]; if (T) raccord(d, T, b.sampleRate); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.012) i++; q.d = Math.max(0, i / b.sampleRate - 0.002); A.nDec = (A.nDec || 0) + 1; for (const f of w) f(q); range(); } else q.faux = true; pompe(); }; // q.d : le silence ajouté par la compression est sauté
       try { const p = dec.decodeAudioData(u.buffer, fin, () => fin(null)); if (p && p.catch) p.catch(() => fin(null)); } catch (e) { fin(null); }
     }
   }
