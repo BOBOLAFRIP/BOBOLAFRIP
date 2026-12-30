@@ -3,7 +3,7 @@
 (function (HO) {
   const T3 = window.THREE, { clamp } = HO, N = 32, V1 = N + 1, NV = V1 * V1 + 4 * V1;
   // Couleurs du sol pour les rayons et l'herbe (vert dominant = herbe), et pour la carte
-  const TINT = [[0.09, 0.15, 0.05], [0.34, 0.23, 0.12], [0.6, 0.66, 0.76], [0.05, 0.045, 0.05], [0.05, 0.1, 0.05], [0.13, 0.09, 0.2]], INK = [[86, 116, 62], [206, 160, 98], [214, 224, 236], [74, 66, 70], [54, 92, 74], [124, 102, 156]];
+  const TINT = [[0.09, 0.15, 0.05], [0.42, 0.27, 0.135], [0.37, 0.42, 0.51], [0.05, 0.045, 0.05], [0.05, 0.1, 0.05], [0.13, 0.09, 0.2]], INK = [[86, 116, 62], [206, 160, 98], [214, 224, 236], [74, 66, 70], [54, 92, 74], [124, 102, 156]];
   HO.makeTerrain = function (I, scene, tier) {
     const W = 256, CW = I.CW, half = T3.DataUtils.toHalfFloat, hd = new Uint16Array(W * W * 4), at = new Array(64).fill(null), mapC = document.createElement('canvas'); mapC.width = mapC.height = W; const mc = mapC.getContext('2d'), im = mc.createImageData(N, N);
     const ground = new T3.DataTexture(hd, W, W, T3.RGBAFormat, T3.HalfFloatType); ground.magFilter = ground.minFilter = T3.LinearFilter; ground.wrapS = ground.wrapT = T3.RepeatWrapping; ground.needsUpdate = true; const gsize = { value: W * I.cell };

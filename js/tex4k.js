@@ -51,11 +51,11 @@
       float mo=ss(.57,.73,fb(u+.2,6.,6)+.16*f1*step(.4,w1)-.04);c=mix(c,mix(vec3(.05,.072,.022),vec3(.145,.18,.06),gn),mo*.75);h+=mo*.03*gn;
       for(int l=0;l<2;l++){vec4 li=lichen(u+.006*vec2(ch,n),l==0?8.:17.,40.+float(l));if(li.x>0.&&fract(li.y*31.)<.26){vec3 k=pal(fract(li.y*77.),vec3(.42,.41,.34),vec3(.38,.28,.09),vec3(.29,.32,.23));c=mix(c,k*(.55+.7*gn),li.z*ss(.30,.55,gn+li.z*.2)*.7);h+=li.z*.012;}}` },
     // Pierre de taille : traits de ciseau, arêtes ébréchées, mortier
-    pierre: { k: 0.03, cav: 0.8, lib: '', src: `
+    pierre: { k: 0.028, cav: 0.8, lib: CAILLOU, src: `
       vec2 p=u*vec2(4.,8.);p.x+=.5*mod(floor(p.y),2.);vec2 i=floor(p),f=p-i;vec4 k=h4(i,vec2(4.,8.),5.);vec2 e2=min(f,1.-f)*vec2(2.,1.);float e=min(e2.x,e2.y);
       float jag=(fb(u,26.,5)-.5)*.10;float co=length(max(vec2(.16)-e2,0.));float chip=ss(.60,.72,fb(u+.4,13.,5))*.10+k.w*.05*ss(.06,.16,co);float m=ss(.022,.052+chip*.5,e+jag*.55-chip);
       float an=(k.x-.5)*1.5+(k.y>.5?0.:1.4);vec2 d=vec2(cos(an)*f.x*2.+sin(an)*f.y,cos(an)*f.y-sin(an)*f.x*2.);float ci=vn(vec2(d.x*2.1+4.,d.y*.16+4.)*.1+k.xy,vec2(170.,170.));float dash=ss(.40,.62,vn(d*vec2(.9,.12)+k.zw*3.+2.,vec2(26.,37.)));ci=mix(.5,ci,dash);
-      float n=fb(u,18.,7),gn=fb(u,170.,3),bow=ss(0.,.30,e);float fr=k.z>.80?ss(.018,.0,abs(e-.15))*ss(.42,.55,n):0.;float cra=k.w>.78?crack(u+k.xy,5.,.010,6)*ss(.05,.12,e):0.;float pit=ss(.33,.24,vn(u+.3,95.))*.6+ss(.26,.18,vn(u+.6,38.));
+      float n=fb(u,18.,7),gn=fb(u,170.,3),bow=ss(0.,.30,e);float fr=k.z>.80?ss(.018,.0,abs(e-.15))*ss(.42,.55,n):0.;float cra=k.w>.78?crack(u+k.xy,5.,.010,6)*ss(.05,.12,e):0.;vec4 t1=caillou(u,64.,7.),t2=caillou(u+.37,27.,9.);float pit=max(t1.x>0.&&t1.y>.62?t1.z*.8:0.,t2.x>0.&&t2.y>.80?t2.z:0.);
       float st=.52+.13*(k.z-.5)+.05*bow+(ci-.5)*.13+(n-.5)*.26+(gn-.5)*.06-pit*.08-fr*.11-cra*.20;float mor=.17+.20*fb(u,60.,4)+.05*vn(u,420.);h=mix(mor,st,m);
       c=pal(k.x,vec3(.40,.345,.265),vec3(.475,.42,.335),vec3(.40,.37,.325));c*=.62+.66*n;c*=.90+.24*ci;c*=.88+.24*gn;c=mix(c,vec3(.42,.285,.165),ss(.55,.75,fb(u+.17,7.,5))*.4);c*=1.-.40*cra-.35*fr-.25*pit;c+=vec3(.05,.045,.035)*ss(.18,.04,e)*m;
       vec3 mc=vec3(.215,.19,.155)*(.6+.7*vn(u,300.));c=mix(mc,c,ss(.2,.8,m));float mo=ss(.52,.72,fb(u+.6,6.,6)+.10*(1.-m));c=mix(c,mix(vec3(.05,.07,.02),vec3(.15,.18,.06),gn),mo*mix(.75,.42,m));r=mix(.95,mix(.80,.58,ss(.4,.65,n)),m);r=mix(r,.95,mo*.6);` },

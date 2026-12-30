@@ -6,7 +6,7 @@
   HO.makeEau = (tex, ql, u, WATER) => new T3.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: Object.assign({ mBr: { value: tex.bruit } }, u),
     vertexShader: 'attribute float deep;varying float vD;varying vec3 w;void main(){vD=deep;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
     fragmentShader: `varying vec3 w;varying float vD;uniform sampler2D H,mirror,mBr;uniform samplerCube sky;uniform mat4 mirrorM;uniform vec3 sunD,sunC,fogC;uniform float t,S,mirrorOn;
-      void main(){vec3 vd=w-cameraPosition;float dist=length(vd);vec2 p=w.xz;vec4 gd=texture2D(H,p/S+.001953);float loin=smoothstep(100.,118.,dist),dep=mix(w.y-gd.r,vD,loin);if(dist<116.&&(dep<0.||gd.a<0.))discard;dep=max(dep,.015);vd/=dist;
+      void main(){vec3 vd=w-cameraPosition;float dist=length(vd);vec2 p=w.xz;vec4 gd=texture2D(H,p/S+.001953);float loin=smoothstep(100.,118.,dist),dep=mix(w.y-gd.r,vD,loin);if(dist<116.&&(dep<0.||gd.a<0.))discard;dep=max(dep,.015);vd/=dist;float rive=dep/clamp(length(vec2(dFdx(dep),dFdy(dep)))/max(length(vec2(length(dFdx(p)),length(dFdy(p)))),1e-4),.10,1.4);
         vec2 k=texture2D(mBr,p*.031+t*vec2(.0052,.0031)).ba*.55+texture2D(mBr,p*${W1}*.083-t*vec2(.0070,.0112)).ba*.70+texture2D(mBr,p*${W2}*.23+t*vec2(.0190,-.0150)).ba*.75;
         ${ql ? 'k+=texture2D(mBr,p*.71+t*vec2(-.041,.047)).ba*.55*smoothstep(48.,10.,dist);' : ''}
         float am=mix(5.2,2.0,smoothstep(6.,90.,dist))*mix(.45,1.,smoothstep(.05,1.1,dep));vec3 n=normalize(vec3(k.x*am,1.,k.y*am));
@@ -18,7 +18,7 @@
         vec3 o=corps*(.55+.45*max(dot(n,sunD),0.)/.36*.6);float sp=pow(max(dot(r,sunD),0.),mix(900.,220.,smoothstep(8.,120.,dist)));float haut=max(0.,1.-k.x*0.);
         o=mix(o,min(c,vec3(5.)),clamp(f+.02,0.,1.));o+=sunC*sp*mix(11.,3.5,smoothstep(8.,120.,dist));
         // Écume : un liseré qui va et vient, déchiré par le bruit
-        float na=texture2D(mBr,p*.29+n.xz*.03+t*.006).r,nb=texture2D(mBr,p*${W1}*.93-t*.011).g;float bord=dep-.05-.045*sin(t*.9+na*14.);float ec=smoothstep(.13,.0,bord)*smoothstep(.34,.62,na*.45+nb*.6+smoothstep(.06,.0,dep)*.25);ec+=smoothstep(.055,.0,abs(dep-.27-.07*sin(t*.55+na*9.)))*smoothstep(.50,.66,nb)*smoothstep(.45,.6,na)*.55;ec*=smoothstep(130.,40.,dist)*(1.-loin);
+        float na=texture2D(mBr,p*.29+n.xz*.03+t*.006).r,nb=texture2D(mBr,p*${W1}*.93-t*.011).g;float bord=rive-.06-.06*sin(t*.9+na*14.);float ec=smoothstep(.20,.0,bord)*smoothstep(.36,.64,na*.45+nb*.6+smoothstep(.10,.0,rive)*.18);ec+=smoothstep(.09,.0,abs(rive-.55-.16*sin(t*.55+na*9.)))*smoothstep(.50,.66,nb)*smoothstep(.45,.6,na)*.55;ec*=smoothstep(130.,40.,dist)*(1.-loin);
         o=mix(o,vec3(.62,.60,.56),clamp(ec,0.,1.)*.75);float al=clamp(max(opa,f)+sp+ec*.7,0.,.985);float fg=1.-exp(-dist*dist*.00125*.00125);gl_FragColor=vec4(mix(o,fogC,fg),mix(al,1.,fg));}` });
 
   // ---- Herbe : des touffes qui suivent le joueur, plantées, teintées et agitées par la carte graphique

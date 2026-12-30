@@ -5,6 +5,9 @@
   const S = { sol: [2.4, 6.3], herbe: [2.2, 6.3], sable: [3.4, 0.5], neige: [4.6, 0.7], basalte: [4.2, 6.3], boue: [3.2, 6.3], cristal: [3.4, 6.3], chemin: [2.6, 6.3] }, arg = (n) => `${L[n]},${f(1 / S[n][0])},${f(S[n][1])}`;
   HO.niveau = (g) => { const k = ['Léger', 'Moyen', 'Maximum'].indexOf(g.name); return k < 0 ? 2 : k; }; // 0 = téléphone modeste, 2 = parallaxe et scintillements complets
 
+  // Grain fin des pierres et des bois tout près de l'œil (motif neutre de la croûte de neige)
+  HO.GRAIN = (P) => `{float pr=smoothstep(5.5,1.2,length(vViewPosition));if(pr>.01){vec4 a2;vec3 n2;float h2;mTri(${L.neige},${L.neige},${P}*1.9,wn,a2,n2,h2);mN=normalize(mN+(n2-wn)*.7*pr);mA.rgb*=1.+(h2-.32)*1.3*pr;}}`;
+
   const PARS = (ql) => `
     #define QL ${ql}
     uniform highp sampler2D mBr;uniform vec3 sunD;vec2 gP,gX,gY,gT;vec4 mA;vec3 mN;float mH,gD,gK,gL,gS,gO=1.,gSnow=0.,gCry=0.;
@@ -43,7 +46,7 @@
       pose(${arg('basalte')},clamp(bi.z+(med-.5)*.5*min(1.,4.*bi.z*(1.-bi.z)),0.,1.),.12,mix(vec3(.75,.75,.80),vec3(1.35,1.18,1.08),big),1.);
       pose(${arg('cristal')},clamp(vCry+(med-.5)*.5*min(1.,4.*vCry*(1.-vCry)),0.,1.),.12,mix(mix(vec3(.42,.66,.74),vec3(1.05,1.,.98),smoothstep(.25,.65,big)),vec3(1.25,.95,.86),smoothstep(.62,.95,nz(m1.g))),1.);}
     // Chemins : terre tassée, teintée par la région, avec deux ornières
-    if(route>.006&&st0<.995){pose(${arg('chemin')},route,.17,mix(mix(mix(vec3(.92,.90,.86),vec3(1.12,1.06,.95),big),vec3(1.55,1.38,1.12),bi.x),vec3(.42,.38,.40),bi.z)*mix(vec3(1.),vec3(.82,.80,1.05),vCry)*(1.-.35*bi.w),1.);float o=smoothstep(.085,.0,abs(vRoad-.80))*route*(1.-burn0)*(.55+.45*med);mA.rgb*=1.-.34*o;mA.a=mix(mA.a,.72,o*.6);mH-=o*.12;}
+    if(route>.006&&st0<.995){pose(${arg('chemin')},route,.17,mix(mix(mix(vec3(.92,.90,.86),vec3(1.12,1.06,.95),big),vec3(1.55,1.38,1.12),bi.x),vec3(.42,.38,.40),bi.z)*mix(vec3(1.),vec3(.82,.80,1.05),vCry)*(1.-.35*bi.w),1.);float o=smoothstep(.15,.03,abs(vRoad-.84+(m0.r-.515)*.12))*route*(1.-burn0)*(.45+.55*med);mA.rgb*=1.-.46*o;mA.a=mix(mA.a,.66,o*.7);mH-=o*.12;gT*=1.-.6*o;}
     // Rivage : sable humide, vase au marais
     if(plage>.006&&st0<.995)pose(${arg('sable')},plage*.98*(1.-bi.w)*(1.-bi.y*.9)*(1.-bi.z)*(1.-vCry*.6),.14,vec3(.70,.70,.66),-1.);
     mN=normalize(wn+vec3(gT.x,0.,gT.y)*.95);
@@ -71,16 +74,16 @@
     // Terres de cendre : les fissures rougeoient par plaques
     if(bi.z>.01){float reg=smoothstep(.50,.70,m1.g*.5+m2.r*.5)*bi.z*(1.-st)*(1.-route*.8),c=abs(m0.r-.515),ve=smoothstep(.022,.003,c)*smoothstep(.30,.55,nz(m1.r));float cr=mix(smoothstep(.25,.05,mH),.022,smoothstep(12.,45.,gD)),fl=mix(smoothstep(.56,.34,mH),.36,smoothstep(14.,55.,gD));float bat=.78+.22*sin(kT*.9+m0.g*30.);hotE+=(vec3(5.2,1.05,.13)*cr*reg*1.1+vec3(5.8,1.45,.17)*fl*ve*bi.z*(1.-st)*(1.-route*.7))*bat;}
     if(gCry>.01)hotE+=vec3(.34,.16,1.05)*mix(smoothstep(.30,.12,mH),.05,smoothstep(12.,45.,gD))*gCry*(.55+.45*sin(kT*.7+m0.r*40.))*smoothstep(.45,.75,nz(m1.g));
-    float burn=smoothstep(1.02,1.75,vRoad+(mH-.5)*.35),lv=smoothstep(2.3,2.7,vRoad);mA.rgb*=1.-.82*burn;mA.a=mix(mA.a,.95,burn);
-    if(lv>.01){vec2 q=gP*.055+vec2(kT*.004,kT*.0025);float n=texture2D(mBr,q+(texture2D(mBr,gP*.021-kT*.0016).rg-.5)*.35).r,n2=texture2D(mBr,gP*.17+(n-.5)*.4-kT*.003).r;float cr=smoothstep(.40,.60,n*.72+n2*.28);hotE+=mix(vec3(8.5,2.5,.34),vec3(.55,.045,.008),cr)*lv;mA.rgb=mix(mA.rgb,vec3(.03,.026,.026),lv);mA.a=mix(mA.a,mix(.95,.55,cr),lv);}
+    float burn=smoothstep(1.02,1.75,vRoad+(mH-.5)*.35)*mix(.25,1.,smoothstep(.25,.6,wn.y)),lv=smoothstep(2.1,2.55,vRoad+(m0.g-.515)*2.4*step(1.2,vRoad)+(m0.a+m0.b)*1.5)*smoothstep(.45,.75,wn.y);mA.rgb*=1.-.82*burn;mA.a=mix(mA.a,.95,burn);
+    if(lv>.01){vec2 q=gP*.055+vec2(kT*.004,kT*.0025);float n=texture2D(mBr,q+(texture2D(mBr,gP*.021-kT*.0016).rg-.5)*.35).r,n2=texture2D(mBr,gP*.17+(n-.5)*.4-kT*.003).r;float cr=smoothstep(.36,.47,n*.70+n2*.30)*.94+.06*n2,fe=smoothstep(.030,.0,abs(n2-.515))*.55;hotE+=mix(vec3(4.2,.95,.11),vec3(.20,.014,.003)*smoothstep(.62,.40,n)+vec3(2.4,.42,.05)*fe*smoothstep(.70,.45,n),cr)*lv;mA.rgb=mix(mA.rgb,vec3(.055,.045,.043)*(.4+1.2*texture2D(mBr,gP*.6+n).r),lv);mA.a=mix(mA.a,mix(.95,.55,cr),lv);}
     for(int i=0;i<6;i++){vec4 h=hot[i];if(h.w<.01)continue;float d=length(vWP.xz-h.xy)/h.z;if(d<1.25){float c=abs(fbm(vWP*1.1)-.5);float g=smoothstep(.075*h.w,.0,c)+smoothstep(.75,.0,d)*h.w*h.w*.55*(1.-mH);hotE+=vec3(5.,1.15,.18)*g*h.w*smoothstep(1.2,.5,d);}}
     if(wave.w>.01){float d=length(vWP.xz-wave.xy)-wave.z;hotE+=vec3(.25,2.2,1.5)*wave.w*(smoothstep(1.4,0.,abs(d))*.6+smoothstep(.03,0.,abs(fbm(vWP*.8)-.5))*smoothstep(.5,-1.,d)*smoothstep(-12.,-1.,d)*1.6);}`;
 
   // Grains de lumière : chaque case tient un petit miroir orienté au hasard, éclairé par le vrai soleil (ombres comprises)
   const END = (ql) => `
     reflectedLight.directDiffuse*=gO;reflectedLight.directSpecular*=gO;reflectedLight.indirectDiffuse*=mix(.72,1.06,smoothstep(.05,.55,mH));
-    float ecl=max(gSnow,gCry*.8);if(ecl>.05&&gD<${ql > 1 ? '34.' : ql ? '22.' : '12.'}){float lv2=exp2(floor(log2(max(gD/3.2,1.))));vec2 p=vWP.xz*mix(105.,48.,gCry)/lv2,i=floor(p);float a=h1(i,1.),b=h1(i,2.),c=h1(i,3.);vec3 H=normalize(inverseTransformDirection(directLight.direction,viewMatrix)+normalize(cameraPosition-vWP)),r=normalize(mN+vec3(a-.5,(c-.5)*.4,b-.5)*1.25);
-      float g=pow(max(dot(r,H),0.),620.)*smoothstep(.46,.12,length(fract(p)-.5-(vec2(b,c)-.5)*.3));reflectedLight.directSpecular+=directLight.color*g*ecl*mix(vec3(2.6),vec3(2.2,1.6,3.4),gCry)*smoothstep(${ql > 1 ? '34.,20.' : ql ? '22.,12.' : '12.,7.'},gD);}`;
+    reflectedLight.directSpecular*=1.-.62*gCry-.35*gSnow;float ecl=max(gSnow,gCry*.8);if(ecl>.05&&gD<${ql > 1 ? '34.' : ql ? '22.' : '12.'}){float lv2=exp2(floor(log2(max(gD/3.2,1.))));vec2 p=vWP.xz*mix(105.,48.,gCry)/lv2,i=floor(p);float a=h1(i,1.),b=h1(i,2.),c=h1(i,3.);vec3 H=normalize(inverseTransformDirection(directLight.direction,viewMatrix)+normalize(cameraPosition-vWP)),r=normalize(mN+vec3(a-.5,(c-.5)*.4,b-.5)*1.25);
+      float g=pow(max(dot(r,H),0.),620.)*smoothstep(.46,.12,length(fract(p)-.5-(vec2(b,c)-.5)*.3));reflectedLight.directSpecular+=directLight.color*g*ecl*mix(vec3(1.9),vec3(2.2,1.6,3.4),gCry)*smoothstep(${ql > 1 ? '34.,20.' : ql ? '22.,12.' : '12.,7.'},gD);}`;
 
   HO.makeSol = (matter, tex, ql, WATER, u) => matter('sol' + ql, 'sol', 'roche', 5, 8, { color: '#ffffff' }, MAIN(WATER), 0, { nu: true, u: Object.assign({ mBr: { value: tex.bruit } }, u), attr: 'attribute vec4 bio;attribute float cry;', pars: 'uniform vec4 hot[6],wave;varying vec4 vBio;varying float vCry;', lib: PARS(ql), end: END(ql), begin: '@\n vBio=bio;vCry=cry;if(wave.w>.01){float d=length(position.xz-wave.xy)-wave.z;transformed.y+=exp(-d*d*.35)*wave.w*1.1;}' });
 })(window.HO);
