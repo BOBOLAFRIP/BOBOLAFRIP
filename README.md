@@ -16,6 +16,9 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | Regarder, viser | souris | glisser à droite | stick droit |
 | Sauter (deux fois : jetpack) | Espace | Sauter | A |
 | Voler | garder Espace en l'air | garder Sauter | garder A |
+| Bloquer le vol, sans rien garder | B, même depuis le sol | garder Sauter et glisser jusqu'au cadenas | garder A, puis RB |
+| Vol bloqué : monter, descendre | Espace, W (à gauche de X) ou Page suivante | Monter, Descendre | A, LT |
+| Vol bloqué : rendre la main | B | toucher Débloquer | garder A, puis RB |
 | Se hisser | sauter contre un rebord | idem | idem |
 | Esquiver (roulade ou élan en l'air) | C | Esquive | B |
 | Frapper, tirer, renvoyer un tir | clic gauche ou J, à enchaîner | Frapper | X |
@@ -32,6 +35,8 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | Options | menu ou pause ; flèches pour choisir et régler, Échap pour fermer | menu ou pause | croix pour choisir et régler, LB et RB pour changer d'onglet, B pour fermer |
 
 À la manette, les menus, l'arsenal et la carte se parcourent avec la croix (sur la carte, d'un lieu à l'autre) ; A valide, B ou Start revient au jeu.
+
+**Vol bloqué.** Le pilote garde son altitude tout seul, passe au-dessus des buttes et laisse les deux mains libres : frapper, esquiver, viser et lancer des pouvoirs ne le font pas tomber (Descendre et Frapper ensemble plongent). En aventure, l'anneau du bouton Sauter (ou le panneau en bas à gauche sur PC) montre le réservoir : le surplace en use cinq fois moins que la montée, et à sec le pilote redescend en douceur. Le plein se fait au sol. Se poser, monter sur la planche, tomber à l'eau, prendre un coup sans armure, parler ou voyager débloque. En bac à sable, aucune limite.
 
 Au premier lancement, une bulle montre le bouton de l'armure, puis la direction de Port-Altaïr. La mini-carte garde trois tours au bord, du côté de la ville.
 
@@ -179,6 +184,7 @@ Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, p
 - `js/adv-core.js` : règles, ennemis, énigme, sauvegarde (aucun affichage)
 - `js/powers.js` : destruction et pouvoirs (aucun affichage)
 - `js/blindage.js` : règles de l'armure (aucun affichage) ; `js/parure.js` : ses boutons, sa jauge, ses teintes et ses effets à l'écran
+- `js/verrou.js` : règles du vol bloqué (aucun affichage) ; `js/cadenas.js` et `css/vol.css` : cadenas, Monter et Descendre, jauge du réservoir, bulle d'aide
 - `js/decor.js` : maisons, forts, mobilier, espèces d'arbres et tapis végétal, en petits modèles instanciés attachés à chaque pièce
 - `js/facades.js` : façades de Port-Altaïr, avec une pièce calculée derrière chaque vitre, toits, enseignes, balcons et mobilier
 - `js/rues.js` : plan des rues de Port-Altaïr et mobilier cassable (aucun affichage) ; `js/voirie.js` : bitume, trottoirs, place, parc et gare peints dans le shader du sol, lampadaires, enseignes et hologrammes
@@ -225,6 +231,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 
 - `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties, sans puis avec l'armure.
 - `node tests/armure.js` : l'armure dans les deux modes, force, coups encaissés, rupture, repos, rayon, sauvegardes.
+- `node tests/verrou.js` : vol bloqué depuis le sol, l'air et l'eau, altitude tenue, carburant, fins automatiques, plafonds de la ville, gestes en vol, anciennes parties.
 - `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les douze quêtes avec sauvegardes.
 - `node tests/trafic.js` : fait rouler la ville : à droite, sans collision, arrêt devant le joueur, épaves, rue détruite, départ et retour.
 - `node tests/chaos.js` : malmène la ville assemblée : tours abattues sous le pilote, rayon et débris contre les engins, ville rebâtie, fuite des habitants.

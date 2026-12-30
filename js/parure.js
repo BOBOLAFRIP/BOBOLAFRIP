@@ -9,12 +9,12 @@
     let grain = 0, attente = 0, etat = '', niveau = -1, cdS = -1, cdR = -1; bS.innerHTML = IC.suit + '<u></u><kbd>N</kbd>'; bR.innerHTML = IC.ray + '<u></u><kbd>X</kbd>'; jauge.insertAdjacentHTML('afterbegin', IC.suit); const uS = bS.querySelector('u'), uR = bR.querySelector('u');
     const cle = (pc, tel) => (o.tactile() ? tel : pc), arm = () => o.G().p.arm, fx = (n, a) => HO.audio.fx(n, a);
     // Bulle d'aide, posée contre le bouton qu'elle montre : au-dessus, dessous s'il est en haut de l'écran, à gauche sur un téléphone couché
-    const bulle = $('bulle'), aide = { b: null, t: 0, w: 0, h: 0 }, place = () => { const r = aide.b.getBoundingClientRect(), w = bulle.offsetWidth, h = bulle.offsetHeight, W = aide.w = innerWidth, H = aide.h = innerHeight, haut = r.top < H / 2, cote = haut && H <= 480, x = cote ? r.left - w - 14 : clamp(r.left + r.width / 2 - w / 2, 12, W - w - 12), y = cote ? r.top + r.height / 2 - h / 2 : haut ? r.bottom + 14 : r.top - h - (H <= 480 ? 9 : 14); bulle.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; bulle.style.setProperty('--f', `${Math.round(r.left + r.width / 2 - x)}px`); return cote ? 'on cote' : haut ? 'on bas' : 'on'; };
-    const montre = (b, titre, texte, t) => { aide.b = b; aide.t = t; bulle.innerHTML = `<b>${HO.fr(titre)}</b>${HO.fr(texte)}`; aide.w = 0; }, cache = () => { aide.t = 0; };
+    const bulle = $('bulle'), aide = { b: null, sur: null, t: 0, w: 0, h: 0 }, place = () => { const r = aide.b.getBoundingClientRect(), w = bulle.offsetWidth, h = bulle.offsetHeight, W = aide.w = innerWidth, H = aide.h = innerHeight, haut = r.top < H / 2, s = aide.sur && aide.sur.getBoundingClientRect(), cote = (haut || s) && H <= 480, x = cote ? r.left - w - 14 : clamp(r.left + r.width / 2 - w / 2, 12, W - w - 12), y = cote ? Math.min(r.top + r.height / 2 - h / 2, s ? s.top - h - 8 : H) : haut ? r.bottom + 14 : Math.min(r.top, s ? s.top : H) - h - (H <= 480 ? 9 : 14); /* sur : un voisin que la bulle ne doit pas couvrir */ bulle.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`; bulle.style.setProperty('--f', `${Math.round(r.left + r.width / 2 - x)}px`); return cote ? (s ? 'on cote nu' : 'on cote') : haut ? 'on bas' : 'on'; };
+    const montre = (b, titre, texte, t, sur) => { aide.b = b; aide.sur = sur || null; aide.t = t; bulle.innerHTML = `<b>${HO.fr(titre)}</b>${HO.fr(texte)}`; aide.w = 0; }, cache = () => { aide.t = 0; };
     const secoue = (k) => { o.cam.shake = Math.max(o.cam.shake, k); };
     const vu = (n) => { if ((save.armure || 0) < n) { save.armure = n; o.store(); } };
     return {
-      recul: 0,
+      recul: 0, montre, cache, libre: () => aide.t <= 0,
       // Nouvelle partie, ou monde rebâti : la teinte choisie suit le pilote, l'armure portée aussi
       neuf(avant) { const a = arm(), q = avant && avant.arm; if (HO.TEINTES[save.teinte]) a.teinte = save.teinte; else save.teinte = a.teinte; if (q) { a.on = q.on; a.k = q.k; a.plein = q.plein; } grain = Math.round(a.k * 18); attente = 0; cache(); etat = ''; },
       // Retour au menu : rien ne reste allumé dans le décor, ni rayon ni mise en place à moitié faite
