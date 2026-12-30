@@ -2,7 +2,7 @@
 (function (HO) {
   // Teintes : plaque principale, plaque secondaire, sous-couche, lumière
   HO.TEINTES = [
-    { name: 'Braise', a: '#a8401a', b: '#727a86', c: '#23262c', lum: '#7fe9ff' },
+    { name: 'Braise', a: '#a8401a', b: '#5e6672', c: '#23262c', lum: '#7fe9ff' },
     { name: 'Nuit', a: '#1a2130', b: '#5b6675', c: '#0e1014', lum: '#5fb4ff' },
     { name: 'Givre', a: '#c9d3da', b: '#5d7f9c', c: '#2b3138', lum: '#8ffcff' },
     { name: 'Jade', a: '#12463a', b: '#a98a4a', c: '#1a1d1c', lum: '#8dffb0' },
