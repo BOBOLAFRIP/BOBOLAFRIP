@@ -30,6 +30,10 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | Pause et journal des quêtes, son | Échap, M | boutons en haut | Start |
 | Ambiance d'image suivante | I | menu ou pause, Image et effets | |
 
+À la manette, les menus, l'arsenal et la carte se parcourent avec la croix (sur la carte, d'un lieu à l'autre) ; A valide, B ou Start revient au jeu.
+
+Au premier lancement, une bulle montre le bouton de l'armure, puis la direction de Port-Altaïr. La mini-carte garde trois tours au bord, du côté de la ville.
+
 La partie se sauvegarde toute seule dans le navigateur. Depuis la carte, on voyage vers tout lieu déjà découvert (tous en bac à sable) ; toucher un losange montre aussi qui habite là, qui a une quête à confier et quelles bêtes vivent autour.
 
 ## Les douze armes
@@ -116,7 +120,7 @@ L'intégrité remonte hors combat. À zéro, l'armure se brise ; elle peut reven
 
 ## Port-Altaïr, la ville vivante
 
-Voitures, taxis, camionnettes, trams, scooters et robots livreurs roulent à droite, s'arrêtent aux feux et freinent devant les gens, les bêtes et toi. Au-dessus des rues, coupés et aérobus suivent trois couloirs aériens ; on peut se poser sur leur toit et se laisser emporter. Un engin frappé se cabosse, part en tonneau, brûle puis disparaît ; un autre le remplace plus tard. Une rue détruite est évitée. Le temps figé arrête la circulation, la lévitation soulève les voitures. Des passants marchent sur les trottoirs, traversent au vert et se mettent à l'abri quand ça explose. Tout cela n'existe que lorsque tu es près de la ville.
+Voitures, taxis, camionnettes, trams, scooters et robots livreurs roulent à droite, s'arrêtent aux feux et freinent devant les gens, les bêtes et toi. Au-dessus des rues, coupés et aérobus suivent trois couloirs aériens ; on peut se poser sur leur toit et se laisser emporter. Un engin frappé se cabosse, part en tonneau, brûle puis disparaît ; un autre le remplace plus tard. Une rue détruite est évitée. Le temps figé arrête la circulation, la lévitation soulève les voitures. Treize rez-de-chaussée se visitent : hôtel, café, épicerie, galerie, garage, serre… Des passants marchent sur les trottoirs, traversent au vert et se mettent à l'abri quand ça explose. Tout cela n'existe que lorsque tu es près de la ville.
 
 ## Habitants et quêtes
 
