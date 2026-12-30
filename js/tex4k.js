@@ -158,7 +158,7 @@
     if (gl.getError() === gl.OUT_OF_MEMORY && size > 512) { for (const t of [TA, TB]) { gl.deleteTexture(t.userData.gl); renderer.properties.remove(t); } renderer.state.unbindTexture(); return HO.paint4k(renderer, size >> 1, Math.min(relief, size >> 1), progress); } // pas assez de mémoire : matières deux fois moins fines plutôt qu'un sol noir
     const cA = chain(nA), cB = nB === nA ? chain(nB) : chain(nB), src = new Map(), rts = [...cA, ...cB]; for (const n of new Set([nA, nB])) { const r = new T3.WebGLMultipleRenderTargets(n, n, 2, near); src.set(n, r); rts.push(r); }
     const out = { size: nA, reliefSize: nB, an, A: TA, B: TB, bytes: (mipBytes(nA) + mipBytes(nB)) * NAMES.length, dispose() { for (const t of [TA, TB]) { gl.deleteTexture(t.userData.gl); renderer.properties.remove(t); } bruit.dispose(); cache = null; } };
-    const bruit = new T3.WebGLRenderTarget(256, 256, { type: T3.HalfFloatType, generateMipmaps: true, minFilter: T3.LinearMipmapLinearFilter, magFilter: T3.LinearFilter, wrapS: T3.RepeatWrapping, wrapT: T3.RepeatWrapping, depthBuffer: false }); out.bruit = bruit.texture;
+    out.jette = () => bruit.dispose(); const bruit = new T3.WebGLRenderTarget(256, 256, { type: T3.HalfFloatType, generateMipmaps: true, minFilter: T3.LinearMipmapLinearFilter, magFilter: T3.LinearFilter, wrapS: T3.RepeatWrapping, wrapT: T3.RepeatWrapping, depthBuffer: false }); out.bruit = bruit.texture;
     const keep = renderer.autoClear; renderer.autoClear = false;
     const draw = (m, rt, tiles) => { quad.material = m; const n = rt.width, ts = n / tiles, l = []; for (let y = 0; y < tiles; y++) for (let x = 0; x < tiles; x++) l.push([x * ts, y * ts, ts, ts]); rt.scissorTest = tiles > 1; return async () => { for (let i = 0; i < l.length; i++) { rt.scissor.set(...l[i]); renderer.setRenderTarget(rt); renderer.render(sc, cam); if (tiles > 1 && i % tiles === tiles - 1) { gl.flush(); await wait(); } } rt.scissorTest = false; }; };
     const store = (rt, t, level, layer) => { renderer.setRenderTarget(rt); renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, t.userData.gl); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, level, 0, 0, layer, 0, 0, rt.width, rt.height); };
@@ -175,6 +175,13 @@
       }
     } finally { renderer.state.unbindTexture(); renderer.setRenderTarget(null); renderer.autoClear = keep; mats.forEach((m) => m.dispose()); rts.forEach((r) => r.dispose()); quad.geometry.dispose(); }
     cache = out; return out;
+  };
+  // Autre définition en cours de partie : les matières sont repeintes dans les mêmes objets, le monde et ses matériaux ne bougent pas.
+  // Les anciennes sont rendues d'abord, sinon un téléphone devrait garder les deux jeux à la fois
+  HO.repeint = async function (renderer, size, relief, progress) {
+    const old = cache, gl = renderer.getContext(), P = renderer.properties; if (!old) return null; for (const t of [old.A, old.B]) { gl.deleteTexture(t.userData.gl); t.userData.gl = null; } renderer.state.unbindTexture(); cache = null;
+    const neuf = await HO.paint4k(renderer, size, relief, progress); for (const [a, b] of [[old.A, neuf.A], [old.B, neuf.B]]) { P.get(a).__webglTexture = a.userData.gl = b.userData.gl; P.remove(b); }
+    neuf.jette(); for (const k of ['size', 'reliefSize', 'an', 'bytes']) old[k] = neuf[k]; renderer.state.reset(); cache = old; return old;
   };
 
   // Applique une matière à un matériau PBR, projetée sur les trois axes du monde (aucune couture).

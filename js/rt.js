@@ -73,11 +73,12 @@
         gl_FragColor=vec4(M,dist);}`, { RT_STEPS: 90, RT_GROUND: 9 });
     const blur = mat({ s: { value: null }, px: { value: new T3.Vector2() } }, `varying vec2 q;uniform sampler2D s;uniform vec2 px;
       void main(){vec4 c=texture2D(s,q);vec3 a=c.rgb;float w=1.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(x==0&&y==0)continue;vec4 t=texture2D(s,q+vec2(float(x),float(y))*px);float k=exp(-abs(t.a-c.a)/(.03*c.a+.05))*exp(-float(x*x+y*y)*.18);a+=t.rgb*k;w+=k;}gl_FragColor=vec4(a/w,c.a);}`);
-    let A, B, C1, C2, tex, keep = null, on = false, frame = 0; const vp = new T3.Matrix4();
+    let cle = '', A, B, C1, C2, tex, keep = null, on = false, frame = 0; const vp = new T3.Matrix4();
     const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); };
     return {
       uniforms: U, defines: { RT_STEPS: 90, RT_GROUND: 26 }, get on() { return on; }, get texture() { return C2 && C2.texture; },
       size(w, h, scale) {
+        const k = [w, h, scale].join(); if (k === cle) return; cle = k;
         for (const x of [A, B, C1, C2]) if (x) x.dispose(); A = B = C1 = C2 = null; on = scale > 0; U.rtOn.value = on ? 1 : 0; cu.fresh.value = 1; if (!on) return;
         const mk = () => new T3.WebGLRenderTarget(Math.max(4, Math.round(w * scale)), Math.max(4, Math.round(h * scale)), { type: T3.HalfFloatType, depthBuffer: false }); A = mk(); B = mk(); C1 = mk(); C2 = mk();
       },

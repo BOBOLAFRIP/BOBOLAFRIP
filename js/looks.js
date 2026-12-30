@@ -1,4 +1,4 @@
-// Ambiances d'image : dix étalonnages, leurs réglages, et le panneau « Image » du menu et de la pause.
+// Ambiances d'image : dix étalonnages, leurs réglages, et l'onglet « Image » du panneau d'options (js/reglages.js).
 (function (HO) {
   const T3 = window.THREE, N = 33, TOP = 11.2294, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
   // c = couleurs : ex exposition, co contraste, wb balance [r, v, b], sat, vib (couleurs ternes surtout), nb noir et blanc [poids], lampe = balance des feux et des fenêtres,
@@ -37,45 +37,39 @@
   // Pastille d'une ambiance : ciel, feuillage, pierre et couchant passés dans son étalonnage
   const swatch = (L) => 'linear-gradient(100deg,' + [[0.05, 0.12, 0.22], [0.16, 0.32, 0.45], [0.6, 0.42, 0.24], [1.5, 0.5, 0.14], [0.35, 0.06, 0.03]].map((c, i) => { const o = grade(L, c[0], c[1], c[2], [0, 0, 0]).map((x) => Math.round(x * 255)); return `rgb(${o}) ${i * 25}%`; }).join() + ')';
 
-  HO.makeLooks = function (post, x) { // x : save, store, calm, resize, redraw, say, show, screen, eco, click, camera
+  HO.makeLooks = function (post, x) { // x : save, store, calm, rayons, resize, vif, say, screen, eco, click
     const $ = (i) => document.getElementById(i), S = x.save.img = Object.assign({ look: 'naturel', force: 1, aa: 'auto', v: {} }, x.save.img && typeof x.save.img === 'object' ? x.save.img : 0); if (!S.v || typeof S.v !== 'object') S.v = {};
-    if (!AAS.some((a) => a[0] === S.aa)) S.aa = 'auto'; S.force = Number.isFinite(S.force) ? clamp(S.force, 0, 1) : 1; for (const k in S.v) if (!Number.isFinite(S.v[k])) delete S.v[k]; let from = 'menu', fresh = 0, shown = '';
+    if (!AAS.some((a) => a[0] === S.aa)) S.aa = 'auto'; S.force = Number.isFinite(S.force) ? clamp(S.force, 0, 1) : 1; for (const k in S.v) if (!Number.isFinite(S.v[k])) delete S.v[k]; let shown = '';
     const tex = new T3.Data3DTexture(new Uint16Array(N * N * N * 4), N, N, N); tex.type = T3.HalfFloatType; tex.format = T3.RGBAFormat; tex.minFilter = tex.magFilter = T3.LinearFilter; tex.unpackAlignment = 8; post.lut(tex);
     const look = () => LOOKS.find((l) => l.id === S.look) || LOOKS[0], base = LOOKS[0], mix = (a, b) => a + (b - a) * S.force;
     // Valeur d'un curseur : celle du joueur, sinon celle de l'ambiance. Un téléphone part sans les effets coûteux
     const def = (k) => { const v = mix(base.v[k] || 0, look().v[k] || 0); return x.eco().includes(k) ? 0 : v; }, val = (k) => (S.v[k] === undefined ? def(k) : clamp(S.v[k], 0, 1));
     function bake() { const L = look(), key = L.id + S.force; if (key === shown) return; shown = key; const a = table(base), b = table(L), d = tex.image.data, h = T3.DataUtils.toHalfFloat, k = S.force; for (let i = 0, j = 0; i < a.length; i += 3, j += 4) { d[j] = h(a[i] + (b[i] - a[i]) * k); d[j + 1] = h(a[i + 1] + (b[i + 1] - a[i + 1]) * k); d[j + 2] = h(a[i + 2] + (b[i + 2] - a[i + 2]) * k); d[j + 3] = 15360; } tex.needsUpdate = true; }
     function apply() {
-      const L = look(), P = post.P, w = L.teinte || W0; bake(); for (const [k] of SL) P[k] = val(k); P.halo *= 1.1; P.vig *= 1.3; P.ca = (L.ca || 0) * S.force; P.seuil = mix(0.95, L.seuil || 0.95); P.teinte = w.map((c) => mix(1, c)); P.sale = (L.sale || 0) * S.force; P.ink = (L.ink || 0) * S.force; P.pose = L.pose && S.force > 0.05 ? L.pose : 0; P.trame = (L.trame || 0) * S.force; P.rayons = x.eco().includes('flou') ? 0 : 1; P.calme = x.calm; if (HO.vitrines) HO.vitrines.value = (L.vitres || W0).map((c, i) => (L.vitres ? mix(1, c) : 1)); P.gros = x.eco().includes('flou') || S.v.flou === 0 ? 0 : 1; /* gros plan des dialogues */ fresh = 20;
+      const L = look(), P = post.P, w = L.teinte || W0; bake(); for (const [k] of SL) P[k] = val(k); P.halo *= 1.1; P.vig *= 1.3; P.ca = (L.ca || 0) * S.force; P.seuil = mix(0.95, L.seuil || 0.95); P.teinte = w.map((c) => mix(1, c)); P.sale = (L.sale || 0) * S.force; P.ink = (L.ink || 0) * S.force; P.pose = L.pose && S.force > 0.05 ? L.pose : 0; P.trame = (L.trame || 0) * S.force; P.rayons = x.rayons; P.calme = x.calm; if (HO.vitrines) HO.vitrines.value = (L.vitres || W0).map((c, i) => (L.vitres ? mix(1, c) : 1)); P.gros = x.eco().includes('flou') || S.v.flou === 0 ? 0 : 1; /* gros plan des dialogues */
     }
     let late = 0; const keep = () => { clearTimeout(late); late = setTimeout(x.store, 250); };
-    function choose(id) { S.look = id; S.v = {}; apply(); paint(); keep(); }
-    function smooth(aa) { S.aa = post.aa = aa; x.resize(); apply(); paint(); keep(); }
+    function choose(id) { S.look = id; S.v = {}; apply(); paint(); keep(); x.vif(); }
+    function smooth(aa) { S.aa = post.aa = aa; x.resize(); apply(); paint(); keep(); x.vif(); }
 
-    // ---- Panneau
-    const el = $('image'), pc = (v) => Math.round(v * 100);
-    el.innerHTML = `<header><h2>Image</h2><button id="imgX">Terminé</button></header><div id="looks" role="group" aria-label="Ambiance">${LOOKS.map((l) => `<button data-id="${l.id}"><i style="background:${swatch(l)}"></i>${l.name}</button>`).join('')}</div>
+    // ---- Onglet
+    const pc = (v) => Math.round(v * 100), html = `<h3>Ambiance</h3><div id="looks" role="group" aria-label="Ambiance">${LOOKS.map((l) => `<button data-id="${l.id}"><i style="background:${swatch(l)}"></i>${l.name}</button>`).join('')}</div>
       <div class="sl"><label for="s-force">Intensité</label><output></output><input id="s-force" type="range" min="0" max="100"></div>
-      <h3>Anticrénelage</h3><div class="seg" id="aas">${AAS.map((a) => `<button data-id="${a[0]}">${a[1]}</button>`).join('')}</div><p class="hint" id="aaT"></p>
+      <h3>Anticrénelage</h3><div class="seg" id="aas" role="group" aria-label="Anticrénelage">${AAS.map((a) => `<button data-id="${a[0]}">${a[1]}</button>`).join('')}</div><p class="hint" id="aaT"></p>
       <h3>Effets</h3>${SL.map(([k, n]) => `<div class="sl"><label for="s-${k}">${n}</label><output></output><input id="s-${k}" type="range" min="0" max="100"></div>`).join('')}
-      <button id="imgR">Remettre par défaut</button><p class="hint k">Touche I : ambiance suivante, même en jeu.</p>`;
+      <p class="hint">Un effet à « Non » ne coûte rien.<span class="pc"> Touche I : ambiance suivante, même en jeu.</span></p>`;
     const slide = (k) => { const i = $('s-' + k), v = pc(k === 'force' ? S.force : val(k)); if (+i.value !== v) i.value = v; i.style.setProperty('--v', v + '%'); const o = i.previousElementSibling, t = v ? v + ' %' : k === 'force' ? '0 %' : 'Non'; if (o.textContent !== t) o.textContent = t; };
-    function paint() { for (const b of $('looks').children) b.setAttribute('aria-pressed', b.dataset.id === look().id); for (const b of $('aas').children) b.setAttribute('aria-pressed', b.dataset.id === S.aa); $('aaT').textContent = (S.aa === 'auto' ? 'Choisi selon ton appareil. ' : '') + AAT[post.mode]; slide('force'); for (const [k] of SL) slide(k); $('imgN').textContent = look().name; }
-    el.addEventListener('input', (e) => { const k = e.target.id.slice(2), v = e.target.value / 100; if (k === 'force') S.force = v; else S.v[k] = v; apply(); if (k === 'force') paint(); else slide(k); keep(); });
-    $('looks').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { x.click(); choose(b.dataset.id); } }); $('aas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { x.click(); smooth(b.dataset.id); } });
-    $('imgR').addEventListener('click', () => { x.click(); S.force = 1; S.look = 'naturel'; S.v = {}; smooth('auto'); });
-    // En pause, la vue se décale pour que le panneau ne cache pas le pilote
-    const shift = (on) => { const c = x.camera, w = innerWidth, h = innerHeight, tall = w <= 700 && h > w; if (on) c.setViewOffset(w, h, tall ? 0 : -Math.min(190, w * 0.24), tall ? h * 0.2 : 0, w, h); else c.clearViewOffset(); c.updateProjectionMatrix(); };
-    const open = () => { from = x.screen(); x.show('image'); paint(); fresh = 20; el.scrollTop = 0; const on = $('looks').querySelector('[aria-pressed=true]'); on.focus({ preventScroll: true }); if (on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, close = () => { if (from === 'pause') { shift(false); x.redraw(); } x.show(from); (from === 'pause' ? $('imgP') : $('imgB')).focus(); };
-    $('imgB').addEventListener('click', () => { x.click(); open(); }); $('imgP').addEventListener('click', () => { x.click(); open(); }); $('imgX').addEventListener('click', () => { x.click(); close(); });
+    function paint() { for (const b of $('looks').children) b.setAttribute('aria-pressed', b.dataset.id === look().id); for (const b of $('aas').children) b.setAttribute('aria-pressed', b.dataset.id === S.aa); $('aaT').textContent = (S.aa === 'auto' ? 'Choisi selon ton appareil. ' : '') + AAT[post.mode]; slide('force'); for (const [k] of SL) slide(k); }
+    function monte() {
+      $('image').addEventListener('input', (e) => { if (!e.target.id.startsWith('s-')) return; const k = e.target.id.slice(2), v = e.target.value / 100; if (k === 'force') S.force = v; else S.v[k] = v; apply(); if (k === 'force') paint(); else slide(k); keep(); x.vif(); });
+      $('looks').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { x.click(); choose(b.dataset.id); } }); $('aas').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { x.click(); smooth(b.dataset.id); } });
+    }
+    const defaut = () => { S.force = 1; S.look = 'naturel'; S.v = {}; smooth('auto'); };
     addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return; const s = x.screen();
-      if (e.code === 'Escape' && s === 'image') { e.stopPropagation(); return close(); }
       if (e.code === 'KeyI' && (s === 'play' || s === 'menu' || s === 'pause' || s === 'image')) { const i = LOOKS.indexOf(look()); choose(LOOKS[(i + (e.shiftKey ? LOOKS.length - 1 : 1)) % LOOKS.length].id); if (s === 'play') x.say(look().name, 1.2); }
     }, true);
     post.aa = S.aa; apply();
-    return { apply, paint, open, close, choose, smooth, get state() { return S; }, get paused() { return from === 'pause'; }, val,
-      // En pause, on ne redessine que si un réglage vient de changer (quelques images de plus pour l'accumulation)
-      redraw() { if (fresh <= 0) return false; fresh -= post.mode === 'taa' ? 1 : 10; shift(true); return true; } };
+    return { apply, paint, html, monte, defaut, choose, smooth, get state() { return S; }, val };
   };
 })(window.HO);

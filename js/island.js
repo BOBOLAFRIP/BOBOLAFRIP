@@ -46,7 +46,7 @@
     const far = new T3.Group(); far.add(planet(), stars(rand));
     scene.background = cube(g3.ciel || 1024, 0, false, skyBox(1)).texture; const envC = cube(256, 0, true, skyBox(1), far), pm = new T3.PMREMGenerator(renderer), env = pm.fromCubemap(envC.texture); pm.dispose(); junk.push(env); scene.environment = env.texture; add(far);
     scene.fog = new T3.FogExp2(FOG, 0.00125); scene.fog.color = FOG;
-    const sun = add(new T3.DirectionalLight(SUNC, 3)); add(sun.target); const SH = 62; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 420 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+    const sun = add(new T3.DirectionalLight(SUNC, 3)); add(sun.target); let SH = 62; Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 1, far: 420 }); sun.castShadow = true; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
     add(new T3.HemisphereLight('#8fc3d6', '#7a4a30', 0.28));
     const fireL = add(new T3.PointLight('#ff8a3a', 3, 22, 1.5)), aura = add(new T3.PointLight('#7fe9ff', 0, 12, 1.6)), boom = add(new T3.PointLight('#ffb060', 0, 70, 1.4)); fireL.position.set(I.fire.x, I.fire.y + 1.2, I.fire.z);
     await repos();
@@ -77,7 +77,7 @@
 
     await repos();
     // ---- Herbe : des milliers de brins qui suivent le joueur, plantés et agités par la carte graphique
-    const nq = HO.niveau(g3), grass = g3.herbe ? HO.makeHerbe({ n: g3.herbe, S: [24, 34, 44][nq], brins: [2, 3, 4][nq], tex, ground, gsize, time, sun: SUN, rand }) : null; if (grass) grass.list.forEach(add);
+    const nq = HO.niveau(g3), grass = g3.herbe ? HO.makeHerbe({ n: g3.places || g3.herbe, brins: 4, tex, ground, gsize, time, sun: SUN, rand }) : null; if (grass) { grass.list.forEach(add); grass.regle(...(g3.veg || [g3.herbe, [24, 34, 44][nq], [2, 3, 4][nq]])); }
 
     await repos();
     // ---- Instances de la végétation et des ruines
@@ -200,7 +200,13 @@
       restore(set) { props.reset(); for (const id in slabs) for (const p of slabs[id]) write(p, p.m0); isles.forEach((o) => { o.visible = true; }); rx = 1e9; if (set && set.size) land.refresh(set); decor.reset(); for (const h of hot.value) h.w = 0; wave.value.w = 0; boom.intensity = 0; },
       isle(s) { isles[I.isles.indexOf(s)].visible = false; },
       scene, sun, sunDir: SUN, aura, veil, fog: FOG, get prims() { return rn; },
-      shadows(size) { sun.castShadow = size > 0; if (size && sun.shadow.mapSize.x !== size) { sun.shadow.mapSize.set(size, size); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } },
+      // Sans ombres, la carte reste en place mais vide : l'enlever changerait tous les shaders, donc plusieurs secondes d'attente en pleine partie
+      shadows(size, demi) {
+        const n = size || 256, m = sun.shadow; if (m.mapSize.x !== n) { m.mapSize.set(n, n); if (m.map) { m.map.dispose(); m.map = null; } } if (demi && demi !== SH) { SH = demi; Object.assign(m.camera, { left: -SH, right: SH, top: SH, bottom: -SH }); m.camera.updateProjectionMatrix(); }
+        if (!size) { renderer.shadowMap.needsUpdate = true; renderer.shadowMap.render([sun], new T3.Scene(), new T3.Camera()); }
+      },
+      // Distances et végétation changées en cours de partie (js/options.js) ; ce qui manque se construit au fil des images suivantes
+      regle(g) { g3 = Object.assign({}, g3, { loin: g.loin }); land.portee(g.vue, g.detail); props.portee(g.pres, g.loin); decor.regle(g.veg[3], g.veg[4]); if (grass) grass.regle(...g.veg); },
       aim(x, y, z) { const c = V(x, y, z), px = 2 * SH / sun.shadow.mapSize.x, r = V(0, 1, 0).cross(SUN).normalize(), u = SUN.clone().cross(r); c.addScaledVector(r, -(c.dot(r) % px)).addScaledVector(u, -(c.dot(u) % px)); sun.target.position.copy(c); sun.position.copy(c).addScaledVector(SUN, 210); },
       // Avant chaque image : ne garder que le décor visible ou dont l'ombre se voit (js/terrain.js). La ville ne projette d'ombre que si elle touche la carte d'ombre
       voir(cam, eau) {

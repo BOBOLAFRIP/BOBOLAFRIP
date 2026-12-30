@@ -337,7 +337,7 @@
       [[T.congere, 9, ['#a8b6cc']], [T.cailloux, 5, ['#6e727c']], [T.touffe, 4, ['#8a9484']]],
       [[T.braises, 9, ['#fff']], [T.cailloux, 10, ['#3e3634', '#4a403c']]],
       [[T.fougere, 9, ['#5a9a58', '#4c8a64']], [T.touffe, 9, ['#5a8a48', '#4a7a5a']], [T.fleurs, 5, ['#7ae0d0', '#e8e0c0', '#a07ae0']]],
-      [[T.eclats, 9, ['#b48aff', '#6ad0ff']], [T.touffe, 8, ['#8a6ac0', '#6a7ac8']], [T.cailloux, 5, ['#74689a']]]].map((l) => l.map(([m, n, c]) => [m, n, c.map(col)])), ROSEAU = ['#8a9a4a', '#a89a50'].map(col), dens = Math.max(1.1, Math.min(2.4, tier.herbe / 12000)), portee = Math.min(tier.pres * 0.62, 72);
+      [[T.eclats, 9, ['#b48aff', '#6ad0ff']], [T.touffe, 8, ['#8a6ac0', '#6a7ac8']], [T.cailloux, 5, ['#74689a']]]].map((l) => l.map(([m, n, c]) => [m, n, c.map(col)])), ROSEAU = ['#8a9a4a', '#a89a50'].map(col), PLANTES = tier.veg || [0, 0, 0, Math.max(1.1, Math.min(2.4, tier.herbe / 12000)), Math.min(tier.pres * 0.62, 72)]; let dens = PLANTES[3], portee = PLANTES[4];
     const beds = new Map(), file = []; let where = '';
     function sow(c) {
       const r = rng(1 + Math.floor(hash(c.i + 77, c.j + 31) * 2e9)), l = [], CW = I.CW, w = I.biome(c.x + CW / 2, c.z + CW / 2), poids = [w[0], w[1], w[2], w[3], w[4], w[5]]; r(); r();
@@ -354,6 +354,7 @@
       kits: G, stream(x, z, ms) { // parcelles proches, quelques-unes par image
         const end = performance.now() + ms, ci = I.cc(x), cj = I.cc(z), k = ci + ',' + cj; if (k !== where) { where = k; const R = Math.ceil(portee / I.CW), keep = new Set(); file.length = 0; for (let j = Math.max(0, cj - R); j <= Math.min(I.NC - 1, cj + R); j++) for (let i = Math.max(0, ci - R); i <= Math.min(I.NC - 1, ci + R); i++) { const d = Math.hypot(i - ci, j - cj) * I.CW; if (d > portee) continue; const c = I.chunk(i, j); keep.add(c); if (!beds.has(c)) file.push([d, c]); } for (const c of [...beds.keys()]) if (!keep.has(c)) arrache(c); file.sort((a, b) => b[0] - a[0]); }
         while (file.length && performance.now() < end) sow(file.pop()[1]); return !file.length; },
+      regle(d, r) { if (d === dens && r === portee) return; if (d !== dens) for (const c of [...beds.keys()]) arrache(c); dens = d; portee = r; where = ''; }, // densité et portée des plantes basses, changées en jeu
       refresh(set) { for (const c of set) revoir(c); }, reset() { for (const c of beds.keys()) revoir(c); }, beds: () => beds.size,
     };
   };

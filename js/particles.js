@@ -2,8 +2,8 @@
 // le vertex shader calcule ensuite trajectoire, freinage, turbulence, étirement et fondu.
 (function (HO) {
   const T3 = window.THREE, F = 16;
-  HO.makeParticles = function (scene, max) {
-    const data = new Float32Array(max * F), buf = new T3.InstancedInterleavedBuffer(data, F, 1); buf.setUsage(T3.DynamicDrawUsage);
+  HO.makeParticles = function (scene, max) { // max = places réservées ; taille(n) en utilise moins
+    const TOUT = max, data = new Float32Array(max * F), buf = new T3.InstancedInterleavedBuffer(data, F, 1); buf.setUsage(T3.DynamicDrawUsage);
     for (let i = 0; i < max; i++) data[i * F + 3] = -1e5;
     const g = new T3.InstancedBufferGeometry(); g.instanceCount = max;
     g.setAttribute('position', new T3.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -37,7 +37,7 @@
     const mesh = new T3.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 4; scene.add(mesh);
     let head = 0, lo = max, hi = 0, wrapped = false;
     return {
-      max,
+      get max() { return max; }, taille(n) { max = Math.min(n, TOUT); g.instanceCount = max; if (head >= max) head = 0; },
       // f = [taille, grossissement, étirement, poids], c = couleur, a = opacité
       emit(x, y, z, vx, vy, vz, c, a, life, f) {
         const i = head * F; lo = Math.min(lo, head); hi = Math.max(hi, head); if (++head >= max) { head = 0; wrapped = true; }
@@ -46,8 +46,8 @@
       },
       update(dt) {
         mat.uniforms.t.value += dt; if (hi < lo) return;
-        if (wrapped) { buf.updateRange.offset = 0; buf.updateRange.count = -1; } else { buf.updateRange.offset = lo * F; buf.updateRange.count = (hi - lo + 1) * F; }
-        buf.needsUpdate = true; lo = max; hi = 0; wrapped = false;
+        if (wrapped) { buf.updateRange.offset = 0; buf.updateRange.count = max * F; } else { buf.updateRange.offset = lo * F; buf.updateRange.count = (hi - lo + 1) * F; }
+        buf.needsUpdate = true; lo = TOUT; hi = 0; wrapped = false;
       },
       dispose() { scene.remove(mesh); g.dispose(); mat.dispose(); },
     };

@@ -54,7 +54,7 @@
     }
     const tile = (L, i, j) => { const k = L * 65536 + j * 256 + i; let t = tiles.get(k); if (!t) tiles.set(k, t = { k, L, i, j, x: (i + 0.5) * CW * (1 << L) - I.HALF, z: (j + 0.5) * CW * (1 << L) - I.HALF, s: CW * (1 << L), built: false, used: 0 }); return t; };
     const free = (t) => { if (t.m) scene.remove(t.m); if (t.g) { if (pool.length < 24) pool.push(t.g); else t.g.dispose(); } if (t.w) { scene.remove(t.w); t.w.geometry.dispose(); } tiles.delete(t.k); };
-    const TOP = 5, far = tier.vue, K = tier.detail; let turn = 0, left = 0; const T0 = () => performance.now();
+    const TOP = 5; let far = tier.vue, K = tier.detail, turn = 0, left = 0; const T0 = () => performance.now();
     const can = () => T0() < left; function need(t) { if (!t.built || t.stale) { if (!can()) return t.built; build(t); } return true; }
     function visit(t, x, y, z, out) {
       const d = Math.hypot(Math.max(0, Math.abs(t.x - x) - t.s / 2), Math.max(0, Math.abs(t.z - z) - t.s / 2), Math.max(0, y - 45) * 0.8); if (d > far) return; t.used = turn; const r = I.rim(t.x, t.z); if (r < -t.s * 0.75 - 20) return;
@@ -63,7 +63,7 @@
     }
 
     return {
-      ground, gsize, tiles, mapC, get builds() { return builds; }, paint, use(m, wm) { mat = m; wmat = wm; },
+      ground, gsize, tiles, mapC, get builds() { return builds; }, paint, portee(vue, detail) { far = vue; K = detail; }, use(m, wm) { mat = m; wmat = wm; },
       // Met à jour ce qui est visible, sans dépasser ms millisecondes de calcul
       update(x, y, z, px, pz, ms) {
         left = T0() + ms; const ci = I.cc(px - CW / 2), cj = I.cc(pz - CW / 2), want = []; for (let j = -3; j <= 4; j++) for (let i = -3; i <= 4; i++) { const c = I.chunk(clamp(ci + i, 0, I.NC - 1), clamp(cj + j, 0, I.NC - 1)); if (at[(c.j & 7) * 8 + (c.i & 7)] !== c) want.push([Math.hypot(c.x + CW / 2 - px, c.z + CW / 2 - pz), c]); } want.sort((a, b) => a[0] - b[0]); for (const [d, c] of want) { if (!can() && d > 30) break; paint(c); }
@@ -121,6 +121,7 @@
     const showS = (s, lod) => { if (s.dead) return; cur = s; if (api.dress) api.dress(s, lod, sink); const a = looks[s.kind]; if (!a) return; for (const l of a) if (l.lod & lod && (!l.when || l.when(s))) { let q = parts.get(s.id); if (!q) parts.set(s.id, q = []); q.push(add(l, s)); } }, dropS = (s) => { const q = parts.get(s.id); if (!q) return; const keep = []; for (const p of q) if (p.l) drop(p); else keep.push(p); if (keep.length) parts.set(s.id, keep); else parts.delete(s.id); };
     function set(c, lod) { const was = on.get(c); if (was === lod) return; if (was) for (const s of c.own) dropS(s); if (lod) { I.grow(c); for (const s of c.own) showS(s, lod); on.set(c, lod); } else on.delete(c); }
     const api = {
+      portee(a, b) { if (a === near && b === far) return; near = a; far = b; key = ''; }, // distances changées en jeu : les parcelles sont revues au prochain passage
       look, kit, piece, drop, dress: null, fix(id, o) { o.updateMatrix(); o.matrixAutoUpdate = false; if (!parts.has(id)) parts.set(id, []); parts.get(id).push({ o, m0: o.matrix.clone() }); return o; },
       stream(x, z, ms) { // lod 2 = près, 1 = loin
         if (tidy < 9 && ++tidy === 9) { tidy = 0; for (const l of kits) if (!l.n && l.seen) l.m.visible = false; }

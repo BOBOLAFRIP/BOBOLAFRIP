@@ -120,11 +120,11 @@
     const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); count++; }; let count = 0;
     const P = { net: 0.35, clar: 0.2, ao: 0.8, flou: 0, gros: 1, grain: 0, halo: 0.5, vig: 0.7, bandes: 0, ca: 0, rayons: 1, ink: 0, pose: 0, trame: 0, seuil: 0.95, teinte: [1, 1, 1], sale: 0, calme: false };
     const api = {
-      fin: F, vol: vol.uniforms, P, get mode() { return mode; }, get passes() { return count; }, aa: 'auto', petit: false,
+      fin: F, vol: vol.uniforms, P, get mode() { return mode; }, get passes() { return count; }, aa: 'auto', petit: false, leger: false,
       lut(t) { F.lut.value = t; },
       // Anticrénelage retenu : choix du joueur, ou selon le niveau. TAA se passe de multi-échantillonnage
       size(W, H, samples, steps, volScale) {
-        mode = api.aa !== 'auto' ? api.aa : api.petit || !steps ? 'fxaa' : 'smaa'; if (mode === 'taa' || mode === 'aucun') samples = 0;
+        mode = api.aa !== 'auto' ? api.aa : api.petit || api.leger ? 'fxaa' : 'smaa'; if (mode === 'taa' || mode === 'aucun') samples = 0;
         const k = [W, H, samples, steps, volScale, mode].join(); if (k === key) return; key = k; w = W; h = H; if (main) main.dispose(); for (const i in B) B[i].dispose(); B = {}; lv.forEach((x) => x.dispose()); Z.value = com.gi.value = null; // sinon l'ancien tampon serait recréé
         if (vol.defines.STEPS !== steps && steps) { vol.defines.STEPS = steps; vol.needsUpdate = true; } const seek = samples > 2 ? 12 : 8; if (smW.defines.SEEK !== seek) { smW.defines.SEEK = seek; smW.needsUpdate = true; }
         api.steps = steps; api.vs = volScale; api.samples = samples; px.value.set(1 / W, 1 / H); taa.uniforms.frais.value = 1;
