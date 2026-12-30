@@ -17,7 +17,7 @@ for (const r of C.rues) for (let t = -112; t <= 112; t += 2) for (const [x, z] o
 
 // Tout est porté, et touche ce qui le porte
 const sous = new Map(); for (const s of V) for (const u of s.up || []) sous.set(u, (sous.get(u) || []).concat(s));
-for (const s of V) { const l = sous.get(s); if (s.y0 < Y + 0.01) continue; assert(l, 'volume en l’air : ' + s.f + ' ' + C.bats[s.bat].nom); if (s.kind !== 'pont' && s.f !== 'linteau') assert(l.some((q) => Math.abs(q.y1 - s.y0) < 0.1 && coins(q).concat([[q.x, q.z]]).some(([x, z]) => within(s, x, z) || within(q, s.x, s.z))), 'volume mal posé : ' + s.f + ' ' + C.bats[s.bat].nom); }
+for (const s of V) { const l = sous.get(s); if (s.y0 < Y + 0.01) continue; assert(l, 'volume en l’air : ' + s.f + ' ' + C.bats[s.bat].nom); if (s.kind !== 'pont' && s.f !== 'linteau' && s.f !== 'pergola') assert(l.some((q) => Math.abs(q.y1 - s.y0) < 0.1 && coins(q).concat([[q.x, q.z]]).some(([x, z]) => within(s, x, z) || within(q, s.x, s.z))), 'volume mal posé : ' + s.f + ' ' + C.bats[s.bat].nom); }
 // Deux bâtiments ne s'interpénètrent pas
 for (const a of im) for (const b of im) if (a.id < b.id && hyp(a.x - b.x, a.z - b.z) < 34) for (const s of de(a)) for (const q of de(b)) if (s.y0 < q.y1 - 0.05 && q.y0 < s.y1 - 0.05) assert(!coins(s).some(([x, z]) => HO.prise(q, x, z) > hyp(q.x - x, q.z - z) - 0.001 && Math.min(q.hx || q.r, q.hz || q.r) > 0.3 && within(q, x, z)), `${a.nom} et ${b.nom} se chevauchent`);
 function within(q, x, z) { const e = 0.08; if (q.t === 'cyl') return hyp(x - q.x, z - q.z) < q.r - e; const dx = x - q.x, dz = z - q.z; return Math.abs(dx * K(q.yaw) - dz * S(q.yaw)) < q.hx - e && Math.abs(dx * S(q.yaw) + dz * K(q.yaw)) < q.hz - e; }

@@ -167,6 +167,7 @@
       else o.vy -= (o.st === 'thrown' ? 18 : 21) * dt;
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < -90) o.gone = true; if (o.gone || o.st === 'suck' || o.st === 'whirl') continue;
       let hit = o.y - o.size * 0.4 < I.height(o.x, o.z); if (!hit && o.st === 'thrown') { hit = G.foes.some((f) => f.hp > 0 && hyp(f.x - o.x, f.y - o.y, f.z - o.z) < f.r + o.size + 0.3) || I.touch(o.x, o.z).some((s) => !s.dead && !s.ball && !s.gone && s.kind !== 'npc' && o.y > s.y0 && o.y < s.y1 && hyp(s.x - o.x, s.z - o.z) < span(s, o.x, o.z) + o.size * 0.6); }
+      if (!hit && o.st === 'fall' && o.s && o.s.bat !== undefined && o.vy < -4) for (const s of I.touch(o.x, o.z)) if (!s.dead && s.bat !== undefined && s.y1 - s.y0 > 2 && s.y1 > o.y - (o.s.y1 - o.s.y0) * 0.5 && s.y0 < o.y && HO.dansMur(s, o.x, o.z)) { hit = true; wound(G, s, o.size > 3 ? 1.4 : 0.3, o.vx, o.vz, 3); break; } // un étage s'écrase sur ce qui tient encore dessous, et l'abîme
       if (hit) { o.gone = true; G.ev.push(['smash', o]); if (o.st === 'thrown') HO.blast(G, o.x, o.y, o.z, 2.6 + o.size, 5, { dig: 0.8 + o.size * 0.4, k: 4 }); }
     }
     if (G.loose.some((o) => o.gone)) G.loose = G.loose.filter((o) => !o.gone);
