@@ -33,7 +33,7 @@
   const CYCLE = 20, VERT = 8; const vert = (t, n, d) => { const u = (t + (n % 3) * 3.3 + (d % 2 ? CYCLE / 2 : 0)) % CYCLE; return u < VERT ? VERT - u : 0; };
 
   // ---------------------------------------------------------------- État
-  const neuf = () => ({ autos: [], pas: [], t: 0, on: false, r: rng(4711), tick: 0, sur: null, tenu: null, quota: HO.TRAFIC.quota, trace: {}, casse: -1, px: 0, pz: 0, cor: 0, id: 0, deuil: 0, booms: [], surRue: [] });
+  const neuf = () => ({ autos: [], pas: [], t: 0, on: false, r: rng(4711), tick: 0, sur: null, tenu: null, quota: HO.TRAFIC.quota, trace: {}, casse: -1, px: 0, pz: 0, cor: 0, id: 0, deuil: 0, booms: [], surRue: [], perdus: [] });
   const pick = (T, f) => { let s = 0; for (const m of MODELES) s += f(m); let k = T.r() * s; for (let i = 0; i < MODELES.length; i++) { k -= f(MODELES[i]); if (k <= 0) return i; } return 0; };
   // Chaussée praticable ? ni trou, ni bosse, ni gravats, ni meuble au milieu
   function libre(G, x, z, y, w) {
@@ -151,7 +151,7 @@
   function interet(G, x, z) {
     const p = G.p, dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); if (d > 135) return 0; const c = G.vue, u = x - V.x, v = z - V.z, pu = p.x - V.x, pv = p.z - V.z; let k = p.y > V.y + 9 ? 0.6 : 0.03, fx = S(p.face), fz = C(p.face); if (c && c.x !== undefined) { const l = hyp(c.dx, c.dz) || 1; fx = c.dx / l; fz = c.dz / l; }
     for (const r of V.rues) { if (Math.abs(u - r) < 10) k = Math.max(k, bande(Math.abs(pu - r))); if (Math.abs(v - r) < 10) k = Math.max(k, bande(Math.abs(pv - r))); } for (const [a, b] of OUVERTS) if (Math.abs(u - a) < 25 && Math.abs(v - b) < 25) k = Math.max(k, bande(Math.max(Math.abs(pu - a), Math.abs(pv - b)) - 13));
-    const f = d < 9 ? 1 : (dx * fx + dz * fz) / d; return k * (d < 32 ? 1 : d < 54 ? 0.66 : d < 80 ? 0.4 : 0.24) * (f > 0.3 ? 1 : f > -0.2 ? 0.5 : 0.28);
+    const f = d < 9 ? 1 : (dx * fx + dz * fz) / d; return k * (d < 32 ? 1 : d < 54 ? 0.52 : d < 80 ? 0.28 : 0.15) * (f > 0.3 ? 1 : f > -0.2 ? 0.5 : 0.28);
   }
   // Qui marche là : genre, allure, et ce qu'il porte
   function quidam(v, r) { const q = r(); v.genre = q < 0.76 ? 'ville' : q < 0.85 ? 'vieux' : q < 0.93 ? 'ouvrier' : 'enfant'; const u = r(); v.al = v.genre === 'vieux' ? 0.72 + 0.2 * u : v.genre === 'enfant' ? 1.3 + 0.5 * u : u < 0.07 ? 2.7 + r() * 0.5 : 1.02 + 0.62 * r(); if (v.genre === 'ouvrier' && r() < 0.45) { v.tient = 'caisse'; v.al = 1.05; } }
@@ -169,11 +169,16 @@
   // Au feu : huit places devant les bandes blanches, une par personne ; colonne par le reste, rang par le quotient
   const PCOL = (k) => 12.66 + (k & 3) * 0.64, PRANG = (k) => (k < 4 ? 15.42 : 14.78);
   function attente(G, v, X, Z, ux, uz) { let pris = 0; for (const o of G.trafic.pas) if (o !== v && o.place !== undefined && o.b === v.b && o.d === v.d && !o.gone) pris |= (1 << o.place) | (o.duo ? 1 << (o.place ^ 1) : 0); const k0 = Math.floor(v.rnd * 4); for (let n = 0; n < 8; n++) { const k = (n & 4) + ((n + k0) & 3), m = v.duo ? k ^ 1 : k; if (pris >> k & 1 || pris >> m & 1) continue; const u = PRANG(k), o = PCOL(k); if (vide(G, X + ux * u + uz * o, Z + uz * u - ux * o, V.y, 0.2)) return k; } return -1; }
+  // Le sol peut se dérober ou se soulever sous les pieds : on tombe, ou on monte avec lui. Rend vrai quand on tombe
+  function sol(G, v, dt) {
+    if (v.act === 'tombe' || v.d2 > 125 || (v.ts = (v.ts === undefined ? v.rnd * 0.3 : v.ts) - dt) > 0) return false; v.ts = v.d2 < 30 ? 0.1 : 0.3; const h = HO.floorAt(G, v.x, v.z, v.y + 0.5)[0]; if (v.y - h > 0.5) { v.act = 'tombe'; v.t = v.vx = v.vz = v.vy = 0; v.route = false; v.peur = v.alerte = 0; return true; }
+    const t = G.I.height(v.x, v.z); if (t > v.y + 0.2 || v.y - h > 0.2 && !v.poste) v.y = h; return false;
+  }
   function marcher(G, v, dt) {
-    const T = G.trafic, p = G.p; v.t += dt; if (v.k1 < 1) v.k1 = Math.min(1, v.k1 + dt * 1.6);
+    const T = G.trafic, p = G.p; v.t += dt; if (v.k1 < 1) v.k1 = Math.min(1, v.k1 + dt * 1.6); sol(G, v, dt); if (!v.robot && v.act !== 'tombe' && Math.abs(v.y - V.y) > 0.7) { T.perdus.push(v); return; }
     if (v.chef) suivre(G, v, dt); if (v.vise && (v.wait <= 0 || v.peur > 0)) v.vise = v.geste = null;
     if (v.act === 'tombe') { v.vy -= 19 * dt; v.x += v.vx * dt; v.y += v.vy * dt; v.z += v.vz * dt; if (!vide(G, v.x, v.z, v.y, 0.3)) { v.x -= v.vx * dt; v.z -= v.vz * dt; v.vx = v.vz = 0; } const g = HO.floorAt(G, v.x, v.z, v.y + 0.7)[0]; if (v.y <= g && v.vy < 0) { v.y = g; v.act = 'terre'; v.t = 0; } if (v.y < -60) v.gone = true; return; }
-    if (v.act === 'terre') { if (v.t > 1.9) { v.act = 'marche'; v.peur = 4; v.hors = 1; } return; }
+    if (v.act === 'terre') { if (v.t > 1.9) { v.act = v.robot ? 'marche' : 'leve'; v.t = 0; } return; } if (v.act === 'leve') { if (v.t > 0.95) { v.act = 'marche'; v.peur = 4; v.hors = 1; } return; }
     if (v.alerte > 0 && (v.alerte -= dt) <= 0) peur(v, v.ax, v.az, 3 + v.rnd * 3); if (v.peur > 0) v.peur -= dt; if (v.wait > 0 && v.peur <= 0) { v.wait -= dt; v.v *= Math.exp(-9 * dt); v.act = v.v < 0.2 && v.geste || 'debout'; if (v.vise) tourne(v, Math.atan2(v.vise.x - v.x, v.vise.z - v.z), dt); return; }
     const fuit = v.peur > 0 && !v.robot, but = fuit ? 4.1 : v.robot && v.peur > 0 ? 0 : v.route ? Math.max(v.al, v.genre === 'vieux' ? 1.15 : 1.35) : v.al, /* on presse le pas sur les bandes blanches */ [ux, uz] = SENS[v.d], i = v.b % 5, j = Math.floor(v.b / 5), X = bx(i), Z = V.z - V.x + bx(j); let tx, tz, ty, sx = ux, sz = uz;
     // Quelqu'un devant : on se décale, ou on attend
@@ -198,7 +203,7 @@
   }
   const angle = (a) => Math.atan2(S(a), C(a)), tourne = (v, a, dt) => { v.face += angle(a - v.face) * Math.min(1, dt * 5); };
   const carrefour = (i, j, d) => { const a = d === 0 ? [i + 1, j] : d === 1 ? [i + 1, j + 1] : d === 2 ? [i, j + 1] : [i, j]; return a[1] * NR + a[0]; };
-  const peur = (v, x, z, T) => { if (v.act === 'tombe' || v.act === 'terre') return; if (v.peur <= 0 && !v.robot && !v.route) { const [ux, uz] = SENS[v.d], a = (v.x - x) * ux + (v.z - z) * uz; if (a * v.sens < 0) { v.sens *= -1; v.place = v.choix = undefined; } } v.peur = Math.max(v.peur, T); v.wait = 0; };
+  const peur = (v, x, z, T) => { if (v.act === 'tombe' || v.act === 'terre' || v.act === 'leve') return; if (v.peur <= 0 && !v.robot && !v.route) { const [ux, uz] = SENS[v.d], a = (v.x - x) * ux + (v.z - z) * uz; if (a * v.sens < 0) { v.sens *= -1; v.place = v.choix = undefined; } } v.peur = Math.max(v.peur, T); v.wait = 0; };
 
   // ---------------------------------------------------------------- Pas de jeu
   const cible = (T) => { const f = HO.OPT ? HO.OPT.foule : 1; return Math.round(T.quota[2] * (f < 1 ? 0.35 + 0.65 * f : Math.min(2, f))); };
@@ -216,12 +221,12 @@
     let mort = false; for (const c of T.autos) { c.d2 = hyp(c.x - p.x, c.z - p.z); if (c.k1 < 1) c.k1 = Math.min(1, c.k1 + dt * 1.5); if (c.st === 'route') { rouler(G, c, dt); if (c.d2 > (c.m.vol ? 215 : 128)) c.gone = true; } else if (c.st === 'envol') monter(G, c, dt); else if (c.st === 'epave') rouleBoule(G, c, dt); if (c.gone) { mort = true; if (c.st === 'epave') T.deuil += 1; } }
     if (s && !s.gone && s.st !== 'epave') emporte(G, s, sx, sz, sf); if (mort) { T.autos = T.autos.filter((c) => !c.gone); if (T.sur && T.sur.gone) T.sur = null; }
     pouvoirs(G, dt); if (T.booms.length) { const l = T.booms; T.booms = []; for (const c of l) HO.blast(G, c.x, c.y + 0.6, c.z, 3.6 + c.m.m * 0.3, 4.5, { burn: 0.6, mine: true, max: 3 }); }
-    contact(G, vrai); let vire = false; T.surRue.length = 0; for (const v of T.pas) { if (v.route || v.peur > 0) T.surRue.push(v); v.d2 = hyp(v.x - p.x, v.z - p.z); if (v.d2 > 104 && (v.d2 > 175 || !HO.FOULE || HO.FOULE.cache(G, v.x, v.y, v.z))) { v.gone = vire = true; continue; } if (v.d2 < 20) { marcher(G, v, dt + (v.lag || 0)); v.lag = 0; } else if ((v.lag = (v.lag || 0) + dt) > (v.d2 < 45 ? 0.045 : 0.14) || v.act === 'tombe') { const l = v.lag; v.lag = 0; marcher(G, v, l); } if (v.gone) vire = true; if (v.d2 < 0.62 && !p.dead && Math.abs(p.y - v.y) < 1.4 && v.act !== 'terre' && v.act !== 'tombe') { v.hors = 1; const k = (0.62 - v.d2) / (v.d2 || 1) * 0.5; v.x -= (p.x - v.x) * k; v.z -= (p.z - v.z) * k; p.x += (p.x - v.x) * k; p.z += (p.z - v.z) * k; } if (p.atk > 0 && !p.dead && v.d2 < 5) peur(v, p.x, p.z, 3); } if (vire) T.pas = T.pas.filter((v) => !v.gone);
+    contact(G, vrai); let vire = false; T.surRue.length = 0; for (const v of T.pas) { if (v.route || v.peur > 0) T.surRue.push(v); v.d2 = hyp(v.x - p.x, v.z - p.z); if (v.d2 > 104 && (v.d2 > 175 || !HO.FOULE || HO.FOULE.cache(G, v.x, v.y, v.z))) { v.gone = vire = true; continue; } if (v.d2 < 20) { marcher(G, v, dt + (v.lag || 0)); v.lag = 0; } else if ((v.lag = (v.lag || 0) + dt) > (v.d2 < 45 ? 0.045 : 0.14) || v.act === 'tombe') { const l = v.lag; v.lag = 0; marcher(G, v, l); } if (v.gone) vire = true; if (v.d2 < 0.62 && !p.dead && Math.abs(p.y - v.y) < 1.4 && v.act !== 'terre' && v.act !== 'tombe') { v.hors = 1; const k = (0.62 - v.d2) / (v.d2 || 1) * 0.5; v.x -= (p.x - v.x) * k; v.z -= (p.z - v.z) * k; p.x += (p.x - v.x) * k; p.z += (p.z - v.z) * k; } if (p.atk > 0 && !p.dead && v.d2 < 5) peur(v, p.x, p.z, 3); } if (T.perdus.length) { const F = G.foule; for (const v of T.perdus) if (F && F.ville && HO.FOULE.adopter) HO.FOULE.adopter(G, v, F.ville); else v.gone = vire = true; T.perdus.length = 0; } /* tombé dans un cratère, il s'en va à travers champs */ if (vire) T.pas = T.pas.filter((v) => !v.gone);
   };
   // Souffle d'une explosion : engins et passants
   function souffle(G, x, y, z, r, n) {
     const T = G.trafic; if (!T || !T.on || !T.autos.length && !T.pas.length) return; for (const c of T.autos) { const dx = c.x - x, dz = c.z - z, dy = Math.max(0, Math.abs(c.y + c.m.H / 2 - y) - c.m.H / 2); if (Math.abs(dx) > r + 5 || Math.abs(dz) > r + 5) continue; const a = clamp(-dx * S(c.face) - dz * C(c.face), -c.m.L / 2, c.m.L / 2), b = clamp(-dx * C(c.face) + dz * S(c.face), -c.m.W / 2, c.m.W / 2), d = hyp(dx + a * S(c.face) + b * C(c.face), dz + a * C(c.face) - b * S(c.face), dy); if (d < r) frappe(G, c, n * (1 - 0.6 * d / r), dx || 0.1, dz, 3 + Math.min(n, 12) * 0.8 * (1 - 0.5 * d / r)); }
-    if (n < 0.8) return; for (const v of T.pas) { const dx = v.x - x, dz = v.z - z, d = hyp(dx, dz); if (d > r + 16) continue; if (d < r + 0.8 && Math.abs(v.y + 0.8 - y) < r + 2) { if (v.robot) { casseRobot(G, v, dx, dz, n); continue; } if (v.act === 'terre' || v.act === 'tombe') continue; const k = 1 - d / (r + 0.8) * 0.6; v.act = 'tombe'; v.t = 0; v.vx = dx / (d || 1) * 7 * k; v.vz = dz / (d || 1) * 7 * k; v.vy = 4 + 3 * k; v.face = Math.atan2(-dx, -dz); v.route = false; } else if (v.robot) peur(v, x, z, 3 + v.rnd * 3); else { v.alerte = 0.05 + d * 0.022 + v.rnd * 0.4; v.ax = x; v.az = z; } }
+    if (n < 0.8) return; for (const v of T.pas) { const dx = v.x - x, dz = v.z - z, d = hyp(dx, dz); if (d > r + 16) continue; if (d < r + 0.8 && Math.abs(v.y + 0.8 - y) < r + 2) { if (v.robot) { casseRobot(G, v, dx, dz, n); continue; } if (v.act === 'terre' || v.act === 'tombe') continue; const k = 1 - d / (r + 0.8) * 0.6; v.place = v.choix = undefined; v.act = 'tombe'; v.t = 0; v.vx = dx / (d || 1) * 7 * k; v.vz = dz / (d || 1) * 7 * k; v.vy = 4 + 3 * k; v.face = Math.atan2(-dx, -dz); v.route = false; } else if (v.robot) peur(v, x, z, 3 + v.rnd * 3); else { v.alerte = 0.05 + d * 0.022 + v.rnd * 0.4; v.ax = x; v.az = z; } }
   }
   // Un débris en vol rencontre un engin ; un pan d'immeuble qui touche terre secoue tout autour
   HO.percute = function (G, o) { const T = G.trafic; if (!T || !T.on) return false; for (const c of T.autos) { if (c.gone || c.st === 'tenue' || Math.abs(c.x - o.x) > 9 || Math.abs(c.z - o.z) > 9 || o.y - o.size * 0.5 > c.y + c.m.H || o.y + o.size * 0.5 < c.y) continue; const dx = c.x - o.x, dz = c.z - o.z, a = clamp(-dx * S(c.face) - dz * C(c.face), -c.m.L / 2, c.m.L / 2); if (hyp(dx + a * S(c.face), dz + a * C(c.face)) > c.m.W / 2 + o.size * 0.55) continue; frappe(G, c, 1.5 + o.size * 1.5, o.vx || dx, o.vz || dz, 3 + o.size * 2); return o.st === 'thrown' || o.size < 1; } return false; };
@@ -236,10 +241,10 @@
   function casseRobot(G, v, dx, dz, n) { if (v.gone) return; const T = G.trafic; v.gone = true; const c = { id: v.id, k: ROBOT, m: MODELES[ROBOT], st: 'route', x: v.x, y: v.y, y0: v.y, z: v.z, face: v.face, v: v.v, pitch: 0, roll: 0, hp: 0, t: 0, k1: 1, col: v.corps, rnd: v.rnd, wheel: 0, steer: 0, brake: 0, choc: 0, alarme: 0, feu: 0.6 + v.rnd, dis: 0, d2: v.d2, pass: -1, seg: null }; T.autos.push(c); epave(G, c, dx, dz, 3 + Math.min(8, n)); }
 
   // ---------------------------------------------------------------- Branchement
-  HO.TRAFIC = { vide, interet, LOIN, peur, bx, BORD, PN, quidam, MODELES, QUOTA, TEINTES, ETAGES, RUES, CARR, ROBOT, quota: QUOTA.mid, vert, sur: (g, s) => { sur(g, s); return O; }, frappe, trace, SENS, R0, VOIE };
+  HO.TRAFIC = { vide, sol, interet, LOIN, peur, bx, BORD, PN, quidam, MODELES, QUOTA, TEINTES, ETAGES, RUES, CARR, ROBOT, quota: QUOTA.mid, vert, sur: (g, s) => { sur(g, s); return O; }, frappe, trace, SENS, R0, VOIE };
   const base = { step: HO.stepAdventure, blast: HO.blast, rebuild: HO.rebuild, cut: HO.cut };
   HO.stepAdventure = function (G, inp, dt) { if (G.trafic && G.trafic.on) saisir(G, dt); base.step(G, inp, dt); HO.stepTrafic(G, dt); };
-  if (base.rebuild) HO.rebuild = function (G) { const o = base.rebuild.apply(this, arguments), T = G.trafic; if (T && T.on) { for (const c of T.autos) if (!c.gone && c.st !== 'tenue') { const y = G.I.height(c.x, c.z); c.y0 = Math.max(c.y0, y); c.y = Math.max(c.y, y); } for (const v of T.pas) { v.y = Math.max(v.y, G.I.height(v.x, v.z)); if ((v.act === 'terre' || v.act === 'tombe') && !vide(G, v.x, v.z, v.y, 0)) v.gone = true; } } return o; };
+  if (base.rebuild) HO.rebuild = function (G) { const o = base.rebuild.apply(this, arguments), T = G.trafic; if (T && T.on) { for (const c of T.autos) if (!c.gone && c.st !== 'tenue') { const y = G.I.height(c.x, c.z); c.y0 = Math.max(c.y0, y); c.y = Math.max(c.y, y); } for (const v of T.pas) { v.y = Math.max(v.y, G.I.height(v.x, v.z)); if (!vide(G, v.x, v.z, v.y, 0)) v.gone = true; } } return o; };
   if (base.blast) HO.blast = function (G, x, y, z, r, n) { const o = base.blast.apply(this, arguments), F = HO.force && (G.sand || (arguments[6] && arguments[6].mine)) ? HO.force(G) : 0; souffle(G, x, y, z, r, n * (1 + F)); return o; };
   if (base.cut) HO.cut = function (G, m, sx, sz) { // l'arme entaille aussi la tôle
     base.cut.apply(this, arguments); const T = G.trafic, p = G.p; if (!T || !T.on || m.smash) return; const w = HO.WEAPONS[p.wep], R = m.reach || w.reach, arc = m.arc === undefined ? (w.arc === undefined ? 0.3 : w.arc) : m.arc, fort = 1 + 0.7 * HO.force(G);

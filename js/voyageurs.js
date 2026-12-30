@@ -24,7 +24,7 @@
     for (const q of M) { const ex = q.x - c.x, ez = q.z - c.z, t = ex * ux + ez * uz; if (t < -q.R || t > l + q.R || Math.abs(ex * uz - ez * ux) > q.R + m || q.s.dead || q.s.gone) continue; if (!a) { sens.x = dx - uz * m; sens.z = dz + ux * m; a = HO.viser(q.s, oeil, sens, 0.02, 0.98) < 0.98; } if (!b) { sens.x = dx + uz * m; sens.z = dz - ux * m; b = HO.viser(q.s, oeil, sens, 0.02, 0.98) < 0.98; } if (a && b) return true; } return false;
   }
   const mursDe = (G) => G.I.near(V.x, V.z, V.R).filter((s) => s.role === 'cite' && (s.kind === 'etage' || s.kind === 'noyau' || s.kind === 'mur' && s.f !== 'pilier') && s.y0 < V.y + 2 && s.y1 > V.y + 2.4).map((s) => ({ s, x: s.x, z: s.z, R: s.t === 'cyl' ? s.r : hyp(s.hx, s.hz) })); // on voit à travers les vitres
-  FOULE.cache = cache; FOULE.masque = masque;
+  FOULE.cache = cache; FOULE.masque = masque; FOULE.adopter = adopter;
 
   // ---------------------------------------------------------------- Terrain : où peut-on poser le pied, et marcher tout droit
   const enVille = (x, z) => Math.abs(x - V.x) < 146 && Math.abs(z - V.z) < 146;
@@ -139,7 +139,7 @@
     else for (const v of T.pas) if (!v.robot && !v.chef && !v.route && !(v.peur > 0) && !v.gone && hyp(v.x - q.x, v.z - q.z) < 7 && voie(G, v.x, v.y, v.z, q.x, q.z, 0.26)) { adopter(G, v, L); v.m = 'rail'; v.rail = [[q.x, q.z], [q.ix, q.iz], [q.ix + nx * 0.7 + nz * (v.rnd - 0.5) * 1.7, q.iz + nz * 0.7 - nx * (v.rnd - 0.5) * 1.7]]; v.apres = 'dedans'; break; }
   }
   // D'un trottoir à la foule, et retour : la même personne change de liste
-  function adopter(G, v, L) { const F = G.foule, T = G.trafic, i = T.pas.indexOf(v); if (i >= 0) T.pas.splice(i, 1); for (const o of T.pas) if (o.chef === v) o.chef = null; Object.assign(v, { L, reg: 'ville', m: 'flane', but: null, vt: 0, dev: 0, bloc: 0, arr: 0, dur: 0, tapi: 0, g: null, pousse: 0, poste: null, lag: v.lag || 0, alerte: 0 }); L.n++; F.list.push(v); }
+  function adopter(G, v, L) { const F = G.foule, T = G.trafic, i = T.pas.indexOf(v); if (i >= 0) T.pas.splice(i, 1); for (const o of T.pas) if (o.chef === v) o.chef = null; Object.assign(v, { L, chef: null, route: false, fx: v.x + S(v.face) * 14, fz: v.z + C(v.face) * 14, reg: 'ville', m: 'flane', but: null, vt: 0, dev: 0, bloc: 0, arr: 0, dur: 0, tapi: 0, g: null, pousse: 0, poste: null, lag: v.lag || 0, alerte: 0 }); L.n++; F.list.push(v); }
   function rendre(G, v, b, d, s) { const T = G.trafic, F = G.foule, r = F.r; v.L.n--; if (v.poste) { v.poste.occ = null; v.poste = null; } v.parti = 1; Object.assign(v, { b, d, s, sens: r() < 0.5 ? 1 : -1, route: false, hors: 1, lat: 0, wait: 0, choix: undefined, chef: null, m: null, act: 'marche', robot: false, wheel: 0, dis: 0 }); v.w = v.sens > 0 ? 1 : 0; T.pas.push(v); }
   function trottoir(G, v) { // point de trottoir le plus proche : [x, z, pâté, côté, abscisse]
     const i = clamp(Math.round((v.x - TR.bx(0)) / V.pas), 0, 4), j = clamp(Math.round((v.z - V.z + V.x - TR.bx(0)) / V.pas), 0, 4), X = TR.bx(i), Z = V.z - V.x + TR.bx(j), dx = v.x - X, dz = v.z - Z, d = Math.abs(dx) > Math.abs(dz) ? (dx > 0 ? 1 : 3) : dz > 0 ? 2 : 0, [ux, uz] = TR.SENS[d], u = clamp(dx * ux + dz * uz, -13, 13); return [X + ux * u + uz * 15.2, Z + uz * u - ux * 15.2, j * 5 + i, d, u + TR.BORD];
@@ -177,6 +177,7 @@
   // ---------------------------------------------------------------- Une personne, un pas
   function vivre(G, v, dt) {
     const F = G.foule, p = G.p, r = F.r; v.t += dt; if (v.k1 < 1) v.k1 = Math.min(1, v.k1 + dt * 1.2);
+    if (TR.sol(G, v, dt)) { if (v.poste) { v.poste.occ = null; v.poste = null; } v.m = 'flane'; v.but = null; v.tient = null; v.pousse = v.wait = 0; v.fx = v.x; v.fz = v.z; }
     if (v.act === 'tombe') { v.vy -= 19 * dt; v.x += v.vx * dt; v.y += v.vy * dt; v.z += v.vz * dt; if (!TR.vide(G, v.x, v.z, v.y, 0.3)) { v.x -= v.vx * dt; v.z -= v.vz * dt; v.vx = v.vz = 0; } const g = HO.floorAt(G, v.x, v.z, v.y + 0.7)[0]; if (v.y <= g && v.vy < 0) { v.y = g; v.act = 'terre'; v.t = 0; } if (v.y < G.I.WATER - 1.2) partir(v); return; }
     if (v.act === 'terre') { if (v.t > 1.8 + v.rnd) { v.act = 'leve'; v.t = 0; } return; } if (v.act === 'leve') { if (v.t > 0.95) { v.act = 'debout'; v.peur = 3.5 + v.rnd * 2; v.tapi = 0; } return; }
     if (v.alerte > 0 && (v.alerte -= dt) <= 0) effrayer(G, v, v.ax, v.az, 3 + v.rnd * 3.5);
@@ -238,7 +239,7 @@
   // ---------------------------------------------------------------- Pas de jeu
   const N0 = () => NIV[FOULE.niveau] || NIV[1];
   function voisins(G, dt) { // chacun retient ses proches ; la liste se refait à tour de rôle
-    const F = G.foule, T = G.trafic, A = F.list, B = T && T.on ? T.pas : [], n = A.length + B.length, H = G.folk ? G.folk.active : []; if (!n) return; F.du = Math.min(n, (F.du || 0) + n * dt * 3); while (F.du >= 1) { F.du--; F.tranche = (F.tranche + 1) % n; const v = F.tranche < A.length ? A[F.tranche] : B[F.tranche - A.length]; if (v.d2 > 36) { if (v.vs) v.vs.length = 0; else v.vs = []; continue; } const l = v.vs || (v.vs = []); l.length = 0; for (const M of [A, B, H]) for (const o of M) if (o !== v && Math.abs(o.x - v.x) < 4.2 && Math.abs(o.z - v.z) < 4.2 && l.length < 14) l.push(o); }
+    const F = G.foule, T = G.trafic, A = F.list, B = T && T.on ? T.pas : [], n = A.length + B.length, H = G.folk ? G.folk.active : []; if (!n) return; F.du = Math.min(n, (F.du || 0) + n * dt * 3); while (F.du >= 1) { F.du--; F.tranche = (F.tranche + 1) % n; const v = F.tranche < A.length ? A[F.tranche] : B[F.tranche - A.length]; if (v.d2 > 36) { if (v.vs) v.vs.length = 0; else v.vs = []; continue; } const l = v.vs || (v.vs = []); l.length = 0; for (const M of [A, B, H]) for (const o of M) if (o !== v && Math.abs(o.x - v.x) < 4.2 && Math.abs(o.z - v.z) < 4.2 && l.length < 14) l.push(o); if (v.m === 'flane' && v.wait > 0 && l.some((o) => o.id > v.id && hyp(o.x - v.x, o.z - v.z) < 0.46)) v.wait = 0; /* arrêtés au même endroit : l'un des deux repart */ }
   }
   function peupler(G, first) {
     const F = G.foule, p = G.p, N = N0(), k = FOULE.facteur(), vue = G.vue && G.vue.port ? Math.max(G.vue.port, N.port) : N.port, T = G.trafic;
@@ -275,7 +276,7 @@
   };
   // Souffle : ceux du centre volent, la peur gagne les autres de proche en proche, sans que tout tombe sur la même image
   function choc(G, x, y, z, r, n) {
-    const F = G.foule; if (!F || n < 0.8) return; for (const v of F.list) { if (v.gone) continue; const dx = v.x - x, dz = v.z - z; if (Math.abs(dx) > r + 20 || Math.abs(dz) > r + 20) continue; const d = hyp(dx, dz); if (d < r + 0.8 && Math.abs(v.y + 0.8 - y) < r + 2) { if (v.act === 'terre' || v.act === 'tombe') continue; const k = 1 - d / (r + 0.8) * 0.6; v.act = 'tombe'; v.t = 0; v.vx = dx / (d || 1) * 7 * k; v.vz = dz / (d || 1) * 7 * k; v.vy = 4 + 3 * k; v.face = Math.atan2(-dx, -dz); if (v.poste) { v.poste.occ = null; v.poste = null; v.m = 'flane'; } if (v.g) v.g.peur = 6; v.but = null; v.tient = null; v.pousse = 0; v.wait = 0; v.peur = 0; v.alerte = 0; } else if (d < r + 20 && !(v.alerte > 0)) { v.alerte = 0.05 + d * 0.022 + v.rnd * 0.4; v.ax = x; v.az = z; } }
+    const F = G.foule; if (!F || n < 0.8) return; for (const v of F.list) { if (v.gone) continue; const dx = v.x - x, dz = v.z - z; if (Math.abs(dx) > r + 20 || Math.abs(dz) > r + 20) continue; const d = hyp(dx, dz); if (d < r + 0.8 && Math.abs(v.y + 0.8 - y) < r + 2) { if (v.act === 'terre' || v.act === 'tombe') continue; const k = 1 - d / (r + 0.8) * 0.6; v.act = 'tombe'; v.t = 0; v.vx = dx / (d || 1) * 7 * k; v.vz = dz / (d || 1) * 7 * k; v.vy = 4 + 3 * k; v.face = Math.atan2(-dx, -dz); v.fx = v.x + v.vx * 3; v.fz = v.z + v.vz * 3; /* relevé, il court se mettre à l'abri */ if (v.poste) { v.poste.occ = null; v.poste = null; v.m = 'flane'; } if (v.g) v.g.peur = 6; v.but = null; v.tient = null; v.pousse = 0; v.wait = 0; v.peur = 0; v.alerte = 0; } else if (d < r + 20 && !(v.alerte > 0)) { v.alerte = 0.05 + d * 0.022 + v.rnd * 0.4; v.ax = x; v.az = z; } }
     for (const L of F.cases.values()) if (L.vu && L.choses.length && hyp(L.x - x, L.z - z) < r + 5) for (let i = L.choses.length - 1; i >= 0; i--) if (hyp(L.choses[i].x - x, L.choses[i].z - z) < r + 0.6) { const c = L.choses.splice(i, 1)[0]; if (c.k === 'feu') L.feu = 0; F.tick = 0; for (const q of L.postes) if (hyp(q.x - c.x, q.z - c.z) < 0.4) { q.siege = false; q.assis = 0; q.acts = ['debout']; } }
   }
 
