@@ -103,7 +103,13 @@
     if (k === 19) { G.slow = 7; G.ev.push(['say', 'Le temps se fige']); } if (k === 20) G.dome = 9; if (k === 21) { G.spells = G.spells.filter((s) => s.k !== 21); S({ T: 11 }); }
     if (k === 22) HO.rebuild(G, p.x, p.z, 46); if (k === 23) S({ y: fl + 12, T: 3.4 });
   }
-  HO.rebuild = function (G, x, z, r) { const I = G.I, back = I.heal(x, z, r), set = new Set(back); G.falls = G.falls.filter((f) => !set.has(f.s)); G.loose = G.loose.filter((o) => { if (!set.has(o.s)) return true; if (G.p.held === o) G.p.held = null; return false; }); G.lifts = G.lifts.filter((l) => hyp(l.v[0] * I.cell - I.HALF - x, l.v[1] * I.cell - I.HALF - z) > r); if (hyp(x - I.fire.x, z - I.fire.z) < r) I.fire.out = false; G.broken = Math.max(0, G.broken - back.length); const D = G.dirty || (G.dirty = new Set()); for (let j = I.cc(z - r) - 1; j <= I.cc(z + r) + 1; j++) for (let i = I.cc(x - r) - 1; i <= I.cc(x + r) + 1; i++) if (i >= 0 && j >= 0 && i < I.NC && j < I.NC) D.add(I.chunk(i, j)); G.ev.push(['revive', back, x, z, r]); };
+  // Un immeuble revient en entier, et rien ne revient sans ce qui le porte
+  function entiers(I, back) {
+    const vus = new Set(), leve = (s) => { s.dead = false; s.hurt = 0; back.push(s); }, B = HO.CITE && HO.CITE.bats; let n = 0;
+    for (let i = 0; i < back.length; i++) { const b = back[i].bat; if (b === undefined || vus.has(b) || !B[b]) continue; vus.add(b); const q = B[b]; if (q.nom !== 'cour') for (const s of I.heal(q.x, q.z, Math.max(q.w, q.d))) back.push(s); for (const s of I.near(q.x, q.z, 16)) if (s.bat === b && s.dead) leve(s); }
+    if (back.some((s) => s.role === 'cite' || HO.MEUBLES && HO.MEUBLES[s.kind])) do { n = 0; for (const s of I.solids) if (s.dead && s.up && s.up.some((u) => !u.dead)) { leve(s); n++; } } while (n); return back;
+  }
+  HO.rebuild = function (G, x, z, r) { const I = G.I, back = entiers(I, I.heal(x, z, r)), set = new Set(back), q = G.p; q.climb = null; q.y = Math.max(q.y, I.height(q.x, q.z)); G.falls = G.falls.filter((f) => !set.has(f.s)); G.loose = G.loose.filter((o) => { if (!set.has(o.s)) return true; if (G.p.held === o) G.p.held = null; return false; }); G.lifts = G.lifts.filter((l) => hyp(l.v[0] * I.cell - I.HALF - x, l.v[1] * I.cell - I.HALF - z) > r); if (hyp(x - I.fire.x, z - I.fire.z) < r) I.fire.out = false; G.broken = Math.max(0, G.broken - back.length); const D = G.dirty || (G.dirty = new Set()); r += 16; for (let j = I.cc(z - r) - 1; j <= I.cc(z + r) + 1; j++) for (let i = I.cc(x - r) - 1; i <= I.cc(x + r) + 1; i++) if (i >= 0 && j >= 0 && i < I.NC && j < I.NC) D.add(I.chunk(i, j)); G.ev.push(['revive', back, x, z, r - 16]); };
 
   // Attire un objet proche vers un centre mobile (trou noir, tornade, supernova)
   function pull(G, s, R, st, H) { let b = R, q = null; for (const o of G.I.near(s.x, s.z, R)) { if (!loose1(G, o)) continue; const d = hyp(o.x - s.x, o.z - s.z) - span(o); if (d < b && Math.abs((o.y0 + o.y1) / 2 - s.y) < H) { b = d; q = o; } } if (!q || G.loose.length > 60) return; HO.breakSolid(G, q, 1, 0, 9, true); if (q.kind !== 'flame') loosen(G, q, st).to = s; G.ev.push(['crack', q]); }
@@ -171,7 +177,8 @@
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < -90) o.gone = true; if (o.gone || o.st === 'suck' || o.st === 'whirl') continue;
       let hit = o.y - o.size * 0.4 < I.height(o.x, o.z); if (!hit && o.st === 'thrown') { hit = G.foes.some((f) => f.hp > 0 && hyp(f.x - o.x, f.y - o.y, f.z - o.z) < f.r + o.size + 0.3) || I.touch(o.x, o.z).some((s) => !s.dead && !s.ball && !s.gone && s.kind !== 'npc' && o.y > s.y0 && o.y < s.y1 && hyp(s.x - o.x, s.z - o.z) < span(s, o.x, o.z) + o.size * 0.6); }
       if (!hit && o.st === 'fall' && o.s && o.s.bat !== undefined && o.vy < -4) for (const s of I.touch(o.x, o.z)) if (!s.dead && s.bat !== undefined && s.y1 - s.y0 > 2 && s.y1 > o.y - (o.s.y1 - o.s.y0) * 0.5 && s.y0 < o.y && HO.dansMur(s, o.x, o.z)) { hit = true; wound(G, s, o.size > 3 ? 1.4 : 0.3, o.vx, o.vz, 3); break; } // un étage s'écrase sur ce qui tient encore dessous, et l'abîme
-      if (hit) { o.gone = true; G.ev.push(['smash', o]); if (o.st === 'thrown') HO.blast(G, o.x, o.y, o.z, 2.6 + o.size, 5, { dig: 0.8 + o.size * 0.4, k: 4 }); }
+      if (!hit && HO.percute && o.vx * o.vx + o.vy * o.vy + o.vz * o.vz > 30) hit = HO.percute(G, o); // un véhicule sur la trajectoire
+      if (hit) { o.gone = true; G.ev.push(['smash', o]); if (o.st === 'fall' && o.size > 1.2 && HO.fracas) HO.fracas(G, o); if (o.st === 'thrown') HO.blast(G, o.x, o.y, o.z, 2.6 + o.size, 5, { dig: 0.8 + o.size * 0.4, k: 4 }); }
     }
     if (G.loose.some((o) => o.gone)) G.loose = G.loose.filter((o) => !o.gone);
   };

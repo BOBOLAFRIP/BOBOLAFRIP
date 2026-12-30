@@ -123,7 +123,7 @@
       const q = s.stele; if (!G.found.has(s.id) && hyp(q.x - p.x, q.z - p.z) < 3.4 && Math.abs(p.y - s.y) < 4) { G.found.add(s.id); if (!G.sand) { G.check = s.id; p.hp = p.max; } G.ev.push(['gift', s, HO.GIFTS && HO.GIFTS[s.id]], ['save']); } }
     if (here !== G.here) { G.here = here; if (here) G.ev.push(['place', here.id]); }
   }
-  function land(G) { const p = G.p, x = p.x, z = p.z; for (let i = 0; i < 900; i++) { const a = i * 2.4, r = 0.6 * Math.sqrt(i) * 2; p.x = x + Math.cos(a) * r; p.z = z + Math.sin(a) * r; if (G.I.rim(p.x, p.z) > 4) { p.y = floor(G, p.x, p.z, 60)[0]; if (p.y > -9) return; } } p.x = x; p.z = z; p.y = 30; } // sol encore debout le plus proche
+  function land(G) { const p = G.p, x = p.x, z = p.z; for (let i = 0; i < 900; i++) { const a = i * 2.4, r = 0.6 * Math.sqrt(i) * 2; p.x = x + Math.cos(a) * r; p.z = z + Math.sin(a) * r; if (G.I.rim(p.x, p.z) > 4) { p.y = floor(G, p.x, p.z, 60)[0]; if (p.y > -9 && (i > 400 || p.y < G.I.height(p.x, p.z) + 4)) return; /* pas sur un toit */ } } p.x = x; p.z = z; p.y = 30; } // sol encore debout le plus proche
   function floor(G, x, z, y) { // sol le plus haut sous les pieds
     let g = G.I.height(x, z), on = null;
     for (const s of G.I.touch(x, z)) {
@@ -269,7 +269,7 @@
     } }
     if (p.ground && !p.on && !p.ride && I.slope(p.x, p.z) < 0.7) { p.lx = p.x; p.ly = p.y; p.lz = p.z; }
     if (G.I.lava(p.x, p.z) && p.ground && !p.ride) hurt(G, p.x - p.vx, p.z - p.vz, 1);
-    if (p.y < -28 && I.height(p.x, p.z) < -100 && !p.dead) { if (!G.sand) p.hp--; G.ev.push(['fell']); if (p.hp <= 0) { p.dead = 0.01; } else { const dock = p.x > 60 && p.z > 40 && hyp(p.x, p.z) < 200 && !G.sand; p.x = dock ? HO.PLACES.dock[0] : p.lx; p.z = dock ? HO.PLACES.dock[1] : p.lz; for (let n = 0; n < 12 && I.rim(p.x, p.z) < 6; n++) { const e = 2, gx = I.rim(p.x + e, p.z) - I.rim(p.x - e, p.z), gz = I.rim(p.x, p.z + e) - I.rim(p.x, p.z - e), g = hyp(gx, gz) || 1; p.x += gx / g * 1.5; p.z += gz / g * 1.5; } p.y = floor(G, p.x, p.z, 40)[0]; if (p.y < -9) land(G); p.vx = p.vy = p.vz = 0; p.safe = 1.2; p.roll = p.cast = null; p.atk = 0; } }
+    if (p.y < -28 && I.height(p.x, p.z) < -100 && !p.dead) { if (!G.sand) p.hp--; G.ev.push(['fell']); if (p.hp <= 0) { p.dead = 0.01; } else { const dock = p.x > 60 && p.z > 40 && hyp(p.x, p.z) < 200 && !G.sand; p.x = dock ? HO.PLACES.dock[0] : p.lx; p.z = dock ? HO.PLACES.dock[1] : p.lz; for (let n = 0; n < 12 && I.rim(p.x, p.z) < 6; n++) { const e = 2, gx = I.rim(p.x + e, p.z) - I.rim(p.x - e, p.z), gz = I.rim(p.x, p.z + e) - I.rim(p.x, p.z - e), g = hyp(gx, gz) || 1; p.x += gx / g * 1.5; p.z += gz / g * 1.5; } p.y = floor(G, p.x, p.z, dock ? 40 : I.height(p.x, p.z) + 2)[0]; if (p.y < -9) land(G); p.vx = p.vy = p.vz = 0; p.safe = 1.2; p.roll = p.cast = null; p.atk = 0; } }
 
     // Frappes : élan, coupe, retour. L'appui est gardé en mémoire pour enchaîner sans à-coup
     if (p.atk > 0) { p.mt += dt; if (!(p.mv === 5 && p.mt < 9)) p.atk = Math.max(0, p.atk - dt); }
