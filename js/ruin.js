@@ -2,7 +2,6 @@
 (function (HO) {
   const T3 = window.THREE, V = (x, y, z) => new T3.Vector3(x, y, z), rnd = () => Math.random() - 0.5, C = (r, g, b) => new T3.Color(r, g, b), clamp = HO.clamp;
   const CO = { hot: C(9, 2.8, 0.7), gold: C(7, 4, 1.1), ice: C(1.2, 5, 6.5), void: C(2.6, 0.7, 6), jade: C(0.8, 5, 3), dust: C(0.17, 0.14, 0.11), ash: C(0.05, 0.045, 0.045), leaf: [C(0.55, 0.12, 0.04), C(0.7, 0.28, 0.05)], wood: C(0.2, 0.11, 0.06), white: C(9, 8, 6) };
-  HO.POWER_COLORS = ['#ff7a2a', '#9a5cff', '#ffd98a', '#4dffc0', '#5fe6ff', '#ff4a3a'];
   const NOISE = `float r3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float r4(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(r3(i),r3(i+vec3(1,0,0)),f.x),mix(r3(i+vec3(0,1,0)),r3(i+vec3(1,1,0)),f.x),f.y),mix(mix(r3(i+vec3(0,0,1)),r3(i+vec3(1,0,1)),f.x),mix(r3(i+vec3(0,1,1)),r3(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 
   HO.makeRuin = function (world, I, g3, calm) {
@@ -13,7 +12,7 @@
     const glow = HO.patch(new T3.MeshPhysicalMaterial({ color: '#6a7a80', roughness: 0.12, clearcoat: 1, emissive: '#fff', emissiveIntensity: 1 }), 'eclat', { frag: { emissivemap_fragment: '@\n totalEmissiveRadiance*=vColor;' } });
     const cap = Math.round(700 * few), KIND = { stone: [big, world.matter('bris', 'pierre', 'roche', 1.8, 1.8, { color: '#b3a48f' }, '', 0, loc), cap], rock: [big, world.matter('bris', 'roche', 'roche', 2.4, 2.4, { color: '#ffffff' }, '', 0, loc), cap], earth: [big, world.matter('terre', 'sol', 'roche', 2, 2, { color: '#e8d2bc' }, 'mA.rgb=mix(mA.rgb,vec3(.17,.11,.065)*(.5+mH),.75);mA.a=.95;', 0, loc), cap], wood: [shard, world.matter('bris', 'roche', 'roche', 0.9, 0.9, { color: '#a87850' }, '', 0, loc), Math.round(cap * 0.7)], gem: [gem, glow, Math.round(cap * 0.4)], metal: [new T3.BoxGeometry(1, 0.16, 0.8), world.metal, Math.round(cap * 0.3)] }, pool = {};
     for (const k in KIND) { const [g, m, n] = KIND[k], o = new T3.InstancedMesh(g, m, n); o.count = 0; o.frustumCulled = false; o.castShadow = o.receiveShadow = true; if (k === 'gem') for (let i = 0; i < n; i++) o.setColorAt(i, CO.ice); scene.add(o); pool[k] = { o, max: n, list: [] }; }
-    const floor = (x, z) => { let h = I.height(x, z); for (const s of I.solids) if (s.gone && Math.hypot(x - s.x, z - s.z) < s.r + 0.7 && !s.gone.has(I.tile(s, x, z))) h = Math.max(h, s.y1); return h; };
+    const floor = (x, z) => { let h = I.height(x, z); for (const s of I.touch(x, z)) if (s.gone && Math.hypot(x - s.x, z - s.z) < s.r + 0.7 && !s.gone.has(I.tile(s, x, z))) h = Math.max(h, s.y1); return h; };
     function chunk(k, x, y, z, size, vx, vy, vz, tint, flat) {
       const q = pool[k]; if (q.list.length >= q.max) q.list.splice(0, 1); const w = V(rnd(), rnd(), rnd()).normalize();
       q.list.push({ x, y, z, vx, vy, vz, s: size, sx: size * (0.7 + Math.random() * 0.6), sy: size * (flat || 0.6 + Math.random() * 0.6), sz: size * (0.7 + Math.random() * 0.6), q: new T3.Quaternion().setFromAxisAngle(w, Math.random() * 6), wx: w.x, wy: w.y, wz: w.z, w: 3 + Math.random() * 9, t: 0, life: 13 + Math.random() * 11, still: false, tint: tint || CO.ice });
@@ -46,14 +45,16 @@
     // ---- Boule de terre arrachée
     const clods = Array.from({ length: 2 }, () => { const o = new T3.Mesh(jag(new T3.IcosahedronGeometry(1, 3), 0.17), KIND.earth[1]); o.castShadow = o.receiveShadow = true; o.visible = false; scene.add(o); return o; });
     const heat = (x, z, r) => { world.hot.value[hotI++ % 6].set(x, z, r, 1); }, light = (x, y, z, k, c) => { world.boom.position.set(x, y, z); world.boom.color.set(c); flash = k * 0.13; };
+    const magic = HO.makeMagic(world, I, few, lava, { puff, chunk, dome: burstDome, light, heat, shake: (k) => { shake = Math.max(shake, k); }, sparks: () => sparks });
     const move = (o, id) => { if (o.s) { M.makeTranslation(o.x, o.y, o.z).multiply(T1.makeRotationAxis(AX.set(o.ax, 0, o.az), o.ang)); const k = o.k === undefined ? 1 : o.k; if (k < 1) M.multiply(T1.makeScale(k, k, k)); M.multiply(T1.makeTranslation(-o.cx, -o.cy, -o.cz)); world.pose(id, M); } };
 
     return {
       get shake() { const s = shake; shake = 0; return s; }, chunks: () => Object.values(pool).reduce((n, q) => n + q.list.length, 0), moving: [],
-      use(s) { sparks = s; },
-      warm(on) { for (const o of dome.concat(meteors, holes, clods, [ray])) { o.visible = on; o.traverse((q) => { q.frustumCulled = !on && q !== ray; }); if (on) { o.position.set(I.fire.x, I.fire.y - 3, I.fire.z); o.scale.setScalar(0.001); } } }, // prépare les shaders pendant le chargement
+      use(s) { sparks = s; }, arms: magic.use,
+      warm(on) { magic.warm(on); for (const o of dome.concat(meteors, holes, clods, [ray])) { o.visible = on; o.traverse((q) => { q.frustumCulled = !on && q !== ray; }); if (on) { o.position.set(I.fire.x, I.fire.y - 3, I.fire.z); o.scale.setScalar(0.001); } } }, // prépare les shaders pendant le chargement
       on(G, n, a, b, c, f, th, dy) {
-        const gone = (s) => { world.rt.kill(s.id); };
+        const gone = (s) => { world.rt.kill(s.id); }; magic.on(G, n, a, b, c, f, th);
+        if (n === 'revive') { world.revive(a); if (world.rt.on) world.rays(b, c, true); }
         if (n === 'crack') { gone(a); puff(a.x, a.y0 + 0.4, a.z, 24, 3, CO.dust, 0.35, 0.9, [0.2, 0.9, 0, 0.5]); }
         if (n === 'chip') { const k = { tree: 'wood', rock: 'rock', crystal: 'gem', crate: 'metal', mast: 'metal', ship: 'metal' }[a.kind] || 'stone', p = G.p, d = Math.hypot(a.x - p.x, a.z - p.z) || 1, r = a.r || a.hx; for (let i = 0; i < 4; i++) chunk(k, a.x - (a.x - p.x) / d * r, p.y + 0.8 + Math.random(), a.z - (a.z - p.z) / d * r, 0.13, -(a.x - p.x) / d * 3 + rnd() * 3, 2 + Math.random() * 2, -(a.z - p.z) / d * 3 + rnd() * 3, a.tint && C(...a.tint)); }
         if (n === 'clash') { puff(a.x, a.y, a.z, 26, 7, CO.gold, 0, 0.35, [0.025, 0, 1, 9]); shake = Math.max(shake, 0.25); }
@@ -67,14 +68,14 @@
         if (n === 'cast' && a === 1) puff(b.x, b.y + 3, b.z, 80, 9, CO.void, 0, 0.6, [0.05, 0, 1, 0]);
         if (n === 'cast' && a === 3) { burstDome(G.p.x, G.p.y, G.p.z, 6, C(0.15, 0.9, 0.6), 0.5); shake = Math.max(shake, 1.2); }
         if (n === 'boom') {
-          const { x, y, z, r, k } = a, fire = k === 0, dk = 0.3 * Math.min(1, r * r / 40), c = fire ? CO.hot : k === 1 ? CO.void : k === 4 ? CO.ice : CO.gold; burstDome(x, y, z, r * (fire ? 1.25 : 1), C(c.r * dk, c.g * dk, c.b * dk), 0.3 + r * 0.03); if (r > 5) { burstDome(x, y, z, r * 0.6, CO.white, 0.22); heat(x, z, r * 0.95); }
-          light(x, y + 1.5, z, Math.min(r * r * r * 0.38, 240), k === 1 ? '#a070ff' : k === 4 ? '#7fe9ff' : '#ffb060'); puff(x, y + 0.4, z, r * 26, r * 2.6, c, 0, 1.1, [0.05 + r * 0.004, 0, 1, 10], 1.2); if (fire) puff(x, y + 0.6, z, r * 13, r * 0.9, C(3.6, 1.1, 0.25), 0, 0.7, [r * 0.1, r * 0.13, 0, -2]); puff(x, y + 0.6, z, r * 8, r * 0.9, CO.ash, 0.55, 3.4, [r * 0.12, r * 0.3, 0, -0.9]); puff(x, y + 0.3, z, r * 8, r * 1.8, CO.dust, 0.45, 2, [r * 0.08, r * 0.25, 0, 0.4], 0.35);
+          const { x, y, z, r, k } = a, arr = k - 30, fire = k === 0 || k === 35, cool = arr === 1 || arr === 2 || k === 6, dk = 0.3 * Math.min(1, r * r / 40) * (k >= 40 ? 0.35 : 1), c = fire ? CO.hot : k === 1 ? CO.void : k === 4 || k === 17 || cool ? CO.ice : arr === 6 ? C(6, 1.4, 4.4) : CO.gold; burstDome(x, y, z, r * (fire ? 1.25 : 1), C(c.r * dk, c.g * dk, c.b * dk), 0.3 + r * 0.03); if (r > 5 && k < 40) { burstDome(x, y, z, r * 0.6, CO.white, 0.22); heat(x, z, r * 0.95); }
+          light(x, y + 1.5, z, Math.min(r * r * r * 0.38, 240) * (k >= 40 ? 0.3 : 1), k === 1 ? '#a070ff' : k === 4 || cool ? '#7fc4ff' : '#ffb060'); puff(x, y + 0.4, z, r * 26, r * 2.6, c, 0, 1.1, [0.05 + r * 0.004, 0, 1, 10], 1.2); if (fire) puff(x, y + 0.6, z, r * 13, r * 0.9, C(3.6, 1.1, 0.25), 0, 0.7, [r * 0.1, r * 0.13, 0, -2]); puff(x, y + 0.6, z, r * 8, r * 0.9, CO.ash, 0.55, 3.4, [r * 0.12, r * 0.3, 0, -0.9]); puff(x, y + 0.3, z, r * 8, r * 1.8, CO.dust, 0.45, 2, [r * 0.08, r * 0.25, 0, 0.4], 0.35);
           const h = I.height(x, z); if (Math.abs(h - y) < r) for (let i = Math.ceil(r * 5.5 * (0.35 + few * 0.65)); i > 0; i--) { const t = Math.random() * 6.283, v = r * (0.6 + Math.random() * 1.1); chunk(i % 3 ? 'earth' : 'rock', x + Math.cos(t) * r * 0.4, y + 0.4, z + Math.sin(t) * r * 0.4, 0.1 + Math.random() * r * 0.05, Math.cos(t) * v, r * 0.8 + Math.random() * r * 1.4, Math.sin(t) * v); }
           for (const q of Object.values(pool)) for (const o of q.list) { const dx = o.x - x, dy = o.y - y, dz = o.z - z, d = Math.hypot(dx, dy, dz); if (o.t > 0.1 && d < r * 1.4) { const v = (1 - d / (r * 1.4)) * r * 1.8 / (d + 0.4); o.vx += dx * v; o.vy += Math.abs(dy) * v + r * 0.6; o.vz += dz * v; o.still = false; } }
           shake = Math.max(shake, Math.min(1.7, r * 0.16));
         }
       },
-      wake(d) { const h = I.size / 2, x0 = d[0] * I.cell - h, z0 = d[1] * I.cell - h, x1 = d[2] * I.cell - h, z1 = d[3] * I.cell - h; for (const q of Object.values(pool)) for (const o of q.list) if (o.still && o.x > x0 && o.x < x1 && o.z > z0 && o.z < z1) o.still = false; },
+      wake(d) { for (const q of Object.values(pool)) for (const o of q.list) if (o.still) { const c = I.peek(I.cc(o.x), I.cc(o.z)); if (d.has(c)) o.still = false; } },
       update(dt, t, G, tip) {
         const mv = this.moving; mv.length = 0; flash *= Math.exp(-7 * dt); world.boom.intensity = flash; for (const h of world.hot.value) h.w = Math.max(0, h.w - dt * 0.075);
         const wells = G.spells.filter((s) => s.k === 1), w = world.wave.value, qk = G.spells.find((s) => s.k === 3); if (qk) w.set(qk.x, qk.z, qk.r, Math.min(1, (27 - qk.r) / 14)); else w.w = Math.max(0, w.w - dt * 1.5);
@@ -85,6 +86,7 @@
         let ci = 0; for (const o of G.loose) { if (o.st === 'suck') { const h = o.to; o.k = clamp((Math.hypot(o.x - h.x, o.y - h.y, o.z - h.z) - 0.8) / 4, 0.05, 1); } else o.k = 1; if (o.s) move(o, o.s.id); else if (ci < 2) { const c = clods[ci++]; c.visible = true; c.position.set(o.x, o.y, o.z); c.quaternion.setFromAxisAngle(AX.set(1, 0, 0.3).normalize(), o.ang); c.scale.setScalar(o.size * Math.min(1, 0.4 + o.t * 3) * o.k); }
           if (o.st === 'held' || o.st === 'thrown') for (let i = Math.ceil(5 * few); i > 0; i--) { const a = Math.random() * 6.283, r = o.size * 1.25; sparks.emit(o.x + Math.cos(a) * r, o.y + rnd() * r * 1.6, o.z + Math.sin(a) * r, -Math.sin(a) * 3, 0.6, Math.cos(a) * 3, CO.ice, 0, 0.45, [0.05, 0, 0.5, 0]); } }
         for (; ci < 2; ci++) clods[ci].visible = false;
+        magic.update(dt, t, G, tip, mv);
         // Météores et leur traînée
         let mi = 0; for (const s of G.spells) if (s.k === 0 && mi < 9) { const o = meteors[mi++], u = 1 - s.t / s.T, d = 85 * u, z = 1.15 * s.size; o.visible = true; o.position.set(s.x + FROM.x * d, s.y + FROM.y * d, s.z + FROM.z * d); o.rotation.set(t * 5, t * 3 + mi, 0); o.scale.setScalar(z); mv.push([o.position.x, o.position.y, o.position.z, z, 0, [0, 0, 0], [16, 5, 1]]);
           for (let i = Math.ceil(9 * few * Math.min(2, s.size)); i > 0; i--) { const b = Math.random() * 5; sparks.emit(o.position.x + FROM.x * b + rnd() * z, o.position.y + FROM.y * b + rnd() * z, o.position.z + FROM.z * b + rnd() * z, FROM.x * 9 + rnd() * 2, FROM.y * 9, FROM.z * 9 + rnd() * 2, i % 3 ? C(4.5, 1.4, 0.3) : CO.ash, i % 3 ? 0 : 0.6, i % 3 ? 0.5 : 1.8, i % 3 ? [z * 0.7, -z * 0.35, 0, -1] : [z * 0.6, z * 1.4, 0, -0.4]); } if (u < 0.35) light(o.position.x, o.position.y, o.position.z, 90 * s.size, '#ff9040'); }
@@ -99,7 +101,7 @@
             const e = Math.min(1, (p.life - p.t) / 1.5); M.compose(P.set(p.x, p.y, p.z), p.q, S.set(p.sx * e, p.sy * e, p.sz * e)); o.setMatrixAt(n - 1, M); if (k === 'gem') o.setColorAt(n - 1, p.tint); }
           list.length = n; o.count = n; if (n) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } }
       },
-      reset() { for (const k in pool) { pool[k].list.length = 0; pool[k].o.count = 0; } dome.concat(meteors, holes, clods, [ray]).forEach((o) => { o.visible = false; }); flash = shake = 0; world.restore(); },
+      reset(d) { magic.reset(); for (const k in pool) { pool[k].list.length = 0; pool[k].o.count = 0; } dome.concat(meteors, holes, clods, [ray]).forEach((o) => { o.visible = false; }); flash = shake = 0; world.restore(d); },
     };
   };
 })(window.HO);

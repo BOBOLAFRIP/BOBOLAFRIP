@@ -1,8 +1,10 @@
 # Hors Orbite
 
-Jeu d'aventure en 3D dans le navigateur, sur PC et sur téléphone. Un pilote échoué sur une île suspendue doit retrouver trois cœurs d'étoile, affronter le Gardien et rallumer le Phare pour rentrer chez lui.
+Jeu d'aventure en 3D dans le navigateur, sur PC et sur téléphone. Un pilote échoué sur un continent suspendu doit retrouver trois cœurs d'étoile, affronter le Gardien et rallumer le Phare pour rentrer chez lui.
 
-Un mode **bac à sable** ouvre toute l'île à la destruction : arbres, ruines, dalles et sol, qu'on peut percer jusqu'aux nuages. Énergie sans fin, vol illimité, et l'île se rebâtit depuis le menu Pause.
+Le continent mesure environ 4,4 km de large (15 km²) : forêts, dunes, neige, terres de lave, marais et plaines de cristal. Ses 27 sanctuaires, signalés par des colonnes de lumière, donnent chacun une arme ou un pouvoir.
+
+Un mode **bac à sable** ouvre tout le continent à la destruction : arbres, villages, forts et sol, qu'on peut percer jusqu'aux nuages. Les 12 armes et les 24 pouvoirs y sont disponibles d'emblée, l'énergie est sans fin, et le monde se rebâtit depuis le menu Pause.
 
 Pour jouer : ouvrir `index.html` (rien à installer).
 
@@ -16,28 +18,83 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | Voler | garder Espace en l'air | garder Sauter | garder A |
 | Se hisser | sauter contre un rebord | idem | idem |
 | Esquiver (roulade ou élan en l'air) | C | Esquive | B |
-| Frapper, renvoyer un tir | clic gauche ou J, à enchaîner | Frapper | X |
+| Frapper, tirer, renvoyer un tir | clic gauche ou J, à enchaîner | Frapper | X |
 | Plonger | frapper deux fois en l'air | idem | idem |
-| Pouvoirs | 1 à 6, clic droit ou F pour le dernier | icônes | RB pour choisir, LB ou LT pour lancer |
+| Planche stellaire | V, puis Maj pour accélérer | icône de planche | croix gauche |
+| Changer d'arme | molette ou A | nom de l'arme | croix droite |
+| Pouvoirs | 1 à 6, R pour la page suivante, clic droit ou F pour le dernier | icônes, nom de la page pour la suivante | RB pour choisir, LB ou LT pour lancer |
+| Arsenal, carte du monde | Tab, G | icône d'armes, mini-carte | croix haut, croix bas |
 | Agir, parler | E | Agir | Y |
 | Pause, son | Échap, M | boutons en haut | Start |
 
-La partie se sauvegarde toute seule dans le navigateur.
+La partie se sauvegarde toute seule dans le navigateur. Depuis la carte, on voyage vers tout lieu déjà découvert (tous en bac à sable).
 
-## L'épée et les six pouvoirs
+## Les douze armes
 
-Le pilote possède dès le départ **Brise-Monde**, une épée runique qui flotte dans son dos et vient à sa main.
+L'aventure commence avec les trois premières, les neuf autres se trouvent dans les sanctuaires. Chaque arme a son modèle et un enchaînement de quatre coups.
+
+| Arme | | |
+|---|---|---|
+| Brise-Monde | Épée runique | Équilibrée. Le quatrième coup fend le sol. |
+| Brise-Montagne | Marteau de guerre | Lent et écrasant. Chaque coup au sol creuse un cratère. |
+| Aube | Arc solaire | Flèches explosives. Le quatrième tir en lâche cinq d’un coup. |
+| Perce-Ciel | Lance | Longue portée. Finit par un bond qui embroche tout sur son passage. |
+| Rafale | Lames jumelles | Très rapides : deux lames qui coupent sans arrêt. |
+| Moisson | Faux spectrale | De larges arcs qui fauchent tout autour de toi. |
+| Fendeuse | Hache de géant | Abat les arbres et les murs. Le dernier coup la lance ; elle revient. |
+| Éclair muet | Katana | Dégaine en un éclair et traverse la cible. |
+| Poings de Titan | Gantelets | Des coups de poing qui font trembler le sol. |
+| Comète captive | Fléau à chaîne | Une étoile au bout d’une chaîne. Tourne, puis s’abat au loin. |
+| Tonnerre | Canon à plasma | Une boule de plasma qui rase un pâté de maisons. |
+| Orbites | Disques tranchants | Ils ricochent dans le décor, puis reviennent dans ta main. |
+
+## Les vingt-quatre pouvoirs
+
+**Origine**
 
 | Pouvoir | Effet |
 |---|---|
-| Météore | cratère en fusion au point visé |
-| Trou noir | aspire objets, débris et ennemis, puis implose |
-| Rayon | tranche et creuse tant qu'on le tient |
-| Séisme | onde circulaire et failles |
-| Lévitation | soulève un objet ou un bloc de terre, un second appui le lance |
-| Cataclysme | pluie de météores, puis un géant |
+| Météore | Une étoile en feu tombe sur la cible. |
+| Trou noir | Aspire arbres, murs et débris, puis implose. |
+| Rayon | Garde appuyé pour couper et creuser. |
+| Séisme | L’onde brise tout et fissure le sol. |
+| Lévitation | Soulève un objet, puis le lance. |
+| Cataclysme | Une pluie de météores rase la zone. |
 
-En aventure, les pouvoirs coûtent de l'énergie et ce qui sert à la quête reste intact.
+**Tempête**
+
+| Pouvoir | Effet |
+|---|---|
+| Foudre | Frappe la cible, puis saute d’un obstacle à l’autre. |
+| Tornade | Avance en arrachant tout, puis recrache les débris. |
+| Givre | Une vague de pics de glace fige les ennemis. |
+| Raz-de-marée | Un mur d’eau balaie tout devant toi. |
+| Souffle du dragon | Garde appuyé pour cracher un torrent de feu. |
+| Orage | Un nuage noir foudroie la zone pendant dix secondes. |
+
+**Terre**
+
+| Pouvoir | Effet |
+|---|---|
+| Muraille | Fait surgir un rempart de terre. |
+| Montagne | Le sol se soulève en un sommet. |
+| Faille | Ouvre une crevasse profonde, droit devant. |
+| Couronne de cristal | Des cristaux géants jaillissent autour de la cible. |
+| Volcan | Un cône surgit et crache des bombes de lave. |
+| Lames célestes | Des épées géantes pleuvent du ciel. |
+
+**Arcanes**
+
+| Pouvoir | Effet |
+|---|---|
+| Téléportation | Apparais aussitôt à l’endroit visé. |
+| Temps figé | Ennemis et tirs tournent au ralenti pendant sept secondes. |
+| Dôme | Un bouclier te protège et broie ce qu’il touche. |
+| Orbes | Huit orbes tournent autour de toi, puis fondent sur la cible. |
+| Renaissance | Rebâtit tout ce qui a été détruit autour de toi. |
+| Supernova | Une étoile gonfle, puis efface tout le paysage. |
+
+En aventure, la page Origine est connue dès le départ, les autres s'apprennent dans les sanctuaires. Les pouvoirs coûtent de l'énergie et ce qui sert à la quête reste intact.
 
 ## Rendu
 
@@ -55,10 +112,16 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 
 ## Fichiers
 
-- `js/adv-core.js` : île, règles, ennemis, énigme, sauvegarde (aucun affichage)
+- `js/land.js` : continent, biomes, relief et lieux, calculés à la demande (aucun affichage)
+- `js/arsenal.js` : armes et pouvoirs, leurs réglages et où les trouver
+- `js/adv-core.js` : règles, ennemis, énigme, sauvegarde (aucun affichage)
 - `js/powers.js` : destruction et pouvoirs (aucun affichage)
+- `js/terrain.js` : tuiles du sol à détail variable, eau, objets chargés autour du joueur, atlas
 - `js/island.js` : décor, modélisé en code, relief modifiable en direct
-- `js/ruin.js` : débris, objets qui basculent, effets des pouvoirs
+- `js/ruin.js` : débris, objets qui basculent, effets des six premiers pouvoirs
+- `js/magic.js` : effets des dix-huit autres et des projectiles
+- `js/armory.js` : modèles des armes
+- `js/icons.js` : pictogrammes
 - `js/moves.js` : gestes du pilote (frappes, appuis, roulade, vol, incantations)
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
 - `js/hero.js` : matières et animation des personnages, sentinelles
@@ -72,11 +135,11 @@ Les corps, vêtements et textures de peau partent des données de base de [MakeH
 
 `python3 tools/build-cast.py <dossier assets du paquet ara3d-data>` (numpy, scipy, pillow, trimesh, embreex)
 
-La marche et la course suivent des courbes d'angles d'articulations. Les frappes sont décrites par la trajectoire de l'épée ; bras et jambes sont résolus par cinématique inverse, pieds plantés au sol. Tout est calculé en direct, sans capture de mouvement.
+La marche et la course suivent des courbes d'angles d'articulations. Les frappes sont décrites par la trajectoire de l'arme ; bras et jambes sont résolus par cinématique inverse, pieds plantés au sol. Tout est calculé en direct, sans capture de mouvement.
 
 ## Test
 
 - `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
-- `node tests/sand.js` : lance les six pouvoirs, rase l'île entière, la perce, puis vérifie qu'elle se rebâtit.
+- `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 
 L'ancienne version, un jeu de course, reste dans l'historique git (commit `d5dd425`).

@@ -1,12 +1,6 @@
 // Règles de l'aventure, sans affichage : île, collisions, ennemis, quête. Testé par tests/adv.js.
 (function (HO) {
-  const clamp = HO.clamp = (x, a, b) => Math.max(a, Math.min(b, x)); HO.mod = (a, n) => ((a % n) + n) % n;
-  const hyp = Math.hypot, WATER = 1.2;
-  const ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
-  const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  const hash = (i, j) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  const vn = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = ease(0, 1, x - i), b = ease(0, 1, y - j); return mix(mix(hash(i, j), hash(i + 1, j), a), mix(hash(i, j + 1), hash(i + 1, j + 1), a), b); };
-  const fbm = (x, y) => vn(x, y) * 0.5 + vn(x * 2.1 + 7, y * 2.1) * 0.27 + vn(x * 4.3, y * 4.3 + 3) * 0.15 + vn(x * 9, y * 9) * 0.08;
+  const { clamp } = HO, { ease, mix, rng, vn, fbm } = HO.maths, hyp = Math.hypot, WATER = 1.2;
 
   // ---- Lieux et chemins [x, z, hauteur, rayon plat]
   const PLACE = HO.PLACES = { camp: [0, 62, 4.5, 13], ruines: [-60, 6, 7, 15], poste: [62, 2, 8, 15], temple: [0, -66, 14, 21], dock: [64, 56, 5.5, 7] };
@@ -29,28 +23,20 @@
     h = mix(-3.2, h, ease(11, 27, hyp(x - 3, (z - 14) * 1.05) + 4 * (vn(x * 0.09, z * 0.09) - 0.5)));
     const [d, rh] = onRoad(x, z); h = mix(rh + 0.18 * vn(x * 0.3, z * 0.3), h, ease(3, 10, d));
     for (const k in PLACE) { const p = PLACE[k]; h = mix(p[2], h, ease(p[3], p[3] + 9, hyp(x - p[0], z - p[1]))); }
-    return h - 3 * ease(edge(x, z) - 9, edge(x, z) + 1, hyp(x, z));
+    return h;
   }
 
   HO.makeIsland = function () {
-    const size = 240, n = 201, cell = size / (n - 1), H = new Float32Array(n * n), road = new Float32Array(n * n), rnd = rng(4242);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * cell - size / 2, z = j * cell - size / 2; H[j * n + i] = shape(x, z); road[j * n + i] = 1 - ease(1.6, 3.8, onRoad(x, z)[0] + 1.6 * (vn(x * 0.4, z * 0.4) - 0.5)); }
-    const inside = (x, z) => hyp(x, z) < edge(x, z) - 0.5;
-    const at = (A, x, z) => { const u = clamp((x + size / 2) / cell, 0, n - 1.001), v = clamp((z + size / 2) / cell, 0, n - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = j * n + i;
-      return a + b <= 1 ? A[q] + (A[q + 1] - A[q]) * a + (A[q + n] - A[q]) * b : A[q + n + 1] + (A[q + n] - A[q + n + 1]) * (1 - a) + (A[q + 1] - A[q + n + 1]) * (1 - b); };
-    const hole = new Uint8Array(n * n), near = (x, z) => clamp(Math.round((z + size / 2) / cell), 0, n - 1) * n + clamp(Math.round((x + size / 2) / cell), 0, n - 1);
-    const PROF = [[0, -72], [0.06, -70], [0.27, -54], [0.5, -40], [0.72, -27], [0.9, -14], [0.985, -5], [1, -0.4], [9, -0.4]], bottom = (x, z) => { const k = hyp(x, z) / edge(x, z); let i = 1; while (PROF[i][0] < k) i++; const a = PROF[i - 1], b = PROF[i]; return a[1] + (b[1] - a[1]) * (k - a[0]) / (b[0] - a[0]); }; // épaisseur de l'île
-    const wet = (x, z) => hyp(x - 3, z - 14) < 42; // l'eau n'existe que dans le lac
-    const height = (x, z) => (inside(x, z) && !hole[near(x, z)] ? at(H, x, z) : -500), slope = (x, z) => hyp(at(H, x + 0.6, z) - at(H, x - 0.6, z), at(H, x, z + 0.6) - at(H, x, z - 0.6)) / 1.2;
+    const rnd = rng(4242), L = HO.makeLand({ shape, road: (x, z) => 1 - ease(1.6, 3.8, onRoad(x, z)[0] + 1.6 * (vn(x * 0.4, z * 0.4) - 0.5)) }), { height, slope } = L, inside = (x, z) => hyp(x, z) < edge(x, z) - 0.5;
 
     // ---- Obstacles. type : cyl (r), box (hx, hz, yaw), sph (décor seulement). col et emi servent au ray tracing.
-    const solids = [], put = (o) => { o.id = solids.length; solids.push(o); return o; }, STONE = [0.42, 0.38, 0.32], NONE = [0, 0, 0];
+    const solids = [], put = (o) => { o.home = true; solids.push(L.put(o)); return o; }, STONE = [0.42, 0.38, 0.32], NONE = [0, 0, 0];
     const cyl = (kind, x, z, r, y0, y1, col, emi, o) => put(Object.assign({ t: 'cyl', kind, x, z, r, y0, y1, col: col || STONE, emi: emi || NONE }, o));
     const box = (kind, x, y, z, hx, hy, hz, yaw, col, emi, o) => put(Object.assign({ t: 'box', kind, x, z, hx, hz, yaw: yaw || 0, y0: y - hy, y1: y + hy, col: col || STONE, emi: emi || NONE }, o));
-    const RUNES = HO.RUNES = [[0.1, 0.85, 1], [1, 0.42, 0.1], [0.55, 1, 0.2], [1, 0.25, 0.6]];
+    const RUNES = HO.RUNES = [[0.1, 0.85, 1], [1, 0.42, 0.1], [0.55, 1, 0.2], [1, 0.25, 0.6], [0.6, 0.3, 1]];
     // Cercle des monolithes
     const [rx, rz, ry] = PLACE.ruines; cyl('floor', rx, rz, 11, ry - 1, ry + 0.25);
-    const stones = RUNES.map((c, i) => { const a = i * Math.PI / 2 + Math.PI / 4; return box('rune', rx + Math.cos(a) * 7, ry + 1.9, rz + Math.sin(a) * 7, 0.65, 1.9, 0.35, -a + Math.PI / 2, [0.2, 0.2, 0.22], c.map((q) => q * 0.7), { rune: i }); });
+    const stones = RUNES.slice(0, 4).map((c, i) => { const a = i * Math.PI / 2 + Math.PI / 4; return box('rune', rx + Math.cos(a) * 7, ry + 1.9, rz + Math.sin(a) * 7, 0.65, 1.9, 0.35, -a + Math.PI / 2, [0.2, 0.2, 0.22], c.map((q) => q * 0.7), { rune: i }); });
     const altar = cyl('altar', rx, rz, 0.9, ry, ry + 1.05);
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + 0.13; if (i === 0 || i === 1 || i === 11) continue; const h = [5.4, 5.4, 2.2, 5.4, 1.3, 5.4, 3.4, 5.4, 5.4][i % 9]; cyl('pillar', rx + Math.cos(a) * 12.5, rz + Math.sin(a) * 12.5, 0.62, ry - 1, ry + h); }
     // Avant-poste : caisses, murets et bouclier
@@ -87,43 +73,56 @@
     for (const i of [1, 3, 5, 7]) sh(isles[i].x, isles[i].z, isles[i].y1);
     scatter(12, 0.4, (y, s) => s < 0.6 && y > WATER, (x, z) => sh(x, z));
 
+    const homeShards = shards.length; for (const p of L.sites) for (let i = 0; i < 3; i++) { const a = p.id + i * 2.1, R = p.R * (p.type === 'altar' ? 0.95 : 1.1); sh(p.x + Math.cos(a) * R, p.z + Math.sin(a) * R); }
     // Lanternes le long des chemins
     for (const r of ROADS) for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], l = hyp(b[0] - a[0], b[1] - a[1]), k = Math.floor(l / 15); for (let j = 1; j < k; j++) { const t = j / k, side = j % 2 ? 3 : -3, x = a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) / l * side, z = a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) / l * side, y = height(x, z), c = cyl('lamp', x, z, 0.1, y - 0.1, y + 1.9, METAL); put({ t: 'sph', kind: 'glow', x, z, y: y + 1.6, r: 0.17, col: NONE, emi: [5, 2.8, 1.1], of: c }); } }
-    for (const s of solids) if (s.kind === 'mast') put({ t: 'sph', kind: 'glow', x: s.x, z: s.z, y: s.y1 + 0.1, r: 0.26, col: NONE, emi: [5, 1.3, 0.5], of: s });
+    for (const s of solids.slice()) if (s.kind === 'mast') put({ t: 'sph', kind: 'glow', x: s.x, z: s.z, y: s.y1 + 0.1, r: 0.26, col: NONE, emi: [5, 1.3, 0.5], of: s });
     // Les sols de pierre sont faits de dalles, cassables une par une
     for (const s of solids) if (s.kind === 'floor') { const w = 2.4, m = Math.ceil((s.r + 0.7) / w), W = (s.r + 0.7) / m; s.rings = []; s.gone = new Set(); let base = 0; for (let i = 0; i < m; i++) { const c = i ? Math.round(6.2832 * (i + 0.5) * W / 2.8) : 1; s.rings.push({ a: i * W, b: (i + 1) * W, n: c, base }); base += c; } s.count = base; }
     const tile = (s, x, z) => { const d = hyp(x - s.x, z - s.z), i = Math.min(s.rings.length - 1, Math.floor(d / s.rings[0].b)), r = s.rings[i]; return r.base + Math.floor(HO.mod(Math.atan2(z - s.z, x - s.x), 6.28319) / 6.28319 * r.n) % r.n; };
-    const H0 = H.slice(), road0 = road.slice(), reset = () => { H.set(H0); road.set(road0); hole.fill(0); fire.out = false; for (const s of solids) { s.dead = false; s.hurt = 0; if (s.gone) s.gone.clear(); } };
 
-    return { size, n, cell, H, road, H0, hole, bottom, wet, tile, reset, WATER, height, slope, inside, edge, solids, stones, altar, shrine, gate, fire, npc, isles, shards, at,
-      hearts: [{ id: 'ruines', x: rx, z: rz, y: ry + 1.9 }, { id: 'poste', x: px, z: pz, y: py + 1.3 }, { id: 'dock', x: top.x, z: top.z, y: top.y1 + 1.2, on: top }] };
+    return Object.assign(L, { home: solids, homeShards, tile, reset() { fire.out = false; return L.heal(); }, stones, altar, shrine, gate, fire, npc, isles, shards,
+      hearts: [{ id: 'ruines', x: rx, z: rz, y: ry + 1.9 }, { id: 'poste', x: px, z: pz, y: py + 1.3 }, { id: 'dock', x: top.x, z: top.z, y: top.y1 + 1.2, on: top }] });
   };
 
   // ---- Partie
   const R = 0.38, TALL = 1.7;
   HO.newAdventure = function (I, old, sand) {
-    I.reset(); old = sand ? { met: 1, hearts: { ruines: 1, poste: 1, dock: 1 }, placed: 1, boss: 1, done: 1 } : old || {};
-    const G = { I, sand: !!sand, t: 0, ev: [], broken: 0, falls: [], loose: [], spells: [], dirty: null, q: { met: !!old.met, hearts: Object.assign({}, old.hearts), placed: !!old.placed, boss: !!old.boss, done: !!old.done }, shards: new Set(old.shards || []), ups: Math.min(old.ups || 0, 3), check: HO.PLACES[old.check] ? old.check : 'camp', foes: [], shots: [], waves: [], puzzle: { state: old.hearts && old.hearts.ruines ? 'won' : 'idle', seq: [], step: 0, t: 0, lit: -1 }, talk: null,
-      p: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: Math.PI, hp: 5, max: 5, ground: false, jumps: 0, coyote: 0, atk: 0, combo: 0, safe: 0, dead: 0, swim: false, on: null, speed: 0, mv: 0, mt: 0, buf: 0, hits: new Set(), lastAtk: -9, roll: null, cdDash: 0, air: 0, inv: 0, climb: null, fly: false, fuel: 1.5, mana: 100, cd: [0, 0, 0, 0, 0, 0], cast: null, sel: 0, aim: { x: 0, y: 0, z: 0 } } };
+    const back = I.edited; I.reset(); old = sand ? { met: 1, hearts: { ruines: 1, poste: 1, dock: 1 }, placed: 1, boss: 1, done: 1 } : old || {};
+    const G = { I, sand: !!sand, t: 0, ev: [], broken: 0, falls: [], loose: [], spells: [], shells: [], lifts: [], slow: 0, dome: 0, dirty: back && back.size ? new Set(back) : null, found: new Set((old.found || []).filter((i) => I.sites[i])), camps: new Map(), clear: new Set(), here: null, campT: 0, q: { met: !!old.met, hearts: Object.assign({}, old.hearts), placed: !!old.placed, boss: !!old.boss, done: !!old.done }, shards: new Set(old.shards || []), ups: Math.min(old.ups || 0, 3), check: HO.PLACES[old.check] || I.sites[old.check] ? old.check : 'camp', foes: [], shots: [], waves: [], puzzle: { state: old.hearts && old.hearts.ruines ? 'won' : 'idle', seq: [], step: 0, t: 0, lit: -1 }, talk: null,
+      p: { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, face: Math.PI, hp: 5, max: 5, ground: false, jumps: 0, coyote: 0, atk: 0, combo: 0, safe: 0, dead: 0, swim: false, on: null, speed: 0, mv: 0, mt: 0, buf: 0, hits: new Set(), lastAtk: -9, roll: null, cdDash: 0, air: 0, inv: 0, climb: null, fly: false, fuel: 1.5, mana: 100, cd: new Array(24).fill(0), wep: 0, ride: false, aimed: false, cast: null, sel: 0, aim: { x: 0, y: 0, z: 0 } } };
     if (sand || !G.q.hearts.poste) { const [x, z, y] = HO.PLACES.poste; for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.5; G.foes.push(foe(x + Math.cos(a) * 6, y + 1.5, z + Math.sin(a) * 6, 'drone')); } }
     for (const [x, z] of [[-30, -14], [20, -28], [38, 34]]) G.foes.push(foe(x, I.height(x, z) + 1.5, z, 'drone'));
-    if (G.q.placed && !G.q.boss) callBoss(G);
+    if (G.q.placed && !G.q.boss) callBoss(G); if (HO.known && HO.known(G).w.has(old.wep)) G.p.wep = old.wep;
     G.p.max = 5 + (G.ups > 0 ? 1 : 0) + (G.ups > 2 ? 2 : 0); spawn(G); return G;
   };
   // Orso transforme les éclats : [éclats réunis, effet]
   HO.UPS = [[6, 'un cœur de vie en plus'], [14, 'une lame deux fois plus tranchante'], [24, 'deux cœurs de vie en plus']];
-  HO.packAdventure = (G) => ({ met: G.q.met, hearts: G.q.hearts, placed: G.q.placed, boss: G.q.boss, done: G.q.done, shards: [...G.shards], ups: G.ups, check: G.check });
+  HO.packAdventure = (G) => ({ met: G.q.met, hearts: G.q.hearts, placed: G.q.placed, boss: G.q.boss, done: G.q.done, shards: [...G.shards], ups: G.ups, check: G.check, found: [...G.found], wep: G.p.wep });
   const foe = (x, y, z, kind) => ({ kind, x, y, z, hx: x, hy: y, hz: z, vx: 0, vz: 0, hp: kind === 'boss' ? 18 : 3, max: kind === 'boss' ? 18 : 3, r: kind === 'boss' ? 1.7 : 0.55, cd: 1.5 + Math.random(), st: 'idle', t: 0, face: 0, flash: 0, stun: 0, aware: false, n: 0 });
   function callBoss(G, at) { const [x, z, y] = G.arena = at || HO.PLACES.temple; G.foes = G.foes.filter((f) => f.kind !== 'boss'); const b = foe(x, y + 9, z - 4, 'boss'); b.hy = y + 2.1; b.cd = 3; G.foes.push(b); G.boss = b; G.ev.push(['boss']); }
   function spawn(G) {
-    const P = HO.PLACES[G.check], p = G.p, off = { camp: [0, -5], ruines: [9, 1], poste: [-10, 9], temple: [0, 15], dock: [-4, 0] }[G.check];
-    Object.assign(p, { x: P[0] + off[0], z: P[1] + off[1], vx: 0, vy: 0, vz: 0, hp: p.max, dead: 0, safe: 1.5, atk: 0, ground: true, on: null }); p.y = floor(G, p.x, p.z, P[2] + 3)[0]; if (p.y < -100) land(G); p.face = Math.atan2(-p.x, -p.z);
+    const p = G.p, site = G.I.sites[G.check], P = site ? [site.stele.x, site.stele.z, site.y] : HO.PLACES[G.check], off = site ? [1.5, 3.4] : { camp: [0, -5], ruines: [9, 1], poste: [-10, 9], temple: [0, 15], dock: [-4, 0] }[G.check];
+    p.ride = false; Object.assign(p, { x: P[0] + off[0], z: P[1] + off[1], vx: 0, vy: 0, vz: 0, hp: p.max, dead: 0, safe: 1.5, atk: 0, ground: true, on: null }); p.y = floor(G, p.x, p.z, P[2] + 3)[0]; if (p.y < -100) land(G); p.face = site ? Math.atan2(P[0] - p.x, P[1] - p.z) : Math.atan2(-p.x, -p.z);
     p.lx = p.x; p.ly = p.y; p.lz = p.z; G.shots.length = G.waves.length = 0; p.roll = p.climb = p.cast = null; p.fly = false; if (HO.dropHeld) HO.dropHeld(G);
   }
-  function land(G) { const p = G.p, x = p.x, z = p.z; for (let i = 0; i < 900; i++) { const a = i * 2.4, r = 0.6 * Math.sqrt(i) * 2; p.x = x + Math.cos(a) * r; p.z = z + Math.sin(a) * r; if (G.I.inside(p.x * 1.04, p.z * 1.04)) { p.y = floor(G, p.x, p.z, 60)[0]; if (p.y > -9) return; } } p.x = x; p.z = z; p.y = 30; } // sol encore debout le plus proche
+  // Voyage immédiat vers un lieu connu
+  HO.travel = function (G, id) { G.check = id; const hp = G.p.hp; spawn(G); G.p.hp = hp; if (G.q.placed && !G.q.boss && !G.sand) callBoss(G); G.ev.push(['jumped'], ['place', id]); };
+  HO.equip = function (G, k) { const p = G.p; if (!HO.known(G).w.has(k)) { G.ev.push(['deny'], ['say', 'Cette arme attend dans un sanctuaire']); return false; } if (p.wep === k) return true; p.wep = k; p.atk = 0; p.buf = 0; p.mv = 0; G.ev.push(['equip', k]); return true; };
+  // Les gardiens des lieux n'existent que lorsqu'on approche
+  const BAND = { city: 4, fort: 6, citadel: 5, forge: 5, bones: 4, sunken: 4, watch: 3, blades: 5, obelisks: 4, garden: 3, cloister: 4, arena: 7, dome: 4, altar: 2, marsh: 2, tree: 3, village: 0 };
+  function camps(G, dt) {
+    const p = G.p, I = G.I; if ((G.campT -= dt) > 0) return; G.campT = 0.4; let here = null; if (Math.abs(p.x) + Math.abs(p.z) < 150) { G.here = null; return; }
+    for (const s of I.sites) { const d = hyp(s.x - p.x, s.z - p.z), c = G.camps.get(s.id); if (d < s.R + 12) here = s;
+      if (!c && d < 110 && !G.clear.has(s.id)) { const n = BAND[s.type] || 0, l = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + s.id, R = s.R * 0.42 + 2, x = s.x + Math.cos(a) * R, z = s.z + Math.sin(a) * R, f = foe(x, I.height(x, z) + 1.5, z, 'drone'); if (i === 0 && n > 3) { f.big = true; f.hp = f.max = 9; f.r = 1; } l.push(f); G.foes.push(f); } G.camps.set(s.id, l); }
+      if (c && d > 200) { if (c.length && !c.some((f) => f.hp > 0)) G.clear.add(s.id); G.foes = G.foes.filter((f) => !c.includes(f)); G.camps.delete(s.id); }
+      const q = s.stele; if (!G.found.has(s.id) && hyp(q.x - p.x, q.z - p.z) < 3.4 && Math.abs(p.y - s.y) < 4) { G.found.add(s.id); if (!G.sand) { G.check = s.id; p.hp = p.max; } G.ev.push(['gift', s, HO.GIFTS && HO.GIFTS[s.id]], ['save']); } }
+    if (here !== G.here) { G.here = here; if (here) G.ev.push(['place', here.id]); }
+  }
+  function land(G) { const p = G.p, x = p.x, z = p.z; for (let i = 0; i < 900; i++) { const a = i * 2.4, r = 0.6 * Math.sqrt(i) * 2; p.x = x + Math.cos(a) * r; p.z = z + Math.sin(a) * r; if (G.I.rim(p.x, p.z) > 4) { p.y = floor(G, p.x, p.z, 60)[0]; if (p.y > -9) return; } } p.x = x; p.z = z; p.y = 30; } // sol encore debout le plus proche
   function floor(G, x, z, y) { // sol le plus haut sous les pieds
     let g = G.I.height(x, z), on = null;
-    for (const s of G.I.solids) {
+    for (const s of G.I.touch(x, z)) {
       if (s.dead || s.t === 'sph' || s.y1 > y + 0.55 || s.y1 <= g) continue;
       if (s.t === 'cyl') { if (hyp(x - s.x, z - s.z) > s.r + (s.gone ? 0.7 : 0.12) || (s.gone && s.gone.has(G.I.tile(s, x, z)))) continue; } else { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z; if (Math.abs(dx * c - dz * q) > s.hx + 0.12 || Math.abs(dx * q + dz * c) > s.hz + 0.12) continue; }
       g = s.y1; on = s;
@@ -133,7 +132,7 @@
   HO.floorAt = floor;
   function push(G, p, r, tall) { // écarte des murs, troncs et rochers ; renvoie l'obstacle touché
     let touch = null;
-    for (const s of G.I.solids) {
+    for (const s of G.I.touch(p.x, p.z)) {
       if (s.dead || s.t === 'sph' || s.gone || p.y + tall < s.y0 || p.y + 0.5 > s.y1) continue;
       const dx = p.x - s.x, dz = p.z - s.z;
       if (s.t === 'cyl') { const d = hyp(dx, dz), m = s.r + r; if (d < m) { const k = d > 1e-4 ? m / d : 0; p.x = s.x + (k ? dx * k : m); p.z = s.z + dz * k; touch = s; } continue; }
@@ -144,13 +143,14 @@
     return touch;
   }
   function hurt(G, x, z, n) {
-    const p = G.p; if (G.sand || p.safe > 0 || p.inv > 0 || p.dead) return; p.roll = p.cast = null;
+    const p = G.p; if (G.sand || G.dome > 0 || p.safe > 0 || p.inv > 0 || p.dead) return; p.roll = p.cast = null;
     p.hp -= n; p.safe = 1.1; const d = hyp(p.x - x, p.z - z) || 1; p.vx += (p.x - x) / d * 9; p.vz += (p.z - z) / d * 9; p.vy = Math.max(p.vy, 4); p.ground = false; G.ev.push(['hurt']);
     if (p.hp <= 0) { p.dead = 2.4; G.ev.push(['dead']); }
   }
 
   // Frappes : T durée, h0-h1 lame dangereuse, c enchaînement possible, s0-s1 pas en avant
-  const MOVES = HO.MOVES = [{ T: 0.56, h0: 0.17, h1: 0.3, c: 0.34, dmg: 1, s0: 0.1, s1: 0.26, step: 5 }, { T: 0.52, h0: 0.13, h1: 0.26, c: 0.32, dmg: 1, s0: 0.07, s1: 0.22, step: 4.5 }, { T: 0.68, h0: 0.15, h1: 0.42, c: 0.46, dmg: 2, s0: 0.12, s1: 0.4, step: 3.5, all: true }, { T: 0.86, h0: 0.37, h1: 0.46, c: 0.64, dmg: 3, s0: 0.2, s1: 0.4, step: 4.5, smash: true }, { T: 0.5, h0: 0.12, h1: 0.28, c: 0.3, dmg: 1, s0: 0.05, s1: 0.2, step: 3 }, { T: 0.9, h0: 0.16, h1: 8, c: 9.3, dmg: 2, s0: 0, s1: 0, step: 0 }];
+  const SWORD = [{ T: 0.56, h0: 0.17, h1: 0.3, c: 0.34, dmg: 1, s0: 0.1, s1: 0.26, step: 5 }, { T: 0.52, h0: 0.13, h1: 0.26, c: 0.32, dmg: 1, s0: 0.07, s1: 0.22, step: 4.5 }, { T: 0.68, h0: 0.15, h1: 0.42, c: 0.46, dmg: 2, s0: 0.12, s1: 0.4, step: 3.5, all: true }, { T: 0.86, h0: 0.37, h1: 0.46, c: 0.64, dmg: 3, s0: 0.2, s1: 0.4, step: 4.5, smash: true }, { T: 0.5, h0: 0.12, h1: 0.28, c: 0.3, dmg: 1, s0: 0.05, s1: 0.2, step: 3 }, { T: 0.9, h0: 0.16, h1: 8, c: 9.3, dmg: 2, s0: 0, s1: 0, step: 0 }];
+  const moves = (p) => (HO.WEAPONS ? HO.WEAPONS[p.wep].m : SWORD);
   HO.hitFoe = function (G, f, n, dx, dz, kick) {
     if (f.hp <= 0) return; f.hp -= n; f.flash = 0.18; f.aware = true; if (f.kind === 'drone') { f.stun = 0.5; f.vx = dx * kick; f.vz = dz * kick; f.st = 'idle'; } G.ev.push(['hit', f, n]); if (f.hp > 0) return; G.ev.push(['kill', f]); if (G.sand) return;
     if (f.kind === 'boss') { G.q.boss = true; G.waves.length = G.shots.length = 0; G.ev.push(['save'], ['say', 'Le Phare se rallume !']); } else if (hyp(f.hx - 62, f.hz - 2) < 12 && !G.q.hearts.poste && heartFree(G, 'poste')) G.ev.push(['good'], ['say', 'Le bouclier tombe !']);
@@ -175,14 +175,15 @@
 
   // Objectif courant et lieux à montrer
   HO.advGoal = function (G) {
-    if (G.sand) return { text: `Bac à sable : île détruite à ${HO.ruined ? HO.ruined(G) : 0}\u00a0%`, to: G.boss && G.boss.hp > 0 ? [G.boss] : [] };
+    const next = () => { const p = G.p; let b = 1e9, s = null; for (const q of G.I.sites) { const d = hyp(q.x - p.x, q.z - p.z); if (!G.found.has(q.id) && d < b) { b = d; s = q; } } return s ? [{ x: s.stele.x, z: s.stele.z, y: s.y + 2.2 }] : []; };
+    if (G.sand) return { text: `Objets détruits : ${HO.ruined ? HO.ruined(G) : 0}`, to: G.boss && G.boss.hp > 0 ? [G.boss] : [] };
     const q = G.q, I = G.I, n = Object.keys(q.hearts).length;
     if (!q.met) return { text: 'Parle à Orso, près du feu', to: [I.npc] };
     if (n < 3) return { text: `Trouve les cœurs d’étoile (${n}\u00a0sur\u00a03)`, to: I.hearts.filter((h) => !q.hearts[h.id]).map((h) => (h.id === 'dock' && !(G.p.on && G.p.on.kind === 'isle') && hyp(G.p.x, G.p.z) < 99 ? { x: I.isles[0].x, z: I.isles[0].z, y: I.isles[0].y1 + 1 } : h)) };
     if (!q.placed) return { text: 'Porte les cœurs au Temple du Phare', to: [{ x: I.shrine.x, z: I.shrine.z, y: I.shrine.y1 + 0.6 }] };
     if (!q.boss) return { text: 'Vaincs le Gardien', to: G.boss ? [G.boss] : [] };
     if (!q.done) return { text: 'Franchis le portail', to: [{ x: I.gate.x, z: I.gate.z, y: I.gate.y + 2 }] };
-    return { text: `Explore l’île (${G.shards.size} éclats sur ${I.shards.length})`, to: [] };
+    return { text: `Explore le continent (${G.found.size} sanctuaires sur ${I.sites.length})`, to: next() };
   };
 
   const TALK = {
@@ -212,13 +213,15 @@
 
   // inp : { mx, mz (direction voulue, longueur 0 à 1), run, jump, atk, act } ; jump, atk, act sont vrais une seule fois par appui
   HO.stepAdventure = function (G, inp, dt) {
-    const p = G.p, I = G.I, P = G.puzzle; G.t += dt; p.safe = Math.max(0, p.safe - dt);
+    const p = G.p, I = G.I, P = G.puzzle, MOVES = moves(p), W = HO.WEAPONS ? HO.WEAPONS[p.wep] : { reach: 2.5 }; G.t += dt; if (HO.GIFTS) camps(G, dt); p.safe = Math.max(0, p.safe - dt);
     for (const s of I.isles) if (s.mv) { const a = Math.sin(G.t * 0.7 + s.ph) * s.mv, nx = s.bx + a, nz = s.bz + a * 0.5; s.vx = (nx - s.x) / dt; s.vz = (nz - s.z) / dt; s.x = nx; s.z = nz; }
     if (p.dead) { p.dead -= dt; if (p.dead <= 0) { spawn(G); if (G.q.placed && !G.q.boss) callBoss(G); G.ev.push(['spawn']); } }
 
     // Déplacement. mx, mz = direction voulue ; un geste (roulade, frappe, sort) peut prendre la main
+    if (inp.ride && !p.dead && !p.climb && !p.swim) { p.ride = !p.ride; p.atk = 0; p.roll = null; if (p.ride) { p.vy = Math.max(p.vy, 3); } G.ev.push(['ride', p.ride]); } if (p.dead) p.ride = false;
     const L = hyp(inp.mx, inp.mz), k = L > 1 ? 1 / L : 1, turn = (to, r) => { let d = to - p.face; d = Math.atan2(Math.sin(d), Math.cos(d)); p.face += d * Math.min(1, dt * r); };
     p.inv = Math.max(0, p.inv - dt); p.cdDash = Math.max(0, p.cdDash - dt); p.buf = inp.atk ? 0.35 : Math.max(0, p.buf - dt); if (p.ground || p.swim) { p.air = 0; p.fuel = Math.min(1.5, p.fuel + dt * 2); }
+    if (p.ride) { surf(G, inp, dt, L, k, turn); } else {
     if (inp.dash && !p.dead && p.cdDash <= 0 && !p.climb && (p.ground || p.swim || p.air < 1)) { // roulade au sol, élan en l'air ; coupe la frappe en cours
       const a = L > 0.1 ? Math.atan2(inp.mx, inp.mz) : p.face, up = !p.ground && !p.swim; if (up) p.air++; p.roll = { t: 0, T: up ? 0.28 : 0.58, dx: Math.sin(a), dz: Math.cos(a), up }; p.face = a; p.atk = 0; p.buf = 0; if (p.cast && !p.cast.held) p.cast = null; p.cdDash = p.roll.T + 0.12; p.inv = 0.4; G.ev.push(['dash', up]);
     }
@@ -228,7 +231,7 @@
     } else {
       const can = !p.swim && !p.ground && !p.roll && !p.dead; p.fly = can && !!inp.hold && p.coyote < 0 && (p.vy < 3 || p.fly) && !(mv && p.mv === 5) && (G.sand || p.fuel > 0);
       const sp = p.dead ? 0 : (inp.run ? 8.4 : 5.8) * (p.swim ? 0.55 : 1) * (p.fly ? (G.sand ? 1.9 : 1.15) : 1) * (mv ? 0.22 : 1) * (p.cast ? 0.4 : 1), grip = p.ground ? 12 : p.fly ? 3.5 : 4.5; let wx = inp.mx * k * sp, wz = inp.mz * k * sp, g1 = grip;
-      if (mv && p.mt > mv.s0 && p.mt < mv.s1) { const v = p.tgt ? clamp((hyp(p.tgt.x - p.x, p.tgt.z - p.z) - p.tgt.r - 1) * 9, 0, 9.5) : mv.step; wx += Math.sin(p.face) * v; wz += Math.cos(p.face) * v; g1 = 26; } // pas d'attaque
+      if (mv && mv.step && p.mt > mv.s0 && p.mt < mv.s1) { const v = mv.run ? mv.step : p.tgt ? clamp((hyp(p.tgt.x - p.x, p.tgt.z - p.z) - p.tgt.r - W.reach * 0.4) * 9, 0, 9.5) : mv.step; wx += Math.sin(p.face) * v; wz += Math.cos(p.face) * v; g1 = 26; } // pas d'attaque
       p.vx += (wx - p.vx) * Math.min(1, dt * g1); p.vz += (wz - p.vz) * Math.min(1, dt * g1);
       if (p.roll) { const r = p.roll; r.t += dt; const v = r.up ? 17 * (1 - 0.35 * r.t / r.T) : 11 * (1 - 0.55 * Math.pow(r.t / r.T, 2)); p.vx = r.dx * v; p.vz = r.dz * v; if (r.up) p.vy = Math.max(p.vy, 0.6); if (r.t >= r.T) p.roll = null; }
       if (L > 0.1 && !mv && !p.cast && !p.roll && !p.dead) turn(Math.atan2(inp.mx, inp.mz), 11);
@@ -242,31 +245,34 @@
       p.x += (p.vx + (carry ? carry.vx : 0)) * dt; p.z += (p.vz + (carry ? carry.vz : 0)) * dt; p.y += p.vy * dt; const wall = push(G, p, R, TALL);
       // Pentes trop raides : on glisse au lieu de grimper
       const h0 = I.height(ox, oz), h1 = I.height(p.x, p.z), run = hyp(p.x - ox, p.z - oz); let steep = false;
-      if (h1 > p.y && h1 - h0 > run * 1.35 && run > 1e-5 && h0 > -100) { const e = 0.6, gx = I.at(I.H, ox + e, oz) - I.at(I.H, ox - e, oz), gz = I.at(I.H, ox, oz + e) - I.at(I.H, ox, oz - e), g = hyp(gx, gz) || 1, up = ((p.x - ox) * gx + (p.z - oz) * gz) / g; if (up > 0) { p.x -= gx / g * up; p.z -= gz / g * up; steep = true; } }
+      if (h1 > p.y && h1 - h0 > run * 1.35 && run > 1e-5 && h0 > -100) { const e = 0.6, gx = I.hAt(ox + e, oz) - I.hAt(ox - e, oz), gz = I.hAt(ox, oz + e) - I.hAt(ox, oz - e), g = hyp(gx, gz) || 1, up = ((p.x - ox) * gx + (p.z - oz) * gz) / g; if (up > 0) { p.x -= gx / g * up; p.z -= gz / g * up; steep = true; } }
       // Rebord à portée de main : on s'y hisse
       if (!p.ground && !p.swim && L > 0.3 && p.vy < 5 && !p.dead && !mv && (wall || steep)) { const ux = inp.mx / L, uz = inp.mz / L; let tx, tz, ty = -1e3; if (wall && wall.kind !== 'npc' && (wall.t === 'box' || wall.r > 0.45) && (wall.x - p.x) * ux + (wall.z - p.z) * uz > 0) { tx = p.x + ux * 0.75; tz = p.z + uz * 0.75; ty = wall.y1; } else if (steep) { tx = p.x + ux * 0.9; tz = p.z + uz * 0.9; ty = I.height(tx, tz); } if (ty - p.y > 0.4 && ty - p.y < 1.75) { p.climb = { t: 0, T: 0.3 + (ty - p.y) * 0.16, x0: p.x, y0: p.y, z0: p.z, x1: tx, y1: ty, z1: tz }; p.face = Math.atan2(ux, uz); p.roll = null; G.ev.push(['climb']); } }
       const [g, on] = floor(G, p.x, p.z, Math.max(p.y, wasY)); const was = p.ground, fall = p.vy;
-      if (p.y <= g || (was && p.vy <= 0 && p.y - g < 0.35)) { p.y = g; p.vy = 0; p.ground = true; p.on = on; if (!was && fall < -7) G.ev.push(['land', -fall]); if (mv && p.mv === 5 && p.mt < 9) { p.mt = 9; p.atk = 0.42; if (HO.blast) HO.blast(G, p.x + Math.sin(p.face) * 0.7, p.y, p.z + Math.cos(p.face) * 0.7, 3.6, 4, { dig: 0.9 }); } } else { p.ground = false; p.on = null; }
+      if (p.y <= g || (was && p.vy <= 0 && p.y - g < 0.35)) { p.y = g; p.vy = 0; p.ground = true; p.on = on; if (!was && fall < -7) G.ev.push(['land', -fall]); if (mv && p.mv === 5 && p.mt < 9) { p.mt = 9; p.atk = 0.42; if (HO.blast) { const [a, R1, n, dig] = mv.hit || [0.7, 3.6, 4, 0.9]; HO.blast(G, p.x + Math.sin(p.face) * a, p.y, p.z + Math.cos(p.face) * a, R1, n, { dig, mine: true, k: 40 + p.wep }); } } } else { p.ground = false; p.on = null; }
       p.swim = false; if (I.wet(p.x, p.z) && g < I.WATER - 1.05 && p.y < I.WATER - 1.0 && I.inside(p.x, p.z)) { p.swim = true; p.y += (I.WATER - 1.05 - p.y) * Math.min(1, dt * 9); p.vy = Math.max(p.vy, 0); }
       p.speed = hyp(p.vx, p.vz);
-    }
-    if (p.ground && !p.on && I.slope(p.x, p.z) < 0.7) { p.lx = p.x; p.ly = p.y; p.lz = p.z; }
-    if (p.y < -28 && I.height(p.x, p.z) < -100 && !p.dead) { if (!G.sand) p.hp--; G.ev.push(['fell']); if (p.hp <= 0) { p.dead = 0.01; } else { const dock = p.x > 60 && p.z > 40 && !G.sand; p.x = dock ? HO.PLACES.dock[0] : p.lx; p.z = dock ? HO.PLACES.dock[1] : p.lz; if (!I.inside(p.x * 1.06, p.z * 1.06)) { p.x *= 0.93; p.z *= 0.93; } p.y = floor(G, p.x, p.z, 40)[0]; if (p.y < -9) land(G); p.vx = p.vy = p.vz = 0; p.safe = 1.2; p.roll = p.cast = null; p.atk = 0; } }
+    } }
+    if (p.ground && !p.on && !p.ride && I.slope(p.x, p.z) < 0.7) { p.lx = p.x; p.ly = p.y; p.lz = p.z; }
+    if (G.I.lava(p.x, p.z) && p.ground && !p.ride) hurt(G, p.x - p.vx, p.z - p.vz, 1);
+    if (p.y < -28 && I.height(p.x, p.z) < -100 && !p.dead) { if (!G.sand) p.hp--; G.ev.push(['fell']); if (p.hp <= 0) { p.dead = 0.01; } else { const dock = p.x > 60 && p.z > 40 && hyp(p.x, p.z) < 200 && !G.sand; p.x = dock ? HO.PLACES.dock[0] : p.lx; p.z = dock ? HO.PLACES.dock[1] : p.lz; for (let n = 0; n < 12 && I.rim(p.x, p.z) < 6; n++) { const e = 2, gx = I.rim(p.x + e, p.z) - I.rim(p.x - e, p.z), gz = I.rim(p.x, p.z + e) - I.rim(p.x, p.z - e), g = hyp(gx, gz) || 1; p.x += gx / g * 1.5; p.z += gz / g * 1.5; } p.y = floor(G, p.x, p.z, 40)[0]; if (p.y < -9) land(G); p.vx = p.vy = p.vz = 0; p.safe = 1.2; p.roll = p.cast = null; p.atk = 0; } }
 
     // Frappes : élan, coupe, retour. L'appui est gardé en mémoire pour enchaîner sans à-coup
     if (p.atk > 0) { p.mt += dt; if (!(p.mv === 5 && p.mt < 9)) p.atk = Math.max(0, p.atk - dt); }
-    if (p.buf > 0 && !p.dead && !p.roll && !p.climb && !p.cast && !p.swim && (p.atk <= 0 || p.mt >= MOVES[p.mv].c)) {
+    if (p.buf > 0 && !p.dead && !p.ride && !p.roll && !p.climb && !p.cast && !p.swim && (p.atk <= 0 || p.mt >= MOVES[p.mv].c)) {
       if (p.held && HO.throwHeld) { p.buf = 0; HO.throwHeld(G); } else {
         const chain = G.t - p.lastAtk < MOVES[p.mv].T + 0.5; p.mv = p.ground ? (chain && p.mv < 4 ? (p.mv + 1) % 4 : 0) : (chain && p.mv === 4) || p.vy < -8 ? 5 : 4; const m = MOVES[p.mv]; p.combo = p.mv; p.lastAtk = G.t; p.mt = 0; p.atk = m.T; p.buf = 0; p.hits.clear(); if (p.mv === 4) p.vy = Math.max(p.vy, 3.5);
-        let best = 6; p.tgt = null; for (const f of G.foes) { const dx = f.x - p.x, dz = f.z - p.z, d = hyp(dx, dz) - f.r; if (f.hp > 0 && Math.abs(f.y - p.y - 1) < 4 && d < best) { best = d; p.tgt = f; } } G.ev.push(['swing', p.mv]);
+        if (m.lift && p.ground) p.vy = Math.max(p.vy, m.lift * 0.5); let best = W.far ? 0 : 3.5 + W.reach; p.tgt = null; for (const f of G.foes) { const dx = f.x - p.x, dz = f.z - p.z, d = hyp(dx, dz) - f.r; if (f.hp > 0 && Math.abs(f.y - p.y - 1) < 4 && d < best) { best = d; p.tgt = f; } } G.ev.push(['swing', p.mv]);
       }
     }
     if (p.atk > 0) {
-      const m = MOVES[p.mv]; if (p.mt < m.h1) { if (p.tgt && p.tgt.hp > 0) turn(Math.atan2(p.tgt.x - p.x, p.tgt.z - p.z), 17); else if (L > 0.2) turn(Math.atan2(inp.mx, inp.mz), 9); }
-      if (p.mt >= m.h0 && p.mt <= m.h1) {
+      const m = MOVES[p.mv]; if (p.mt < m.h1) { if (p.tgt && p.tgt.hp > 0) turn(Math.atan2(p.tgt.x - p.x, p.tgt.z - p.z), 17); else if (m.shot && p.aimed) turn(Math.atan2(p.aim.x - p.x, p.aim.z - p.z), 22); else if (L > 0.2) turn(Math.atan2(inp.mx, inp.mz), 9); }
+      if (m.shot && p.mt >= m.h0 && !p.hits.has(p)) { p.hits.add(p); HO.fire(G, m.shot); }
+      if (!m.shot && p.mt >= m.h0 && p.mt <= m.h1) { if (m.re) { const n = Math.floor((p.mt - m.h0) / m.re); if (n !== p.re) { p.re = n; p.hits.clear(); } }
+        const reach = m.reach || W.reach, arc = m.arc === undefined ? (W.arc === undefined ? -0.1 : W.arc * 0.7) : m.arc;
         const sx = Math.sin(p.face), sz = Math.cos(p.face);
-        for (const f of G.foes) { const dx = f.x - p.x, dz = f.z - p.z, d = hyp(dx, dz); if (f.hp <= 0 || p.hits.has(f) || d - f.r > 2.5 || Math.abs(f.y - p.y - 1) > 2.6 + f.r || (!m.all && dx * sx + dz * sz < -0.1 * d)) continue; p.hits.add(f); HO.hitFoe(G, f, m.dmg * (G.ups > 1 ? 2 : 1), dx / (d || 1), dz / (d || 1), 9); }
-        for (const q of G.shots) if (hyp(q.x - p.x, q.z - p.z) < 2.8 && !q.mine) { q.mine = true; q.vx *= -1.6; q.vz *= -1.6; q.vy = 0; G.ev.push(['parry', q]); } // renvoyer un tir
+        for (const f of G.foes) { const dx = f.x - p.x, dz = f.z - p.z, d = hyp(dx, dz); if (f.hp <= 0 || p.hits.has(f) || d - f.r > reach || Math.abs(f.y - p.y - 1) > 2.6 + f.r || (!m.all && dx * sx + dz * sz < arc * d && d > f.r + 0.6)) continue; p.hits.add(f); HO.hitFoe(G, f, m.dmg * (G.ups > 1 ? 2 : 1), dx / (d || 1), dz / (d || 1), m.kick || 9); if (m.lift && f.kind === 'drone') f.y += 1.2; }
+        for (const q of G.shots) if (hyp(q.x - p.x, q.z - p.z) < reach + 0.3 && !q.mine) { q.mine = true; q.vx *= -1.6; q.vz *= -1.6; q.vy = 0; G.ev.push(['parry', q]); } // renvoyer un tir
         if (HO.cut) HO.cut(G, m, sx, sz);
       }
     }
@@ -276,12 +282,24 @@
     if (P.state === 'show') { P.t += dt; const i = Math.floor((P.t - 0.6) / 0.75); if (i >= P.seq.length) { P.state = 'input'; P.lit = -1; G.ev.push(['say', 'À toi : touche les runes']); } else if (i >= 0) { const f = (P.t - 0.6) / 0.75 - i; if (f < 0.72 && P.lit < 0) { P.lit = P.seq[i]; G.ev.push(['rune', P.lit]); } if (f >= 0.72) P.lit = -1; } }
     else if (P.glow > 0) { P.glow -= dt; if (P.glow <= 0) P.lit = -1; }
 
-    foes(G, dt); if (HO.stepRuin) HO.stepRuin(G, inp, dt);
+    foes(G, G.slow > 0 ? dt * 0.12 : dt); if (HO.stepRuin) HO.stepRuin(G, inp, dt);
 
     // Ramassage et points de passage
-    for (const s of I.shards) if (!G.shards.has(s.id) && hyp(s.x - p.x, s.z - p.z) < 1.4 && Math.abs(s.y - p.y - 0.9) < 1.8) { G.shards.add(s.id); G.ev.push(['shard', s], ['save']); }
+    for (const s of I.shards) if (Math.abs(s.x - p.x) < 1.4 && !G.shards.has(s.id) && hyp(s.x - p.x, s.z - p.z) < 1.4 && Math.abs(s.y - p.y - 0.9) < 1.8) { G.shards.add(s.id); G.ev.push(['shard', s], ['save']); }
     for (const id in HO.PLACES) { const c = HO.PLACES[id]; if (G.check !== id && p.ground && !p.dead && hyp(p.x - c[0], p.z - c[1]) < c[3]) { G.check = id; G.ev.push(['place', id], ['save']); } }
   };
+
+  // Planche stellaire : glisse au-dessus du sol et de l'eau, plane au-dessus des gouffres
+  function surf(G, inp, dt, L, k, turn) {
+    const p = G.p, I = G.I, top = (inp.run ? 36 : 25) * (p.cast ? 0.7 : 1), sx = Math.sin(p.face), sz = Math.cos(p.face); p.fly = false; p.atk = 0; p.swim = false; p.roll = null; p.climb = null;
+    if (L > 0.1) { const to = Math.atan2(inp.mx, inp.mz); let d = to - p.face; d = Math.atan2(Math.sin(d), Math.cos(d)); p.lean = (p.lean || 0) + (clamp(d * 1.6, -0.7, 0.7) - (p.lean || 0)) * Math.min(1, dt * 6); turn(to, 3.6); } else p.lean = (p.lean || 0) * Math.exp(-5 * dt);
+    const v = L > 0.1 ? top * Math.min(1, L) : 0, e = Math.min(1, dt * (L > 0.1 ? 2.2 : 1.1)); p.vx += (sx * v - p.vx) * e; p.vz += (sz * v - p.vz) * e; if (inp.dash && p.cdDash <= 0) { p.vx += sx * 22; p.vz += sz * 22; p.cdDash = 1.4; G.ev.push(['dash', true]); }
+    const ox = p.x, oz = p.z, sp = hyp(p.vx, p.vz); p.x += p.vx * dt; p.z += p.vz * dt; const wall = push(G, p, R + 0.15, TALL); if (wall && sp > 12) { const l = hyp(p.x - ox, p.z - oz) / dt, f = Math.max(0.2, l / (sp || 1)); p.vx *= f; p.vz *= f; }
+    if (I.rim(p.x, p.z) < -60) { p.x = ox; p.z = oz; p.vx *= -0.4; p.vz *= -0.4; } // au large, les nuages renvoient vers la côte
+    const g0 = floor(G, p.x, p.z, p.y + 1.2)[0], ah = I.height(p.x + p.vx * 0.12, p.z + p.vz * 0.12), h = Math.max(g0, ah > g0 && ah < p.y + 5 ? ah : -500), g = I.wet(p.x, p.z) ? Math.max(h, I.WATER) : h, want = g > -100 ? g + 0.55 : Math.max(p.lastG || p.y, p.y - 40 * dt) ;
+    if (g > -100) p.lastG = g + 0.55; if (inp.jump && p.y - want < 0.8) { p.vy = 11; G.ev.push(['jump', 2]); } if (inp.hold && G.sand) p.vy += (15 - p.vy) * Math.min(1, dt * 3); else p.vy -= 19 * dt; p.y += p.vy * dt;
+    if (p.y < want) { const up = want - p.y; p.y += up * Math.min(1, dt * 16); if (up > 1.2) p.y = want - 1.2; p.vy = Math.max(p.vy, 0); p.ground = true; } else p.ground = p.y - want < 0.3; p.on = null; p.air = 0; p.jumps = 0; p.coyote = 0; p.speed = hyp(p.vx, p.vz);
+  }
 
   function foes(G, dt) {
     const p = G.p, I = G.I, low = (x, z) => { const h = I.height(x, z); return h < -100 ? 4 : I.wet(x, z) ? Math.max(h, I.WATER) : h; };
@@ -311,7 +329,7 @@
       s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.t > 3.2 || s.y < I.height(s.x, s.z)) s.gone = true;
       if (s.mine) { for (const f of G.foes) if (f.hp > 0 && !s.gone && hyp(f.x - s.x, f.z - s.z) < f.r + 0.5) { s.gone = true; HO.hitFoe(G, f, f.kind === 'boss' && !G.sand ? Math.min(1, f.hp - 1) : 1, 0, 0, 0); } }
       else if (hyp(s.x - p.x, s.z - p.z) < 0.62 && Math.abs(s.y - p.y - 0.9) < 1.1) { hurt(G, s.x - s.vx, s.z - s.vz, 1); s.gone = true; }
-      if (!s.gone) for (const w of I.solids) if (!w.dead && w.t === 'cyl' && s.y > w.y0 && s.y < w.y1 && hyp(s.x - w.x, s.z - w.z) < w.r) s.gone = true;
+      if (!s.gone) for (const w of I.touch(s.x, s.z)) if (!w.dead && w.t === 'cyl' && s.y > w.y0 && s.y < w.y1 && hyp(s.x - w.x, s.z - w.z) < w.r) s.gone = true;
       if (s.gone) G.ev.push(['pop', s]);
     }
     if (G.shots.some((s) => s.gone)) G.shots = G.shots.filter((s) => !s.gone);

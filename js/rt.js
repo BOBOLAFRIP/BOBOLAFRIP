@@ -9,7 +9,7 @@
     #define RT_LIB
     uniform highp sampler2D rtT;uniform sampler2D rtH;uniform samplerCube rtSky;uniform int rtN,rtBase,rtDn;uniform vec4 rtDa[${DYN}],rtDb[${DYN}];uniform vec3 rtDe[${DYN}],rtSun,rtSunC,rtAmb;uniform float rtSize,rtSkyK,rtOn;
     vec4 rtF(int i){return texelFetch(rtT,ivec2(i&255,i>>8),0);}
-    vec4 rtGround(vec2 p){return texture2D(rtH,p/rtSize+.5);}
+    vec4 rtGround(vec2 p){return texture2D(rtH,p/rtSize+.001953);}
     float rtSph(vec3 o,vec3 d,float r,out vec3 n){float b=dot(o,d),c=dot(o,o)-r*r,h=b*b-c;if(h<0.)return -1.;h=sqrt(h);float t=-b-h;n=(o+d*t)/r;return t;}
     float rtBox(vec3 o,vec3 d,vec3 h,out vec3 n){vec3 m=1./d,k=abs(m)*h,a=-m*o-k,b=-m*o+k;float t=max(max(a.x,a.y),a.z),f=min(min(b.x,b.y),b.z);if(t>f||f<0.)return -1.;n=-sign(d)*step(a.yzx,a.xyz)*step(a.zxy,a.xyz);return t;}
     float rtCyl(vec3 o,vec3 d,vec2 rh,out vec3 n){float a=dot(d.xz,d.xz),b=dot(o.xz,d.xz),c=dot(o.xz,o.xz)-rh.x*rh.x,t=-1.;
@@ -25,8 +25,8 @@
         if(t1>=max(t0,0.)&&t0<best){if(b.w>=0.){float t=rtPrim(int(b.w),ro,rd,m);if(t>.001&&t<best){best=t;n=m;id=int(b.w);}}i++;}else i=int(a.w);}
       if(id>=0){al=rtF(rtBase+id*4+2).rgb;em=rtF(rtBase+id*4+3).rgb;}
       for(int k=0;k<${DYN};k++){if(k>=rtDn)break;float t=rtDb[k].w<.5?rtSph(ro-rtDa[k].xyz,rd,rtDa[k].w,m):rtCyl(ro-rtDa[k].xyz,rd,vec2(rtDa[k].w,rtDb[k].w),m);if(t>.001&&t<best){best=t;n=m;al=rtDb[k].rgb;em=rtDe[k];id=1000;}}
-      float t=.12,pt=0.;for(int k=0;k<RT_GROUND;k++){vec3 p=ro+rd*t;if(t>best||(rd.y>0.&&p.y>36.))break;float h=p.y-rtGround(p.xz).r;if(h<0.){t=mix(pt,t,.5);p=ro+rd*t;h=p.y-rtGround(p.xz).r;if(h>0.)t+=(t-pt)*.5;vec4 g=rtGround((ro+rd*t).xz);
-          best=t;id=2000;float e=rtSize/160.;n=normalize(vec3(rtGround(p.xz-vec2(e,0.)).r-rtGround(p.xz+vec2(e,0.)).r,2.*e,rtGround(p.xz-vec2(0.,e)).r-rtGround(p.xz+vec2(0.,e)).r));al=g.gba;em=vec3(0.);break;}pt=t;t+=max(.22+t*.05,h*.7);}
+      float t=.12,pt=0.;for(int k=0;k<RT_GROUND;k++){vec3 p=ro+rd*t;if(t>best)break;float h=p.y-rtGround(p.xz).r;if(rd.y>0.&&h>30.)break;if(h<0.){t=mix(pt,t,.5);p=ro+rd*t;h=p.y-rtGround(p.xz).r;if(h>0.)t+=(t-pt)*.5;vec4 g=rtGround((ro+rd*t).xz);
+          best=t;id=2000;float e=1.5;n=normalize(vec3(rtGround(p.xz-vec2(e,0.)).r-rtGround(p.xz+vec2(e,0.)).r,2.*e,rtGround(p.xz-vec2(0.,e)).r-rtGround(p.xz+vec2(0.,e)).r));al=abs(g.gba);em=vec3(0.);break;}pt=t;t+=max(.22+t*.05,h*.7);}
       return id>=0?best:-1.;}
     float rtShade(vec3 p,vec3 l){vec3 a,b,c;return rtTrace(p,l,60.,a,b,c)>0.?0.:1.;}
     vec3 rtLight(vec3 p,vec3 n,vec3 al,vec3 em){float d=max(dot(n,rtSun),0.);
@@ -83,17 +83,16 @@
       },
       // prims : { t, c: centre, h: demi-tailles, yaw, col, emi }
       scene(prims, ground, sizeM, sky, sun, sunC, amb) {
-        const nodes = bvh(prims), n = nodes.length * 2, W = 256, rows = Math.ceil((n + prims.length * 4) / W), d = new Float32Array(W * rows * 4);
+        const nodes = bvh(prims), n = nodes.length * 2, W = 256, rows = 16, same = tex && U.rtH.value === ground, d = same ? tex.image.data : new Float32Array(W * rows * 4);
         nodes.forEach((o, i) => { d.set([o.m[0], o.m[1], o.m[2], o.skip, o.m[3], o.m[4], o.m[5], o.prim], i * 8); });
         prims.forEach((p, i) => d.set([...p.c, { box: 0, sph: 1, cyl: 2 }[p.t], ...p.h, p.yaw || 0, ...p.col, 0, ...p.emi, 0], (n + i * 4) * 4));
-        keep = { d, n, prims, full: d.slice() }; if (tex) tex.dispose(); tex = new T3.DataTexture(d, W, rows, T3.RGBAFormat, T3.FloatType); tex.needsUpdate = true;
-        U.rtT.value = tex; U.rtH.value = ground; U.rtSky.value = sky; U.rtN.value = nodes.length; U.rtBase.value = n; U.rtSize.value = sizeM; U.rtSun.value.copy(sun); U.rtSunC.value.copy(sunC); U.rtAmb.value.copy(amb); cu.fresh.value = 1;
+        keep = { d, n, prims }; if (!same) { if (tex) tex.dispose(); tex = new T3.DataTexture(d, W, rows, T3.RGBAFormat, T3.FloatType); } tex.needsUpdate = true;
+        U.rtT.value = tex; U.rtH.value = ground; U.rtSky.value = sky; U.rtN.value = nodes.length; U.rtBase.value = n; U.rtSize.value = sizeM; U.rtSun.value.copy(sun); U.rtSunC.value.copy(sunC); U.rtAmb.value.copy(amb); if (!same) cu.fresh.value = 1;
       },
       // Personnages et objets mobiles : [x, y, z, rayon, demi-hauteur (0 = sphère), couleur, émission]
       moving(list) { const n = U.rtDn.value = Math.min(DYN, list.length); for (let i = 0; i < n; i++) { const o = list[i]; U.rtDa.value[i].set(o[0], o[1], o[2], o[3]); U.rtDb.value[i].set(o[5][0], o[5][1], o[5][2], o[4]); U.rtDe.value[i].set(o[6][0], o[6][1], o[6][2]); } },
       // Objet détruit : son volume disparaît des rayons
-      kill(id) { let hit = false; keep.prims.forEach((p, i) => { if (p.id !== id) return; const o = (keep.n + i * 4) * 4; for (let k = 4; k < 7; k++) keep.d[o + k] = 0; hit = true; }); if (hit) tex.needsUpdate = true; },
-      revive() { if (keep) { keep.d.set(keep.full); tex.needsUpdate = true; } },
+      kill(id) { if (!keep) return; let hit = false; keep.prims.forEach((p, i) => { if (p.id !== id) return; const o = (keep.n + i * 4) * 4; for (let k = 4; k < 7; k++) keep.d[o + k] = 0; hit = true; }); if (hit) tex.needsUpdate = true; },
       cut() { cu.fresh.value = 1; },
       run(depth, camera) {
         if (!on || !tex) return null; [A, B] = [B, A]; cu.z.value = depth; cu.hist.value = B.texture; cu.px.value.set(1 / A.width, 1 / A.height); cu.fr.value = frame = (frame + 1) % 1024; cu.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); cu.eye.value.copy(camera.position);
