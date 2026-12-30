@@ -137,6 +137,7 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/powers.js` : destruction et pouvoirs (aucun affichage)
 - `js/decor.js` : maisons, forts, mobilier, espèces d'arbres et tapis végétal, en petits modèles instanciés attachés à chaque pièce
 - `js/facades.js` : façades de Port-Altaïr, avec une pièce calculée derrière chaque vitre, toits, enseignes, balcons et mobilier
+- `js/rues.js` : plan des rues de Port-Altaïr et mobilier cassable (aucun affichage) ; `js/voirie.js` : bitume, trottoirs, place, parc et gare peints dans le shader du sol, lampadaires, enseignes et hologrammes
 - `js/fauna.js` : espèces, territoires et comportement des animaux (aucun affichage)
 - `js/beasts.js` : formes des animaux (2,4 Mo, produit par `tools/build-fauna.js`)
 - `js/bestiary.js` : allures, pelage, plumes, insectes et voix des animaux
@@ -180,6 +181,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 - `node tests/ville.js` : rues libres, immeubles bien posés, portes et escaliers praticables, écroulement d'une tour, temps de calcul, et le reste du monde inchangé.
+- `node tests/rues.js` : chaussées, trottoirs et accès de la place dégagés, tout le mobilier dessiné et cassable, chaussée creusable.
 - `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
 - `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
 
