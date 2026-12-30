@@ -3,8 +3,6 @@
   const { clamp } = HO, $ = (i) => document.getElementById(i), S = Math.sin;
   // Ouvert (.o) ou fermé (.f) selon la classe du bouton qui le porte
   const CAD = '<svg class="cad" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 10h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM12 13.500a1.700 1.700 0 0 0-1 3.100V19h2v-2.400a1.700 1.700 0 0 0-1-3.100z"/><g fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"><path class="o" d="M7.800 5.200A4.200 4.200 0 0 1 16.200 5.700V10"/><path class="f" d="M7.800 10V6.700a4.200 4.200 0 0 1 8.400 0V10"/></g></svg>', FL = (d) => `<svg viewBox="0 0 24 12" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  if (HO.audio && HO.audio.more) HO.audio.more((tone, puff, now) => ({ // loquet qui claque, loquet qui lâche, turbine qui manque d'air
-    bloque: (on) => { const t = now(); puff(t, 0.035, 2600, 0.3, 'bandpass', 1500); puff(t + (on ? 0.07 : 0.05), 0.06, on ? 1500 : 2100, on ? 0.42 : 0.22, 'bandpass', 500); if (on) puff(t + 0.09, 0.5, 420, 0.12, 'bandpass', 900); }, sec: () => { const t = now(); for (let i = 0; i < 3; i++) puff(t + i * 0.13, 0.08, 700 - i * 130, 0.3, 'bandpass', 260); } }));
 
   HO.makeCadenas = function (o) {
     const { hit, held, save, parure } = o, T = $('touch'), saut = T.querySelector('[data-k=jump]'), esq = T.querySelector('[data-k=dash]'), vib = (t) => { try { if (navigator.vibrate) navigator.vibrate(t); } catch (e) { /* sans vibreur */ } };
@@ -38,8 +36,8 @@
       // Pause, menu, dialogue, perte du focus : plus aucun doigt ne compte. Le vol bloqué, lui, attend la reprise
       lache() { hit.bloque = false; lache(); pose(); },
       ev(n, a) {
-        if (n === 'bloque') { HO.audio.fx('bloque', a); if (a) { dep = 0.5; parure.cache(); if (save.saut !== 9) { save.saut = 9; o.store(); } } return true; }
-        if (n === 'sec') { HO.audio.fx('sec'); if (o.tactile()) vib([40, 60, 40]); return true; }
+        if (n === 'bloque') { if (a) { dep = 0.5; parure.cache(); if (save.saut !== 9) { save.saut = 9; o.store(); } } return true; }
+        if (n === 'sec') { if (o.tactile()) vib([40, 60, 40]); return true; }
         return false;
       },
       hud(dt) {
