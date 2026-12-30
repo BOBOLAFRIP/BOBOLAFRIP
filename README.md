@@ -21,6 +21,8 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | Frapper, tirer, renvoyer un tir | clic gauche ou J, à enchaîner | Frapper | X |
 | Plonger | frapper deux fois en l'air | idem | idem |
 | Planche stellaire | V, puis Maj pour accélérer | icône de planche | croix gauche |
+| Armure, mettre ou retirer | N | icône du plastron | clic du stick droit |
+| Rayon de poitrine (armure portée) | X | icône voisine, visible en armure | clic du stick gauche |
 | Changer d'arme | molette ou A | nom de l'arme | croix droite |
 | Pouvoirs | 1 à 6, R pour la page suivante, clic droit ou F pour le dernier | icônes, nom de la page pour la suivante | RB pour choisir, LB ou LT pour lancer |
 | Arsenal, carte du monde | Tab, G | icône d'armes, mini-carte | croix haut, croix bas |
@@ -97,6 +99,21 @@ L'aventure commence avec les trois premières, les neuf autres se trouvent dans 
 
 En aventure, la page Origine est connue dès le départ, les autres s'apprennent dans les sanctuaires. Les pouvoirs coûtent de l'énergie et ce qui sert à la quête reste intact.
 
+## L'armure
+
+Disponible dès le départ, dans les deux modes et à tout moment : en marchant, en volant, sur la planche, en plein combat. Elle se forme en 1,7 seconde depuis la poitrine et se retire en 1,2 seconde ; on peut changer d'avis en chemin. La force grandit avec la part du corps couverte. Quatre teintes au choix dans l'Arsenal : Braise, Nuit, Givre et Jade.
+
+| En armure | |
+|---|---|
+| Coups | Dégâts doublés (un tiers de plus contre le Gardien), recul plus fort, onde de choc au dernier coup d'un enchaînement |
+| Déplacement | Course 25 % plus rapide, sauts 1,6 fois plus hauts, esquive qui bouscule les sentinelles |
+| Vol | Cinq secondes au lieu d'une et demie en aventure, bien plus rapide ; regarder vers le haut ou le bas fait monter ou plonger |
+| Réception | Une chute de haut fait trembler le sol et le fissure ; en bac à sable, elle le creuse |
+| Coups reçus | L'armure les encaisse à la place des cœurs : six coups, quatre face au Gardien, qui s'acharne |
+| Rayon de poitrine | Traverse tout sur 48 m et creuse au bout. Coûte 30 d'énergie et un peu d'intégrité |
+
+L'intégrité remonte hors combat. À zéro, l'armure se brise ; elle peut revenir douze secondes plus tard, à moitié solide. Le sanctuaire Nexus, à Port-Altaïr, la rend moitié plus résistante et la répare plus vite. En bac à sable, elle ne s'use pas, les frappes abattent les murs, l'esquive et le vol rapide passent au travers, la Lévitation porte et lance plus loin, les explosions sont plus larges.
+
 ## Habitants et quêtes
 
 Soixante-douze habitants vivent dans sept lieux (Brumeval, Ashkar, Hutte des Lucioles, Citadelle de Prisme, Forge de Cendrelune, Monastère, Observatoire), en ermites et sur les routes. Ils travaillent, se promènent, bavardent, se cachent quand ça explose. Un **losange doré** au-dessus d'une tête : une quête à prendre ; un losange bleu : une quête à rendre. Neuf petites quêtes rapportent éclats, cœurs de vie et teintures. L'objectif principal s'affiche en or, la quête suivie en bleu ; la pause les liste toutes et permet de choisir celle à suivre. Pendant un dialogue, rien ne peut blesser le pilote.
@@ -134,6 +151,7 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/arsenal.js` : armes et pouvoirs, leurs réglages et où les trouver
 - `js/adv-core.js` : règles, ennemis, énigme, sauvegarde (aucun affichage)
 - `js/powers.js` : destruction et pouvoirs (aucun affichage)
+- `js/blindage.js` : règles de l'armure (aucun affichage) ; `js/parure.js` : ses boutons, sa jauge, ses teintes et ses effets à l'écran
 - `js/decor.js` : maisons, forts, mobilier, espèces d'arbres et tapis végétal, en petits modèles instanciés attachés à chaque pièce
 - `js/fauna.js` : espèces, territoires et comportement des animaux (aucun affichage)
 - `js/beasts.js` : formes des animaux (2,4 Mo, produit par `tools/build-fauna.js`)
@@ -173,7 +191,8 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 
 ## Test
 
-- `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
+- `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties, sans puis avec l'armure.
+- `node tests/armure.js` : l'armure dans les deux modes, force, coups encaissés, rupture, repos, rayon, sauvegardes.
 - `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les neuf quêtes avec sauvegardes.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
