@@ -118,7 +118,7 @@ Elles broutent, dorment, se suivent en troupeau et fuient les courses, les armes
 | Moyen (Auto sur téléphone) | 14 × 1024², 157 Mo | allégé |
 | Maximum (Auto sur PC) | 14 × 1792², 480 Mo (1024², 157 Mo sur téléphone) | complet |
 
-En Auto, le jeu part d'un niveau adapté à la puce, puis baisse la définition ou le niveau si l'image ralentit (`js/regie.js`) : une à deux secondes suffisent sur un appareil très lent, et le niveau tenu est retenu une semaine. Choisir un niveau dans le menu remet tout à zéro.
+En Auto, le jeu part d'un niveau adapté à la puce, puis baisse la définition ou le niveau si l'image ralentit (`js/regie.js`) : une dizaine de secondes au plus sur un appareil très lent (simulé), et le niveau tenu est retenu une semaine. Choisir un niveau dans le menu remet tout à zéro.
 
 Mémoire graphique mesurée en jeu, tout compris, sur un écran de téléphone de 1080 × 2340 : 265 Mo en Léger, 500 Mo en Moyen. Sur PC en Maximum : 1,1 Go en 1080p, 1,4 Go en 4K (rendu limité à 6 millions de pixels).
 
