@@ -1,15 +1,18 @@
 // Vol bloqué : le pilote reste en l'air sans garder Sauter. Règles seules, testées par tests/verrou.js ; boutons et jauge dans js/cadenas.js.
 (function (HO) {
   const { clamp } = HO, { mix } = HO.maths, hyp = Math.hypot;
-  // Carburant par seconde, en aventure (monter coûte 1, comme Sauter gardé) : surplace, vol à plat à pleine vitesse, descente
-  const VERROU = HO.VERROU = { place: 0.18, plat: 0.6, bas: 0.1, alerte: 0.25, haut: 2.6 };
-  HO.reservoir = (G) => 1.5 + 3.5 * HO.force(G);
+  // Carburant par seconde en aventure, sans armure puis en armure (Sauter gardé coûte 1) : surplace, vol à plat à pleine vitesse, montée.
+  // Bloquer sert à voyager sans rien garder : 20 s de surplace, 8 s d'allure sans armure. Monter reste cher, sinon les îlots du quai et les toits se gagneraient sans sauter
+  const VERROU = HO.VERROU = { place: [0.075, 0.12], plat: [0.185, 0.33], monte: [1, 0.85], coup: 0.25, alerte: 0.25, haut: 2.6 };
+  HO.reservoir = (G) => 1.5 + 3.5 * HO.force(G); const cout = (k, F) => mix(VERROU[k][0], VERROU[k][1], F);
 
   // Sol, toit ou surface de l'eau sous un point
   function sol(G, x, z, y) { const g = HO.floorAt(G, x, z, y)[0]; return g > -100 && G.I.wet(x, z) ? Math.max(g, G.I.WATER) : g; }
 
   HO.debloque = function (G, cause) {
-    const p = G.p; if (!p.verrou) return; p.verrou = p.fly = false; p.doux = cause === 'main' || cause === 'vide'; G.ev.push(['bloque', false, cause]);
+    const p = G.p; if (!p.verrou) return;
+    if (cause === 'coup' && (p.fuel -= HO.reservoir(G) * VERROU.coup) > 0) return; // un coup vide un quart du réservoir et bouscule ; il ne fait tomber qu'à sec
+    p.fuel = Math.max(0, p.fuel); p.verrou = p.fly = false; p.doux = cause === 'main' || cause === 'vide'; G.ev.push(['bloque', false, cause]);
   };
   function bloque(G) {
     const p = G.p, v = p.vol || (p.vol = {}); if (p.dead || p.climb || G.talk) return;
@@ -40,7 +43,7 @@
       if (!v.tient) { v.tient = true; v.y = p.y + p.vy * 0.1; v.marge = clamp(h, 0.4, 1.2); }
       let y = v.y; if (vite > 1) for (const t of [0.12, 0.4]) { const a = sol(G, p.x + p.vx * t, p.z + p.vz * t, p.y + 1.2); if (a - p.y < 2.6) y = Math.max(y, a + v.marge); } // une butte devant : on passe au-dessus, puis on reprend l'altitude choisie
       v.v = clamp((y - p.y) * 4.5, -5, Math.max(6, monte)); }
-    v.vide = vide; v.use = G.sand || vide ? 0 : v.v > 0.8 ? mix(VERROU.place, 1, Math.min(1, v.v / monte)) : v.v < -0.8 ? VERROU.bas : 0; if (!G.sand && !vide) v.use = Math.max(v.use, mix(VERROU.place, VERROU.plat, clamp(vite / (9.7 * (1 + 0.8 * F)), 0, 1)));
+    v.vide = vide; v.use = G.sand || vide ? 0 : Math.max(mix(cout('place', F), cout('monte', F), v.v > 0.8 ? Math.min(1, v.v / monte) : 0), mix(cout('place', F), cout('plat', F), clamp(vite / (9.7 * (1 + 0.8 * F)), 0, 1)));
     if (!G.sand && !v.alerte && p.fuel < max * VERROU.alerte) { v.alerte = true; G.ev.push(['sec'], ['say', 'Réservoir presque vide']); }
     if (vide && !v.dit) { v.dit = true; G.ev.push(['say', 'Réservoir vide : tu redescends']); } else if (!vide) v.dit = false;
   };

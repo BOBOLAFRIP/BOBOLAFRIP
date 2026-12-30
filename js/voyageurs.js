@@ -265,7 +265,7 @@
   // ---------------------------------------------------------------- Branchement
   const base = { act: HO.advAction, step: HO.stepAdventure, blast: HO.blast, rebuild: HO.rebuild, fracas: HO.fracas, perce: HO.perce };
   HO.advAction = (G) => { const a = base.act(G); if (a) return a; const v = FOULE.proche(G); return v ? { id: 'passant', v, name: 'Saluer' } : a; };
-  HO.stepAdventure = (G, inp, dt) => { if (inp.act && !G.p.dead) { const a = HO.advAction(G); if (a && a.id === 'passant') { inp.act = false; saluer(G, a.v); } } base.step(G, inp, dt); HO.stepFoule(G, dt); };
+  HO.stepAdventure = (G, inp, dt) => { if (inp.act && !G.p.dead) { const a = HO.advAction(G); if (a && a.id === 'passant') { inp.act = false; saluer(G, a.v); } } base.step(G, inp, dt); const t = HO.vie(G, dt); if (t) HO.stepFoule(G, t); };
   if (base.blast) HO.blast = function (G, x, y, z, r, n) { const o = base.blast.apply(this, arguments); choc(G, x, y, z, r, n); return o; };
   HO.fracas = function (G, o) { base.fracas(G, o); choc(G, o.x, o.y, o.z, Math.min(o.size, 9) * 0.7, 1 + o.size * 0.5); };
   HO.perce = function (G, x, y, z, dx, dy, dz, L) { base.perce.apply(this, arguments); const F = G.foule; if (F) for (const v of F.list) { const u = clamp((v.x - x) * dx + (v.y + 0.9 - y) * dy + (v.z - z) * dz, 0, L); if (hyp(x + dx * u - v.x, y + dy * u - v.y - 0.9, z + dz * u - v.z) < 4 && !(v.alerte > 0)) { v.alerte = 0.02 + v.rnd * 0.2; v.ax = x; v.az = z; } } };

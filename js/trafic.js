@@ -220,7 +220,7 @@
   // ---------------------------------------------------------------- Branchement
   HO.TRAFIC = { vide, peur, bx, BORD, PN, quidam, MODELES, QUOTA, TEINTES, ETAGES, RUES, CARR, ROBOT, quota: QUOTA.mid, vert, sur: (g, s) => { sur(g, s); return O; }, frappe, trace, SENS, R0, VOIE };
   const base = { step: HO.stepAdventure, blast: HO.blast, rebuild: HO.rebuild, cut: HO.cut };
-  HO.stepAdventure = function (G, inp, dt) { if (G.trafic && G.trafic.on) saisir(G, dt); base.step(G, inp, dt); HO.stepTrafic(G, dt); };
+  HO.stepAdventure = function (G, inp, dt) { if (G.trafic && G.trafic.on) saisir(G, dt); base.step(G, inp, dt); const t = HO.vie(G, dt); if (t) HO.stepTrafic(G, t); };
   if (base.rebuild) HO.rebuild = function (G) { const o = base.rebuild.apply(this, arguments), T = G.trafic; if (T && T.on) { for (const c of T.autos) if (!c.gone && c.st !== 'tenue') { const y = G.I.height(c.x, c.z); c.y0 = Math.max(c.y0, y); c.y = Math.max(c.y, y); } for (const v of T.pas) { v.y = Math.max(v.y, G.I.height(v.x, v.z)); if ((v.act === 'terre' || v.act === 'tombe') && !vide(G, v.x, v.z, v.y, 0)) v.gone = true; } } return o; };
   if (base.blast) HO.blast = function (G, x, y, z, r, n) { const o = base.blast.apply(this, arguments), F = HO.force && (G.sand || (arguments[6] && arguments[6].mine)) ? HO.force(G) : 0; souffle(G, x, y, z, r, n * (1 + F)); return o; };
   if (base.cut) HO.cut = function (G, m, sx, sz) { // l'arme entaille aussi la tôle

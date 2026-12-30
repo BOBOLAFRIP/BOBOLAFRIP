@@ -374,7 +374,7 @@
   HO.newAdventure = (I, old, sand) => init(base.neu(I, old, sand), sand ? null : old); HO.packAdventure = (G) => Object.assign(base.pack(G), { folk: HO.packFolk(G) });
   HO.advAction = (G) => base.act(G) || HO.folkAction(G);
   HO.advGoal = (G) => { const g = base.goal(G), f = HO.folkGoal(G); if (f) { g.to = g.to.concat(f.to); g.quest = f; } return g; };
-  HO.stepAdventure = (G, inp, dt) => { if (inp.act && !G.p.dead && HO.actFolk(G)) inp.act = false; base.step(G, inp, dt); HO.stepFolk(G, dt); };
+  HO.stepAdventure = (G, inp, dt) => { if (inp.act && !G.p.dead && HO.actFolk(G)) inp.act = false; base.step(G, inp, dt); const t = HO.vie(G, dt); if (t) HO.stepFolk(G, t); };
   if (base.rebuild) HO.rebuild = function (G) { const o = base.rebuild.apply(this, arguments), F = G.folk; if (F) for (const v of F.active) { if (v.hx === undefined || Math.abs(v.x - v.hx) + Math.abs(v.z - v.hz) > 0.3) shove(G.I, v, 0.34); v.y = Math.max(v.y, G.I.height(v.x, v.z)); } return o; }; // personne ne reste sous le sol ni dans un mur qui revient, même temps figé
   if (base.blast) HO.blast = function (G, x, y, z, r, n, o) { const F = G.folk; if (F && F.active.length && F.bangs.length < 24 && F.active[0].d2 < 90) F.bangs.push({ x, y, z, r, n, t: 0 }); return base.blast.apply(this, arguments); };
 })(typeof window !== 'undefined' ? (window.HO = window.HO || {}) : (globalThis.HO = globalThis.HO || {}));

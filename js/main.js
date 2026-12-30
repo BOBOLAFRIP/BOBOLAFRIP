@@ -55,7 +55,7 @@
     eff = HO.effectif(GFX[tier], tier, OPT.g, APP); cadre(); post.petit = coarse; post.leger = tier === 'low'; if (looks) looks.apply();
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), g = eff, r = finesse(quality), // au-delà de 6 millions de pixels, un écran 4K coûterait plus d'un gigaoctet
       ms = Math.min(g.msaa, maxMsaa, w * h * r * r > 3.6e6 ? 2 : 4), W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
-    renderer.setPixelRatio(1); renderer.setSize(W, H, false); post.size(W, H, ms, g.vol, g.brume); mirror.size(W * g.eau, H * g.eau); avait = false; rt.size(W, H, g.rt); camera.aspect = w / h; redraw = true;
+    renderer.setPixelRatio(1); renderer.setSize(W, H, false); post.size(W, H, ms, g.vol, g.brume); mirror.size(W * g.eau, H * g.eau); avait = false; rt.size(W, H, g.rt); camera.aspect = w / h; camera.updateProjectionMatrix(); redraw = true;
     if (world) { world.regle(g); world.shadows(g.ombres, g.demi); if (!sparks) sparks = HO.makeParticles(world.scene, HO.CRANS.parts[2].parts); sparks.taille(g.parts); if (ruin) ruin.use(sparks); }
   }
 
@@ -223,7 +223,7 @@
   let nIps = 0, tIps = 0; const cadence = HO.makeCadence(); function compte(raw) { if (!OPT.compteur || screen !== 'play') { nIps = tIps = 0; return; } nIps++; tIps += raw; if (tIps < 0.5) return; const c = $('view'), m = tIps / nIps; $('ips').textContent = `${Math.round(1 / m)} images/s · ${m < 0.01 ? (m * 1000).toFixed(1).replace('.', ',') : Math.round(m * 1000)} ms · ${c.width} × ${c.height}`; nIps = tIps = 0; }
 
   const parure = HO.makeParure({ G: () => G, save, store, cam, get calme() { return calm; }, tactile: () => coarse, burst: (...a) => burst(...a) });
-  cadenas = HO.makeCadenas({ G: () => G, hit, held, save, store, parure, calme: calm, tactile: () => coarse, playing, get talk() { return talk; } });
+  cadenas = HO.makeCadenas({ G: () => G, hit, held, save, store, parure, get calme() { return calm; }, tactile: () => coarse, playing, get talk() { return talk; } });
 
   // ---- Arsenal et carte du monde (le jeu attend pendant qu'on les consulte)
   const bars = (w) => ['Force', 'Vitesse', 'Portée'].map((n, i) => `<span>${n}<i style="--v:${w.stat[i]}"></i></span>`).join(''), where = (kind, k) => { const s = I.sites.find((q) => HO.GIFTS[q.id][kind] === k); return s ? `À trouver : ${s.name}, à\u00a0${far1(s)}` : ''; }, far1 = (s) => { const d = Math.hypot(s.x - G.p.x, s.z - G.p.z); return d < 950 ? `${Math.round(d / 10) * 10}\u00a0m` : `${(d / 1000).toFixed(1).replace('.', ',')}\u00a0km`; };
@@ -319,7 +319,7 @@
   let freeze = 0, nOmbre = 0; const npc = { x: I.npc.x, y: I.npc.y, z: I.npc.z, face: 0, speed: 0, ground: true, vy: 0 }, idle = { ground: true, speed: 0, vx: 0, vz: 0, vy: 0, mv: 0, mt: 0, atk: 0, sel: 0, wep: 0, aim: { x: 0, y: 0, z: 0 }, safe: 0, hp: 5, max: 5, dead: 0, combo: 0 };
   function tick(dt) {
     G.talk = talk.on; const p = G.p; let me = p, gdt = dt; if (freeze > 0) { freeze -= dt; gdt = dt * 0.12; }
-    if (playing() || screen === 'end') { const inp = input(dt); if (screen === 'end') { inp.mx = inp.mz = inp.jump = inp.atk = inp.act = inp.dash = inp.ride = 0; inp.cast = -1; inp.beam = inp.hold = inp.bloque = inp.haut = inp.bas = false; } const n = Math.max(1, Math.ceil(gdt * 75)); for (let i = 0; i < n; i++) { HO.stepAdventure(G, inp, gdt / n); inp.jump = inp.atk = inp.act = inp.dash = inp.ride = false; inp.cast = -1; } if (playing() && !G.sand) save.time += dt; events(); follow(dt, inp); }
+    if (playing() || screen === 'end') { const inp = input(dt); if (screen === 'end') { inp.mx = inp.mz = inp.jump = inp.atk = inp.act = inp.dash = inp.ride = 0; inp.cast = -1; inp.beam = inp.hold = inp.bloque = inp.haut = inp.bas = false; } const n = Math.max(1, Math.ceil(gdt * 75)); let vie = 0; for (let i = 0; i < n; i++) { vie += gdt / n; G.vie = i === n - 1 || vie > 0.03 ? vie : 0; if (G.vie) vie = 0; HO.stepAdventure(G, inp, gdt / n); inp.jump = inp.atk = inp.act = inp.dash = inp.ride = false; inp.cast = -1; } G.vie = undefined; if (playing() && !G.sand) save.time += dt; events(); follow(dt, inp); }
     else { Object.assign(idle, { x: I.fire.x - 1.9, z: I.fire.z - 0.4, face: 1.35 }); idle.y = I.height(idle.x, idle.z); me = idle; menuCam(dt); }
     if (G.dirty) { const d = G.dirty; G.dirty = null; world.refresh(d); ruin.wake(d); }
     HO.stepFauna(G, gdt); // animaux : vivent aussi derrière le menu
@@ -353,7 +353,7 @@
     if (screen === 'menu') return void load().catch(oops); // au menu, on rebâtit tout au bon niveau ; en jeu, on allège sur place et le reste attend le retour au menu
     size();
   }
-  let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(size, 120); }); /* une rotation envoie une rafale d'événements : un seul changement de tampons */ const oops = (e) => { if (perdu) return; console.error(e); fail(window.COUPE ? 'Un fichier n’a pas pu être téléchargé. Vérifie ta connexion, puis recharge la page.' : 'Le décor n’a pas pu se charger. Recharge la page pour réessayer.'); };
+  let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { size(); if (options && screen === 'image') options.vif(); }, 120); }); /* une rotation envoie une rafale d'événements : un seul changement de tampons */ const oops = (e) => { if (perdu) return; console.error(e); fail(window.COUPE ? 'Un fichier n’a pas pu être téléchargé. Vérifie ta connexion, puis recharge la page.' : 'Le décor n’a pas pu se charger. Recharge la page pour réessayer.'); };
   HO.debug = { get G() { return G; }, camera, get hero() { return hero; }, get orso() { return orso; }, npc, get foes() { return foes; }, get cam() { return cam; }, get world() { return world; }, get screen() { return screen; }, get quality() { return `${tier} ${quality.toFixed(2)}`; }, get info() { return renderer.info; }, stick, keys, hit, held, play, overlay, get options() { return options; }, get eff() { return eff; }, regie, setPage, pickSite, paintAtlas, get ruin() { return ruin; }, get beasts() { return beasts; }, get engins() { return engins; }, get passants() { return passants; }, follow, aim, rt, post, looks, mirror, draw, tick, I };
   requestAnimationFrame(frame); load().catch(oops);
 })(window.HO);

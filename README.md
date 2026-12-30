@@ -36,7 +36,7 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 
 À la manette, les menus, l'arsenal et la carte se parcourent avec la croix (sur la carte, d'un lieu à l'autre) ; A valide, B ou Start revient au jeu.
 
-**Vol bloqué.** Le pilote garde son altitude tout seul, passe au-dessus des buttes et laisse les deux mains libres : frapper, esquiver, viser et lancer des pouvoirs ne le font pas tomber (Descendre et Frapper ensemble plongent). En aventure, l'anneau du bouton Sauter (ou le panneau en bas à gauche sur PC) montre le réservoir : le surplace en use cinq fois moins que la montée, et à sec le pilote redescend en douceur. Le plein se fait au sol. Se poser, monter sur la planche, tomber à l'eau, prendre un coup sans armure, parler ou voyager débloque. En bac à sable, aucune limite.
+**Vol bloqué.** Le pilote garde son altitude tout seul, passe au-dessus des buttes et laisse les deux mains libres : frapper, esquiver, viser et lancer des pouvoirs ne le font pas tomber (Descendre et Frapper ensemble plongent). En aventure, l'anneau du bouton Sauter (ou le panneau en bas à gauche sur PC) montre le réservoir : 20 s de surplace ou 8 s d'allure (41 s et 15 s en armure), bien moins en montant, et à sec le pilote redescend en douceur. Un coup reçu sans armure en vide un quart. Le plein se fait au sol. Se poser, monter sur la planche, tomber à l'eau, être touché réservoir vide, parler ou voyager débloque. En bac à sable, aucune limite.
 
 Au premier lancement, une bulle montre le bouton de l'armure, puis la direction de Port-Altaïr. La mini-carte garde trois tours au bord, du côté de la ville.
 

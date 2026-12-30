@@ -147,6 +147,8 @@
     }
     return touch;
   }
+  // Habitants, foule et circulation n'avancent qu'une fois par image : le pilote, lui, est calculé en plusieurs petits pas. G.vie = durée à leur donner (0 : pas maintenant), réglée par js/main.js
+  HO.vie = (G, dt) => (G.vie === undefined ? dt : G.vie);
   HO.force = () => 0; HO.poids = () => 1; // sans armure ; js/blindage.js les remplace
   function hurt(G, x, z, n) {
     if (HO.encaisse && HO.encaisse(G, x, z, n)) return; // l'armure prend le coup
