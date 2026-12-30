@@ -161,7 +161,7 @@
         for (const l of lots) l.pres.i = l.loin.i = 0; if (T && T.on) for (const v of T.pas) dessine(v, tp); if (F) for (const v of F.list) dessine(v, tp);
         ib = 0; if (F) { for (const q of F.choses) chose(CHOSES[q.k], q.x, q.y, q.z, q.a, q.p || 0, q.c || 0, 0); for (const v of F.list) if (v.pousse && !v.gone) { const l = v.act === 'marche' ? v.lag * v.v : 0, x = v.x + S(v.face) * l, z = v.z + C(v.face) * l, y = v.d2 < 70 ? I.height(x + S(v.face) * 1.42, z + C(v.face) * 1.42) : v.y; chose(4, x, v.y, z, v.face, Math.max(-0.35, Math.min(0.35, Math.atan2(y - v.y, 1.42))), v.rnd, (v.ph + l) / 0.38); } }
         biv.count = ib || 1; biv.visible = ib > 0; if (ib) { biv.instanceMatrix.updateRange.count = ib * 16; biv.instanceMatrix.needsUpdate = true; aK.updateRange.count = ib * 4; aK.needsUpdate = true; }
-        for (const l of lots) { const a = l.pres, b = l.loin; if (a.i && b.i && b.i < 3 && a.i + b.i <= a.n) { for (let q = 0; q < 4; q++) { const n = q ? 4 : 16; a.L[q].array.set(b.L[q].array.subarray(0, n * b.i), n * a.i); } a.i += b.i; b.i = 0; } } // un ou deux lointains rejoignent les proches : un appel de dessin de moins
+        for (const l of lots) { const a = l.pres, b = l.loin; if (a.i && b.i && b.i < [9, 5, 3][tier] && a.i + b.i <= a.n) { for (let q = 0; q < 4; q++) { const n = q ? 4 : 16; a.L[q].array.set(b.L[q].array.subarray(0, n * b.i), n * a.i); } a.i += b.i; b.i = 0; } } // quelques lointains rejoignent les proches : un appel de dessin de moins
         for (const l of lots) for (const p of [l.pres, l.loin]) { p.o.count = p.i || 1; p.o.visible = p.i > 0; if (p.i) for (const a of p.L) { a.updateRange.count = p.i * a.itemSize; a.needsUpdate = true; } }
       } }; for (const l of lots) l.api = api; return api;
   };
