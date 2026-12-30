@@ -1,5 +1,5 @@
 // Port-Altaïr assemblé et malmené : rayon, débris, tours abattues, ville rebâtie : node tests/chaos.js
-const assert = require('assert'); for (const f of ['land', 'cite', 'arsenal', 'adv-core', 'rues', 'powers', 'blindage', 'fauna', 'folk', 'trafic']) require(`../js/${f}.js`);
+const assert = require('assert'); for (const f of ['land', 'cite', 'arsenal', 'adv-core', 'rues', 'powers', 'blindage', 'fauna', 'folk', 'trafic', 'voyageurs']) require(`../js/${f}.js`);
 const HO = globalThis.HO, V = HO.CITE, hyp = Math.hypot; let s = 7; Math.random = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; HO.TRAFIC.quota = HO.TRAFIC.QUOTA.high;
 const neuf = (sand, arm) => { const I = HO.makeIsland(), G = HO.newAdventure(I, sand ? null : { met: 1 }, sand); HO.travel(G, 27); G.foes.length = 0; run(G, 30); if (arm) { run(G, 1, { suit: true }); run(G, 120); } return G; };
 const run = (G, n, o, f) => { for (let i = 0; i < n; i++) { HO.stepAdventure(G, Object.assign({ mx: 0, mz: 0, cast: -1 }, o), 1 / 60); HO.stepFauna(G, 1 / 60); G.ev.length = G.fauna.ev.length = 0; assert(Number.isFinite(G.p.x + G.p.y + G.p.z), 'joueur invalide'); if (f && f(i)) return i; } return n; };
