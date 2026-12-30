@@ -103,7 +103,7 @@ Soixante-douze habitants vivent dans sept lieux (Brumeval, Ashkar, Hutte des Luc
 
 ## Animaux
 
-Vingt-deux espèces vivent sur le continent, chacune dans son milieu : cerfs à bois lumineux, lapins, renards et sangliers en forêt ; dromadaires, fennecs et lézards dans les dunes ; loups, bouquetins et ours blancs dans la neige ; salamandres de lave ; hérons, grenouilles, tortues et tortue colosse moussue au marais ; bêtes de prisme dans les plaines de cristal ; aigles, corbeaux, mésanges, grues, carpes, papillons et libellules ; et une baleine du ciel avec son petit.
+Vingt-six espèces vivent sur le continent, chacune dans son milieu : chiens, chats, chèvres et poules dans les villages et au camp ; cerfs à bois lumineux, lapins, renards et sangliers en forêt ; dromadaires, fennecs et lézards dans les dunes ; loups, bouquetins et ours blancs dans la neige ; salamandres de lave ; hérons, grenouilles, tortues et tortue colosse moussue au marais ; bêtes de prisme dans les plaines de cristal ; aigles, corbeaux, mésanges, grues, carpes, papillons et libellules ; et une baleine du ciel avec son petit.
 
 Elles broutent, dorment, se suivent en troupeau et fuient les courses, les armes et les explosions. En restant calme, on peut approcher et **caresser** les bêtes à quatre pattes (E, ou Agir) ; les petites suivent un moment. Un coup les renverse, elles se relèvent et s'enfuient. En bac à sable, un coup très violent les change en lumière et une autre revient plus tard.
 
@@ -136,7 +136,7 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/powers.js` : destruction et pouvoirs (aucun affichage)
 - `js/decor.js` : maisons, forts, mobilier, espèces d'arbres et tapis végétal, en petits modèles instanciés attachés à chaque pièce
 - `js/fauna.js` : espèces, territoires et comportement des animaux (aucun affichage)
-- `js/beasts.js` : formes des animaux (2 Mo, produit par `tools/build-fauna.js`)
+- `js/beasts.js` : formes des animaux (2,4 Mo, produit par `tools/build-fauna.js`)
 - `js/bestiary.js` : allures, pelage, plumes, insectes et voix des animaux
 - `js/terrain.js` : tuiles du sol à détail variable, eau, objets chargés autour du joueur, atlas
 - `js/island.js` : décor, modélisé en code, relief modifiable en direct

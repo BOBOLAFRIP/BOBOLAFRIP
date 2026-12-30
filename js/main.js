@@ -283,11 +283,12 @@
     mv.sort((a, b) => Math.hypot(a[0] - me.x, a[2] - me.z) - Math.hypot(b[0] - me.x, b[2] - me.z)); rt.moving(ruin.moving.concat(mv).slice(0, 14));
     world.stream(camera.position, me.x, me.z, calmLoad ? 3 : 2.2); world.aim(me.x, me.y, me.z); ambience(gdt); sparks.update(gdt); camera.updateMatrixWorld(); world.update(gdt, camera, G); if (playing()) hud(dt); draw(gdt);
   }
+  let avait = false, paire = false;
   function draw(dt) {
     post.track(hero && hero.root, talk.on, dt);
     post.vivants(camera.position, G.folk && G.folk.active, G.fauna && G.fauna.list, G.foes);
     const v = post.vol, nearLake = camera.position.y > I.WATER && camera.position.y < 45 && world.land.wetNear(camera.position.x, camera.position.z, 85) && world.land.eauVue(camera); /* le reflet redessine tout le paysage : inutile quand aucune eau n'est à l'écran */ v.hp.value.set(0, -9999, 0); v.sunD.value.copy(world.sunDir); v.sunC.value.copy(world.sun.color).multiplyScalar(2.2); v.t.value += dt || 0;
-    mirror.uniforms.mirrorOn.value = GFX[tier].miroir && nearLake ? 1 : 0; if (mirror.uniforms.mirrorOn.value) mirror.render(world.scene, camera, [0, I.WATER, 0], [0, 1, 0]); renderer.shadowMap.needsUpdate = true; post.fin.speed.value = 0; post.fin.hit.value = calm ? 0 : clamp(cam.shake - 0.5, 0, 1); post.render(world.scene, camera, world.sun, rt);
+    mirror.uniforms.mirrorOn.value = GFX[tier].miroir && nearLake ? 1 : 0; const eau = !!mirror.uniforms.mirrorOn.value; if (eau && (tier === 'high' || !avait || (paire = !paire))) mirror.render(world.scene, camera, [0, I.WATER, 0], [0, 1, 0]); avait = eau; /* reflet filmé une image sur deux en Moyen */ renderer.shadowMap.needsUpdate = true; post.fin.speed.value = 0; post.fin.hit.value = calm ? 0 : clamp(cam.shake - 0.5, 0, 1); post.render(world.scene, camera, world.sun, rt);
   }
   function frame(now) {
     requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; if (!ready) return; if (screen === 'image' && looks.paused) { if (looks.redraw() || redraw) { redraw = false; draw(0); } return; } if (screen === 'pause' || screen === 'arms' || screen === 'world') { if (screen === 'world' && paintAtlas(7)) drawWorld(); if (redraw) { redraw = false; draw(0); } return; }

@@ -9,7 +9,7 @@
       void main(){vec3 vd=w-cameraPosition;float dist=length(vd);vec2 p=w.xz;vec4 gd=texture2D(H,p/S+.001953);float loin=smoothstep(100.,118.,dist),dep=mix(w.y-gd.r,vD,loin);if(dist<116.&&(dep<0.||gd.a<0.))discard;dep=max(dep,.015);vd/=dist;float rive=dep/clamp(length(vec2(dFdx(dep),dFdy(dep)))/max(length(vec2(length(dFdx(p)),length(dFdy(p)))),1e-4),.10,1.4);
         vec2 k=texture2D(mBr,p*.031+t*vec2(.0052,.0031)).ba*.55+texture2D(mBr,p*${W1}*.083-t*vec2(.0070,.0112)).ba*.70+texture2D(mBr,p*${W2}*.23+t*vec2(.0190,-.0150)).ba*.75;
         ${ql ? 'k+=texture2D(mBr,p*.71+t*vec2(-.041,.047)).ba*.55*smoothstep(48.,10.,dist);' : ''}
-        float am=mix(5.2,2.0,smoothstep(6.,90.,dist))*mix(.45,1.,smoothstep(.05,1.1,dep));vec3 n=normalize(vec3(k.x*am,1.,k.y*am));
+        float am=mix(5.2,2.0,smoothstep(6.,90.,dist))*mix(.45,1.,smoothstep(.05,1.1,dep))${ql ? '' : '*.5'};vec3 n=normalize(vec3(k.x*am,1.,k.y*am));
         // Le fond ondule : on relit la profondeur là où le rayon plié touche le sol
         vec4 g2=texture2D(H,(p+n.xz*min(dep,1.6)*1.5+vd.xz/max(-vd.y,.3)*min(dep,1.)*.35)/S+.001953);dep=mix(dep,mix(max(w.y-g2.r,.0),vD,loin),.6*step(0.,g2.a));
         vec3 r=reflect(vd,n);r.y=abs(r.y)+.015;r=normalize(r);vec3 c=textureCube(sky,r).rgb;if(mirrorOn>.5){vec4 m=mirrorM*vec4(w,1.);c=texture2D(mirror,clamp(m.xy/m.w+n.xz*.13*min(1.,16./dist),.002,.998)).rgb;}

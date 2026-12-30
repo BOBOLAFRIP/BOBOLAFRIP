@@ -86,7 +86,7 @@
 
   // Grains de lumière : chaque case tient un petit miroir orienté au hasard, éclairé par le vrai soleil (ombres comprises)
   const END = (ql) => `
-    reflectedLight.directDiffuse*=gO;reflectedLight.directSpecular*=gO;reflectedLight.indirectDiffuse*=mix(.72,1.06,smoothstep(.05,.55,mH));
+    reflectedLight.directDiffuse*=gO;reflectedLight.directSpecular*=gO*.3;reflectedLight.indirectDiffuse*=mix(.72,1.06,smoothstep(.05,.55,mH));
     reflectedLight.directSpecular*=1.-.62*gCry-.35*gSnow;float ecl=max(gSnow,gCry*.8);if(ecl>.05&&gD<${ql > 1 ? '34.' : ql ? '22.' : '12.'}){float lv2=exp2(floor(log2(max(gD/3.2,1.))));vec2 p=vWP.xz*mix(105.,48.,gCry)/lv2,i=floor(p);float a=h1(i,1.),b=h1(i,2.),c=h1(i,3.);vec3 H=normalize(inverseTransformDirection(directLight.direction,viewMatrix)+normalize(cameraPosition-vWP)),r=normalize(mN+vec3(a-.5,(c-.5)*.4,b-.5)*1.25);
       float g=pow(max(dot(r,H),0.),620.)*smoothstep(.46,.12,length(fract(p)-.5-(vec2(b,c)-.5)*.3));reflectedLight.directSpecular+=directLight.color*g*ecl*mix(vec3(1.9),vec3(2.2,1.6,3.4),gCry)*smoothstep(${ql > 1 ? '34.,20.' : ql ? '22.,12.' : '12.,7.'},gD);}`;
 
