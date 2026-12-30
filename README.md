@@ -2,7 +2,7 @@
 
 Jeu d'aventure en 3D dans le navigateur, sur PC et sur téléphone. Un pilote échoué sur un continent suspendu doit retrouver trois cœurs d'étoile, affronter le Gardien et rallumer le Phare pour rentrer chez lui.
 
-Le continent mesure environ 4,4 km de large (15 km²) : forêts, dunes, neige, terres de lave, marais et plaines de cristal. Ses 27 sanctuaires, signalés par des colonnes de lumière, donnent chacun une arme ou un pouvoir.
+Le continent mesure environ 4,4 km de large (15 km²) : forêts, dunes, neige, terres de lave, marais et plaines de cristal. Ses 28 sanctuaires, signalés par des colonnes de lumière, donnent chacun une arme ou un pouvoir ; le vingt-huitième est le Nexus de Port-Altaïr, au cœur de la ville.
 
 Un mode **bac à sable** ouvre tout le continent à la destruction : arbres, villages, forts et sol, qu'on peut percer jusqu'aux nuages. Les 12 armes et les 24 pouvoirs y sont disponibles d'emblée, l'énergie est sans fin, et le monde se rebâtit depuis le menu Pause, sans quitter l'endroit où l'on est.
 
@@ -97,13 +97,17 @@ L'aventure commence avec les trois premières, les neuf autres se trouvent dans 
 
 En aventure, la page Origine est connue dès le départ, les autres s'apprennent dans les sanctuaires. Les pouvoirs coûtent de l'énergie et ce qui sert à la quête reste intact.
 
+## Port-Altaïr, la ville vivante
+
+Voitures, taxis, camionnettes, trams, scooters et robots livreurs roulent à droite, s'arrêtent aux feux et freinent devant les gens, les bêtes et toi. Au-dessus des rues, coupés et aérobus suivent trois couloirs aériens ; on peut se poser sur leur toit et se laisser emporter. Un engin frappé se cabosse, part en tonneau, brûle puis disparaît ; un autre le remplace plus tard. Une rue détruite est évitée. Le temps figé arrête la circulation, la lévitation soulève les voitures. Des passants marchent sur les trottoirs, traversent au vert et se mettent à l'abri quand ça explose. Tout cela n'existe que lorsque tu es près de la ville.
+
 ## Habitants et quêtes
 
-Soixante-douze habitants vivent dans sept lieux (Brumeval, Ashkar, Hutte des Lucioles, Citadelle de Prisme, Forge de Cendrelune, Monastère, Observatoire), en ermites et sur les routes. Ils travaillent, se promènent, bavardent, se cachent quand ça explose. Un **losange doré** au-dessus d'une tête : une quête à prendre ; un losange bleu : une quête à rendre. Neuf petites quêtes rapportent éclats, cœurs de vie et teintures. L'objectif principal s'affiche en or, la quête suivie en bleu ; la pause les liste toutes et permet de choisir celle à suivre. Pendant un dialogue, rien ne peut blesser le pilote.
+Quatre-vingt-douze habitants vivent dans huit lieux (Brumeval, Ashkar, Hutte des Lucioles, Citadelle de Prisme, Forge de Cendrelune, Monastère, Observatoire et la ville de Port-Altaïr), en ermites et sur les routes. Ils travaillent, se promènent, bavardent, se cachent quand ça explose. Un **losange doré** au-dessus d'une tête : une quête à prendre ; un losange bleu : une quête à rendre. Douze petites quêtes rapportent éclats, cœurs de vie et teintures. L'objectif principal s'affiche en or, la quête suivie en bleu ; la pause les liste toutes et permet de choisir celle à suivre. Pendant un dialogue, rien ne peut blesser le pilote.
 
 ## Animaux
 
-Vingt-six espèces vivent sur le continent, chacune dans son milieu : chiens, chats, chèvres et poules dans les villages et au camp ; cerfs à bois lumineux, lapins, renards et sangliers en forêt ; dromadaires, fennecs et lézards dans les dunes ; loups, bouquetins et ours blancs dans la neige ; salamandres de lave ; hérons, grenouilles, tortues et tortue colosse moussue au marais ; bêtes de prisme dans les plaines de cristal ; aigles, corbeaux, mésanges, grues, carpes, papillons et libellules ; et une baleine du ciel avec son petit.
+Vingt-sept espèces vivent sur le continent, chacune dans son milieu : chiens, chats, chèvres et poules dans les villages et au camp ; pigeons sur les places de Port-Altaïr ; cerfs à bois lumineux, lapins, renards et sangliers en forêt ; dromadaires, fennecs et lézards dans les dunes ; loups, bouquetins et ours blancs dans la neige ; salamandres de lave ; hérons, grenouilles, tortues et tortue colosse moussue au marais ; bêtes de prisme dans les plaines de cristal ; aigles, corbeaux, mésanges, grues, carpes, papillons et libellules ; et une baleine du ciel avec son petit.
 
 Elles broutent, dorment, se suivent en troupeau et fuient les courses, les armes et les explosions. En restant calme, on peut approcher et **caresser** les bêtes à quatre pattes (E, ou Agir) ; les petites suivent un moment. Un coup les renverse, elles se relèvent et s'enfuient. En bac à sable, un coup très violent les change en lumière et une autre revient plus tard.
 
@@ -151,6 +155,7 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, ambiances et panneau Image
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
 - `js/folk.js` : habitants, dialogues et petites quêtes (aucun affichage)
+- `js/trafic.js` : circulation de Port-Altaïr, règles et sons (aucun affichage) ; `js/engins.js` : ses véhicules, feux, traînées et fumées ; `js/passants.js` : ses passants, marche enregistrée puis rejouée par la carte graphique ; `js/plan.js` : la ville sur les deux cartes
 - `js/people.js` : corps et vêtements des habitants (6 Mo, produit par `tools/build-people.py`)
 - `js/villagers.js` : assemblage, gestes et affichage des habitants
 - `js/audio.js` : musique et bruitages synthétisés
@@ -165,7 +170,7 @@ Les corps, vêtements et textures de peau partent des données de base de [MakeH
 
 La marche et la course suivent des courbes d'angles d'articulations. Les frappes sont décrites par la trajectoire de l'arme ; bras et jambes sont résolus par cinématique inverse, pieds plantés au sol. Tout est calculé en direct, sans capture de mouvement.
 
-Les 72 habitants partent des mêmes données : sept corps, deux peaux chacun, des vêtements taillés par `tools/build-people.py` (mêmes arguments) et des couleurs propres à chacun. Trente-cinq portent un nom, neuf confient une petite quête.
+Les 92 habitants partent des mêmes données : sept corps, deux peaux chacun, des vêtements taillés par `tools/build-people.py` (mêmes arguments) et des couleurs propres à chacun. Quarante-neuf portent un nom, douze confient une petite quête.
 
 ## Modelage des animaux
 
@@ -174,7 +179,8 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 ## Test
 
 - `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
-- `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les neuf quêtes avec sauvegardes.
+- `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les douze quêtes avec sauvegardes.
+- `node tests/trafic.js` : fait rouler la ville : à droite, sans collision, arrêt devant le joueur, épaves, rue détruite, départ et retour.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 - `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
