@@ -21,7 +21,7 @@
   { const cut = rt.cut; rt.cut = () => { cut(); post.cut(); }; } // l'anticrénelage temporel repart aussi de zéro
   let coarse = matchMedia('(pointer:coarse)').matches; body.classList.toggle('touch', coarse);
   const auto = () => (save.gfx !== 'auto' ? save.gfx : coarse ? 'mid' : 'high');
-  let tier = auto(), quality = coarse ? 0.85 : 1, ready = false, redraw = false, screen = 'load', built = '', world, sparks, G = HO.newAdventure(I, save.adv), hero, orso, ruin, looks = null;
+  let tier = auto(), quality = coarse ? 0.85 : 1, ready = false, redraw = false, screen = 'load', built = '', world, sparks, G = HO.newAdventure(I, save.adv), hero, orso, ruin, beasts, looks = null;
   const show = (s) => { screen = s; body.dataset.screen = s; };
   function size() {
     post.petit = coarse; if (looks) looks.apply();
@@ -42,6 +42,7 @@
     const tex = await HO.paint4k(renderer, g.tex, relief, (k) => { document.querySelector('#bar u').style.width = `${k * 85}%`; }); $('loadMsg').textContent = 'Le continent sort des nuages…'; await new Promise((r) => setTimeout(r, 40));
     world = HO.buildIsland(renderer, I, tex, g, mirror, rt);
     await HO.loadCast(renderer, tex, rt); hero = HO.makePerson({ cloth: '#a89c86', plate: '#b8501c', glow: '#5fe6ff', scarf: '#c22f2a' }); orso = HO.makePerson({ npc: true, cloth: '#6d5230', plate: '#8a7a55', glow: '#ffb84d' }); world.scene.add(hero.root, hero.scarf, hero.fx, orso.root); hero.who.floor = (x, y, z) => HO.floorAt(G, x, z, y)[0]; ruin = HO.makeRuin(world, I, g, calm); ruin.arms(hero.sword.forge); for (const k of ['drone', 'boss']) { const m = HO.makeFoe(k); m.root.visible = false; world.scene.add(m.root); } /* modèles cachés : leurs shaders sont prêts avant le premier combat */
+    beasts = HO.makeBeasts(world, I, g); HO.faunaMax(G, beasts.Q.max);
     const lamp = (c) => new T3.MeshStandardMaterial({ color: '#000', emissive: c, emissiveIntensity: 4 }), sg = new T3.SphereGeometry(0.17, 14, 10), wg = new T3.TorusGeometry(1, 0.035, 8, 90).rotateX(Math.PI / 2), hot = lamp('#ff5a26'), cool = lamp('#5fe6ff');
     for (let i = 0; i < 24; i++) { const m = new T3.Mesh(sg, hot); m.visible = false; m.userData = { hot, cool }; world.scene.add(m); shotM.push(m); } for (let i = 0; i < 3; i++) { const m = new T3.Mesh(wg, hot); m.visible = false; world.scene.add(m); waveM.push(m); }
     size(); cam.init = false; $('gfxT').textContent = GFX[tier].txt; document.querySelector('#bar u').style.width = '95%'; await new Promise((r) => setTimeout(r, 30)); menuCam(0); for (let i = 0; i < 60; i++) { const ok = world.stream(camera.position, G.p.x, G.p.z, 70); document.querySelector('#bar u').style.width = `${86 + i / 8}%`; if (ok) break; await new Promise((r) => setTimeout(r, 0)); } last = performance.now(); tick(0.016); ruin.warm(true); hero.sword.trails[0].visible = true; draw(0.016); ruin.warm(false); hero.sword.trails[0].visible = false; document.querySelector('#bar u').style.width = '100%'; ready = true; perf.n = perf.t = perf.before = 0; perf.skip = 40; toMenu();
@@ -208,7 +209,9 @@
     if (playing() || screen === 'end') { const inp = input(dt); if (screen === 'end') { inp.mx = inp.mz = inp.jump = inp.atk = inp.act = inp.dash = inp.ride = 0; inp.cast = -1; inp.beam = inp.hold = false; } const n = Math.max(1, Math.ceil(gdt * 75)); for (let i = 0; i < n; i++) { HO.stepAdventure(G, inp, gdt / n); inp.jump = inp.atk = inp.act = inp.dash = inp.ride = false; inp.cast = -1; } if (playing() && !G.sand) save.time += dt; events(); follow(dt, inp); }
     else { Object.assign(idle, { x: I.fire.x - 1.9, z: I.fire.z - 0.4, face: 1.35 }); idle.y = I.height(idle.x, idle.z); me = idle; menuCam(dt); }
     if (G.dirty) { const d = G.dirty; G.dirty = null; world.refresh(d); ruin.wake(d); }
+    HO.stepFauna(G, gdt); // animaux : vivent aussi derrière le menu
     const t = performance.now() / 1000; hero.pose(me, gdt, t, G); ruin.update(gdt, t, G, hero.tip); npc.face += (Math.atan2(me.x - npc.x, me.z - npc.z) - npc.face) * Math.min(1, dt * 2); npc.talk = talk.on && talk.n < talk.lines[talk.i].length; orso.pose(npc, dt, t + 2);
+    beasts.update(gdt, t, G, sparks, camera);
     if (foes.size > G.foes.length) for (const [f, m] of foes) if (!G.foes.includes(f)) { world.scene.remove(m.root); HO.freeFoe(m); foes.delete(f); } // camps laissés loin derrière
     for (const f of G.foes) if (f.hp > 0) { let m = foes.get(f); if (!m) { m = HO.makeFoe(f.kind); if (f.big) m.root.scale.setScalar(1.8); foes.set(f, m); world.scene.add(m.root); } m.pose(f, gdt, t); if (f.kind === 'drone' && f.st === 'aim') sparks.emit(f.x + Math.sin(f.face) * 0.5 + rnd(), f.y + rnd(), f.z + Math.cos(f.face) * 0.5 + rnd(), 0, 0, 0, CO.hot, 0, 0.2, [0.03, 0, 0, 0]); }
     shotM.forEach((m, i) => { const s = G.shots[i]; m.visible = !!s; if (s) { m.position.set(s.x, s.y, s.z); m.material = s.mine ? m.userData.cool : m.userData.hot; sparks.emit(s.x, s.y, s.z, rnd(), rnd(), rnd(), s.mine ? CO.ice : CO.hot, 0, 0.3, [0.06, -0.02, 0, 0]); } }); waveM.forEach((m, i) => { const w = G.waves[i]; m.visible = !!w; if (w) { m.position.set(w.x, w.y + 0.22, w.z); m.scale.set(w.r, 5, w.r); } });
@@ -231,6 +234,6 @@
     if (perf.before && avg > perf.before * 0.94) { quality /= 0.8; perf.done = true; size(); } else if (avg > 0.024 && quality > 0.6) { perf.before = avg; quality *= 0.8; size(); } else if (avg > 0.024 && save.gfx === 'auto' && tier !== 'low') { tier = tier === 'high' ? 'mid' : 'low'; perf.before = 0; quality = 0.85; size(); } else perf.before = 0;
   }
   addEventListener('resize', size); const oops = (e) => { console.error(e); fail('Le décor n’a pas pu se charger. Recharge la page pour réessayer.'); };
-  HO.debug = { get G() { return G; }, camera, get hero() { return hero; }, get orso() { return orso; }, npc, get foes() { return foes; }, get cam() { return cam; }, get world() { return world; }, get screen() { return screen; }, get quality() { return `${tier} ${quality.toFixed(2)}`; }, get info() { return renderer.info; }, stick, keys, hit, held, play, overlay, setPage, pickSite, paintAtlas, get ruin() { return ruin; }, follow, aim, rt, post, looks, mirror, draw, tick, I };
+  HO.debug = { get G() { return G; }, camera, get hero() { return hero; }, get orso() { return orso; }, npc, get foes() { return foes; }, get cam() { return cam; }, get world() { return world; }, get screen() { return screen; }, get quality() { return `${tier} ${quality.toFixed(2)}`; }, get info() { return renderer.info; }, stick, keys, hit, held, play, overlay, setPage, pickSite, paintAtlas, get ruin() { return ruin; }, get beasts() { return beasts; }, follow, aim, rt, post, looks, mirror, draw, tick, I };
   requestAnimationFrame(frame); load().catch(oops);
 })(window.HO);

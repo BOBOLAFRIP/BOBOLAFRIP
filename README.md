@@ -97,6 +97,12 @@ L'aventure commence avec les trois premières, les neuf autres se trouvent dans 
 
 En aventure, la page Origine est connue dès le départ, les autres s'apprennent dans les sanctuaires. Les pouvoirs coûtent de l'énergie et ce qui sert à la quête reste intact.
 
+## Animaux
+
+Vingt-deux espèces vivent sur le continent, chacune dans son milieu : cerfs à bois lumineux, lapins, renards et sangliers en forêt ; dromadaires, fennecs et lézards dans les dunes ; loups, bouquetins et ours blancs dans la neige ; salamandres de lave ; hérons, grenouilles, tortues et tortue colosse moussue au marais ; bêtes de prisme dans les plaines de cristal ; aigles, corbeaux, mésanges, grues, carpes, papillons et libellules ; et une baleine du ciel avec son petit.
+
+Elles broutent, dorment, se suivent en troupeau et fuient les courses, les armes et les explosions. En restant calme, on peut approcher et **caresser** les bêtes à quatre pattes (E, ou Agir) ; les petites suivent un moment. Un coup les renverse, elles se relèvent et s'enfuient. En bac à sable, un coup très violent les change en lumière et une autre revient plus tard.
+
 ## Rendu
 
 - **Ray tracing** (`js/rt.js`) : reflets sur les dalles et les cristaux, lumière indirecte et ombrage de contact. Les rayons sont calculés dans un shader à travers un arbre de volumes (BVH) ; les navigateurs ne donnent pas accès aux unités RTX.
@@ -121,6 +127,9 @@ En Auto, le jeu baisse la définition puis le niveau si l'image ralentit.
 - `js/adv-core.js` : règles, ennemis, énigme, sauvegarde (aucun affichage)
 - `js/powers.js` : destruction et pouvoirs (aucun affichage)
 - `js/decor.js` : maisons, forts, mobilier, espèces d'arbres et tapis végétal, en petits modèles instanciés attachés à chaque pièce
+- `js/fauna.js` : espèces, territoires et comportement des animaux (aucun affichage)
+- `js/beasts.js` : formes des animaux (2 Mo, produit par `tools/build-fauna.js`)
+- `js/bestiary.js` : allures, pelage, plumes, insectes et voix des animaux
 - `js/terrain.js` : tuiles du sol à détail variable, eau, objets chargés autour du joueur, atlas
 - `js/island.js` : décor, modélisé en code, relief modifiable en direct
 - `js/sol.js` : mélange des matières au sol ; `js/nature.js` : eau, herbe, fleurs, feuillage
@@ -144,10 +153,15 @@ Les corps, vêtements et textures de peau partent des données de base de [MakeH
 
 La marche et la course suivent des courbes d'angles d'articulations. Les frappes sont décrites par la trajectoire de l'arme ; bras et jambes sont résolus par cinématique inverse, pieds plantés au sol. Tout est calculé en direct, sans capture de mouvement.
 
+## Modelage des animaux
+
+Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), changée en maillage puis allégée en deux niveaux de détail. Après une retouche : `node tools/build-fauna.js [espèce,espèce]` (Node seul, rien à installer).
+
 ## Test
 
 - `node tests/adv.js` : un robot joue l'aventure du début à la fin sur trois parties.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
+- `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
 
 L'ancienne version, un jeu de course, reste dans l'historique git (commit `d5dd425`).
