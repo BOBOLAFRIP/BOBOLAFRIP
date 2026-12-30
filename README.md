@@ -122,6 +122,10 @@ L'intégrité remonte hors combat. À zéro, l'armure se brise ; elle peut reven
 
 Voitures, taxis, camionnettes, trams, scooters et robots livreurs roulent à droite, s'arrêtent aux feux et freinent devant les gens, les bêtes et toi. Au-dessus des rues, coupés et aérobus suivent trois couloirs aériens ; on peut se poser sur leur toit et se laisser emporter. Un engin frappé se cabosse, part en tonneau, brûle puis disparaît ; un autre le remplace plus tard. Une rue détruite est évitée. Le temps figé arrête la circulation, la lévitation soulève les voitures. Treize rez-de-chaussée se visitent : hôtel, café, épicerie, galerie, garage, serre… Des passants marchent sur les trottoirs, traversent au vert et se mettent à l'abri quand ça explose. Tout cela n'existe que lorsque tu es près de la ville.
 
+## La foule
+
+Autour des habitants vit une foule d'inconnus : en ville, ils marchent seuls ou à deux, s'assoient sur les bancs, aux terrasses et au bord de la fontaine, attendent le tram, regardent les vitrines, bavardent en cercle, balaient, entrent dans les immeubles et en sortent. Chaque village a ses voisins, ses clients aux étals, ses jardiniers, ses pêcheurs et ses enfants qui jouent. Sur les routes, on croise voyageurs, pèlerins, porteurs, patrouilles et marchands derrière leur charrette ; plus loin, des cueilleurs et des bivouacs. Ils s'écartent, regardent passer l'armure, saluent ; « Agir » près de l'un d'eux échange quelques mots. Un souffle les renverse ou les fait fuir. L'option `HO.OPT.foule` (0 à 2) règle leur nombre en direct.
+
 ## Habitants et quêtes
 
 Quatre-vingt-douze habitants vivent dans huit lieux (Brumeval, Ashkar, Hutte des Lucioles, Citadelle de Prisme, Forge de Cendrelune, Monastère, Observatoire et la ville de Port-Altaïr), en ermites et sur les routes. Ils travaillent, se promènent, bavardent, se cachent quand ça explose. Un **losange doré** au-dessus d'une tête : une quête à prendre ; un losange bleu : une quête à rendre. Douze petites quêtes rapportent éclats, cœurs de vie et teintures. L'objectif principal s'affiche en or, la quête suivie en bleu ; la pause les liste toutes et permet de choisir celle à suivre. Pendant un dialogue, rien ne peut blesser le pilote.
@@ -181,7 +185,7 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, ambiances et panneau Image
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
 - `js/folk.js` : habitants, dialogues et petites quêtes (aucun affichage)
-- `js/trafic.js` : circulation de Port-Altaïr, règles et sons (aucun affichage) ; `js/engins.js` : ses véhicules, feux, traînées et fumées ; `js/passants.js` : ses passants, marche enregistrée puis rejouée par la carte graphique ; `js/plan.js` : la ville sur les deux cartes
+- `js/trafic.js` : circulation de Port-Altaïr, règles et sons (aucun affichage) ; `js/engins.js` : ses véhicules, feux, traînées et fumées ; `js/voyageurs.js` : la foule hors des trottoirs (ville, villages, routes, campagne), règles et paroles, sans affichage ; `js/passants.js` : le dessin des passants, de la foule, des bivouacs et des charrettes, gestes enregistrés puis rejoués par la carte graphique ; `js/plan.js` : la ville sur les deux cartes
 - `js/people.js` : corps et vêtements des habitants (6 Mo, produit par `tools/build-people.py`)
 - `js/villagers.js` : assemblage, gestes et affichage des habitants
 - `js/audio.js` : musique et bruitages synthétisés
@@ -208,6 +212,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 - `node tests/armure.js` : l'armure dans les deux modes, force, coups encaissés, rupture, repos, rayon, sauvegardes.
 - `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les douze quêtes avec sauvegardes.
 - `node tests/trafic.js` : fait rouler la ville : à droite, sans collision, arrêt devant le joueur, épaves, rue détruite, départ et retour.
+- `node tests/foule.js` : compte la foule de chaque lieu, vérifie places, murs, chaussée, eau, saluts, souffle, densité et coût.
 - `node tests/chaos.js` : malmène la ville assemblée : tours abattues sous le pilote, rayon et débris contre les engins, ville rebâtie, fuite des habitants.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/armure-image.js` : la coque de l'armure est saine : poids, instants d'arrivée, symétrie, budget de triangles.

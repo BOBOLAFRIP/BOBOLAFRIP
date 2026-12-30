@@ -15,7 +15,7 @@
     { id: 'aerobus', L: 7.2, W: 2.9, H: 2.2, c: 1.9, t0: -3.2, t1: 2.2, v: 11, hp: 11, m: 3, n: 0, vol: 1 },
   ], ROBOT = 5;
   // Nombre d'engins, de volants et de passants selon le niveau d'images
-  const QUOTA = { low: [14, 7, 37], mid: [20, 10, 64], high: [26, 13, 98] }; // ceux qui ne marchent pas sur un trottoir sont dans js/voyageurs.js
+  const QUOTA = { low: [14, 7, 48], mid: [20, 10, 74], high: [26, 13, 98] }; // ceux qui ne marchent pas sur un trottoir sont dans js/voyageurs.js
   const TEINTES = 12, ETAGES = [13, 20.5, 28]; // couloirs aériens au-dessus de la chaussée
 
   // ---------------------------------------------------------------- Réseau : chaque rue porte deux files, on roule à droite
@@ -150,7 +150,7 @@
   function quidam(v, r) { const q = r(); v.genre = q < 0.76 ? 'ville' : q < 0.85 ? 'vieux' : q < 0.93 ? 'ouvrier' : 'enfant'; const u = r(); v.al = v.genre === 'vieux' ? 0.72 + 0.2 * u : v.genre === 'enfant' ? 1.3 + 0.5 * u : u < 0.07 ? 2.7 + r() * 0.5 : 1.02 + 0.62 * r(); if (v.genre === 'ouvrier' && r() < 0.45) { v.tient = 'caisse'; v.al = 1.05; } }
   function passant(G, first) {
     const T = G.trafic, p = G.p, vu = !first && HO.FOULE && HO.FOULE.cache; let nr = 0; for (const o of T.pas) if (o.robot) nr++; const robot = nr < Math.min(5, 2 + Math.floor(T.quota[2] / 30));
-    for (let n = 0; n < 12; n++) { const b = Math.floor(T.r() * 25), d = Math.floor(T.r() * 4), sens = T.r() < 0.5 ? 1 : -1, w = T.r() < 0.8 ? (sens > 0 ? 1 : 0) : (sens > 0 ? 0 : 1), u = T.r() * PN | 0, i = b % 5, j = Math.floor(b / 5), X = bx(i) + SENS[d][0] * (u - 16) * 0.96 + SENS[d][1] * BORD, Z = V.z - V.x + bx(j) + SENS[d][1] * (u - 16) * 0.96 - SENS[d][0] * BORD, e = hyp(X - p.x, Z - p.z); if (e < (first ? 5 : vu ? 20 : 48) || e > 92 || T.r() > POIDS[b]) continue; const q = trace(G, b, d, w); if (!q.ok[u]) continue; if (vu ? !vu(G, X, V.y, Z) : false) continue;
+    for (let n = 0; n < 12; n++) { const b = Math.floor(T.r() * 25), d = Math.floor(T.r() * 4), sens = T.r() < 0.5 ? 1 : -1, w = T.r() < 0.8 ? (sens > 0 ? 1 : 0) : (sens > 0 ? 0 : 1), u = T.r() * PN | 0, i = b % 5, j = Math.floor(b / 5), X = bx(i) + SENS[d][0] * (u - 16) * 0.96 + SENS[d][1] * BORD, Z = V.z - V.x + bx(j) + SENS[d][1] * (u - 16) * 0.96 - SENS[d][0] * BORD, e = hyp(X - p.x, Z - p.z); if (e < (first ? 5 : vu ? 20 : 48) || e > 92 || T.r() > POIDS[b] * (e < 42 ? 1 : e < 66 ? 0.6 : 0.3)) continue; const q = trace(G, b, d, w); if (!q.ok[u]) continue; if (vu ? !vu(G, X, V.y, Z) : false) continue;
       const v = { id: ++T.id, b, d, w, s: u * 2 * BORD / (PN - 1), sens: robot ? 1 : sens, robot, x: X, y: V.y, z: Z, face: 0, v: 0, al: 1.35, corps: Math.floor(T.r() * 997), rnd: T.r(), ph: T.r() * 6, act: 'marche', wait: 0, peur: 0, t: 0, route: false, k1: first || vu ? 1 : 0, d2: e, vx: 0, vz: 0, vy: 0, lat: 0, dis: 0, wheel: 0, lag: 0 }; v.face = Math.atan2(SENS[d][0] * v.sens, SENS[d][1] * v.sens); if (!robot) quidam(v, T.r); T.pas.push(v);
       if (!robot && v.genre !== 'ouvrier' && v.al < 2 && T.r() < 0.42) { const c = Object.assign({}, v, { id: ++T.id, corps: Math.floor(T.r() * 997), rnd: T.r(), ph: T.r() * 6, chef: v, w: 1 - w, vs: undefined, lot: null }); quidam(c, T.r); if (c.genre === 'ouvrier') c.genre = 'ville'; c.tient = undefined; v.al = Math.min(v.al, c.al, c.genre === 'enfant' ? 1.15 : 1.35); T.pas.push(c); } // on se promène souvent à deux
       return v; } return null;
@@ -187,6 +187,7 @@
   function peupler(G, first) {
     const T = G.trafic, [a, b, c] = T.quota; let n = 0, v = 0; for (const o of T.autos) if (o.st === 'route' || o.st === 'envol') { if (o.m.vol) v++; else n++; } const max = first ? 99 : 1; for (let i = 0; i < max && n < a - Math.ceil(T.deuil); i++) if (creer(G, false, first)) n++; else if (i > a * 3) break; for (let i = 0; i < max && v < b; i++) if (creer(G, true, first)) v++; else if (i > b * 3) break; for (let i = 0; i < (first ? 260 : 3) && T.pas.length < cible(T); i++) if (!passant(G, first) && i > c * 2) break;
     if (T.pas.length > cible(T) + 2) for (let i = T.pas.length - 1, k = first ? 999 : 4; i >= 0 && k > 0 && T.pas.length > cible(T); i--) { const v = T.pas[i], F = HO.FOULE; if (!v.robot && (first || (F && F.cache ? F.cache(G, v.x, v.y, v.z) : v.d2 > 70))) { v.gone = true; T.pas.splice(i, 1); k--; } } // moins de monde demandé : on retire d'abord ceux qu'on ne voit pas
+    else if (!first && HO.FOULE && T.pas.length) { const i = Math.floor(T.r() * T.pas.length), v = T.pas[i]; if (!v.robot && !v.chef && v.d2 > 74 && !T.pas.some((o) => o.chef === v) && HO.FOULE.cache(G, v.x, v.y, v.z)) { v.gone = true; T.pas.splice(i, 1); } } // les lointains cachés reviennent plus près
   }
   HO.stepTrafic = function (G, dt) {
     const p = G.p, dc = hyp(p.x - V.x, p.z - V.z); let T = G.trafic; if (!T) T = G.trafic = neuf(); if (dc > V.R + (T.on ? 130 : 95)) { if (T.on) { T.on = false; T.autos.length = T.pas.length = 0; T.sur = T.tenu = null; T.trace = {}; if (p.held && p.held.auto) p.held = null; } return; }
