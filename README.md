@@ -28,7 +28,8 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 | Arsenal, carte du monde | Tab, G | icône d'armes, mini-carte | croix haut, croix bas |
 | Agir : parler, caresser, ramasser | E | Agir, ou l'étiquette à l'écran | Y |
 | Pause et journal des quêtes, son | Échap, M | boutons en haut | Start |
-| Ambiance d'image suivante | I | menu ou pause, Image et effets | |
+| Ambiance d'image suivante | I | menu ou pause, Options, Image | |
+| Options | menu ou pause ; flèches pour choisir et régler, Échap pour fermer | menu ou pause | croix pour choisir et régler, LB et RB pour changer d'onglet, B pour fermer |
 
 À la manette, les menus, l'arsenal et la carte se parcourent avec la croix (sur la carte, d'un lieu à l'autre) ; A valide, B ou Start revient au jeu.
 
@@ -139,7 +140,7 @@ Elles broutent, dorment, se suivent en troupeau et fuient les courses, les armes
 - **Sol** : matières mélangées selon leur relief, rivages mouillés, neige et cristal qui scintillent, fissures de lave, parallaxe près de l'œil au niveau Maximum.
 - PBR, normal et alpha mapping, ombres portées, éclairage par image, vernis, émissif, miroir plan du lac, lumière volumétrique, particules sur carte graphique.
 - **Anticrénelage** (`js/aa.js`) : SMAA (trois passes, après l'étalonnage), FXAA en une passe sur téléphone, TAA en option (accumulation reprojetée par la profondeur). Le feuillage et les cheveux découpés utilisent la couverture multi-échantillon.
-- **Image et effets** (`js/looks.js`, `js/postfx.js`), dans l'esprit de ReShade : dix ambiances (Naturel, Cinéma, Éclatant, Onirique, Crépuscule, Froid, Nuit claire, Rétro, Noir et blanc, Bande dessinée) avec intensité réglable, et huit curseurs : netteté, relief local, ombres de contact, flou du lointain, halo, grain, vignette, bandes cinéma. Un effet à zéro ne coûte rien. Accessible depuis le menu et la pause, avec le jeu visible à côté.
+- **Image et effets** (`js/looks.js`, `js/postfx.js`), dans l'esprit de ReShade : dix ambiances (Naturel, Cinéma, Éclatant, Onirique, Crépuscule, Froid, Nuit claire, Rétro, Noir et blanc, Bande dessinée) avec intensité réglable, et huit curseurs : netteté, relief local, ombres de contact, flou du lointain, halo, grain, vignette, bandes cinéma. Un effet à zéro ne coûte rien. Dans les options, onglet Image.
 
 | Niveau | Matières (couleur et relief) | Ray tracing |
 |---|---|---|
@@ -147,11 +148,28 @@ Elles broutent, dorment, se suivent en troupeau et fuient les courses, les armes
 | Moyen (Auto sur téléphone) | 14 × 1024², 157 Mo | allégé |
 | Maximum (Auto sur PC) | 14 × 1792², 480 Mo (1024², 157 Mo sur téléphone) | complet |
 
-En Auto, le jeu part d'un niveau adapté à la puce, puis baisse la définition ou le niveau si l'image ralentit (`js/regie.js`) : une dizaine de secondes au plus sur un appareil très lent (simulé), et le niveau tenu est retenu une semaine. Choisir un niveau dans le menu remet tout à zéro.
+En Auto, le jeu part d'un niveau adapté à la puce, puis baisse la définition ou le niveau si l'image ralentit (`js/regie.js`) : une dizaine de secondes au plus sur un appareil très lent (simulé), et le niveau tenu est retenu une semaine. Choisir un niveau dans les options remet tout à zéro.
 
 Mémoire graphique mesurée en jeu, tout compris, sur un écran de téléphone de 1080 × 2340 : 265 Mo en Léger, 500 Mo en Moyen. Sur PC en Maximum : 1,1 Go en 1080p, 1,4 Go en 4K (rendu limité à 6 millions de pixels).
 
 Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()` dans `js/main.js`) : un nouveau matériau doit donc exister, même caché, dans la scène à ce moment-là. Si le système reprend la carte graphique (contexte WebGL perdu), le jeu l'explique et se relance seul, un niveau plus bas si la mémoire manquait.
+
+### Options
+
+Quatre onglets, Graphismes, Image, Son et Jeu, ouverts depuis le menu ou la pause. Un niveau fixe tous les réglages ; en changer un seul donne « Personnalisé », que l'on retrouve même après avoir essayé un autre niveau. Tout s'applique pendant que l'on regarde, sauf les textures, repeintes en quittant le panneau (la partie en cours reste en place), et les façades et matières fines du sol, qui suivent le niveau au retour au menu.
+
+| Réglage | Du plus léger au plus lourd | Mesuré en Moyen, en ville et au bord d'un lac |
+|---|---|---|
+| Résolution | 50 à 125 % | à 50 %, l'image se calcule en deux fois moins de temps |
+| Ombres | non, 38 m une image sur deux, 62 m, 62 m plus fines | 60 à 110 dessins, jusqu'à 0,6 M de triangles |
+| Distance de vue | 900 m à 3,4 km | 340 à 410 dessins en ville, 340 à 520 dehors |
+| Herbe et plantes | aucune à 42 000 touffes (31 000 sur téléphone) | jusqu'à 0,7 M de triangles |
+| Reflets des lacs | non, une image sur deux, chaque image | 60 à 120 dessins, au bord de l'eau seulement |
+| Ray tracing | non, tiers, demi-définition | 3 passes, 2 Mo |
+| Brume et rayons | non, rayons, faisceaux, faisceaux fins | 2 passes |
+| Particules | 900 à 4 500 | 15 000 triangles au plus |
+
+Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, pas les images par seconde d'un vrai appareil. Sur téléphone, les textures Hautes et la distance Extrême sont refusées. La qualité automatique ne touche jamais à un réglage choisi à la main et ne prend pas une limite à 30 images par seconde pour de la lenteur. `HO.OPT` contient les options en vigueur, lisibles en direct par tous les fichiers.
 
 ## Fichiers
 
@@ -178,7 +196,8 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
 - `js/hero.js` : matières et animation des personnages, sentinelles
 - `js/armure.js` : armure de nanites, modelée en code : plaques, casque, marée qui la forme, souffles et rayon
-- `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, ambiances et panneau Image
+- `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, et ambiances
+- `js/options.js` : crans, bornes et sauvegarde des options (aucun affichage) ; `js/reglages.js` : leur panneau
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
 - `js/folk.js` : habitants, dialogues et petites quêtes (aucun affichage)
 - `js/trafic.js` : circulation de Port-Altaïr, règles et sons (aucun affichage) ; `js/engins.js` : ses véhicules, feux, traînées et fumées ; `js/passants.js` : ses passants, marche enregistrée puis rejouée par la carte graphique ; `js/plan.js` : la ville sur les deux cartes
@@ -214,6 +233,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 - `node tests/ville.js` : rues libres, immeubles bien posés, portes et escaliers praticables, écroulement d'une tour, temps de calcul, et le reste du monde inchangé.
 - `node tests/rues.js` : chaussées, trottoirs et accès de la place dégagés, tout le mobilier dessiné et cassable, chaussée creusable.
+- `node tests/options.js` : niveaux et choix du joueur, bornes, sauvegardes vieilles ou abîmées, limite d'images par seconde, qualité automatique avec cette limite.
 - `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
 - `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
 

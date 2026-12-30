@@ -2,22 +2,23 @@
 // La logique (crans, bornes, sauvegarde) vit dans js/options.js, les ambiances et l'anticrénelage dans js/looks.js.
 (function (HO) {
   const $ = (i) => document.getElementById(i), pc = (v) => Math.round(v * 100) + ' %', espace = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
-  const TABS = [['gra', 'Graphismes'], ['img', 'Image'], ['son', 'Son'], ['jeu', 'Jeu']], COUT = ['', 'Léger', 'Coût moyen', 'Coûte cher'];
-  // Coûts et effets mesurés avec tests/mesure-options.js (appels de dessin, triangles, passes, mémoire), en Moyen et en Léger
+  const TABS = [['gra', 'Graphismes'], ['img', 'Image'], ['son', 'Son'], ['jeu', 'Jeu']], COUT = ['', 'Léger', 'Coût moyen', 'Coûte cher', 'Prend de la mémoire'];
+  // Coûts mesurés en Moyen, en ville et au bord d'un lac, du cran le plus bas au plus haut : ombres 258 à 368 dessins et 1,1 à 1,7 M de triangles ; distance de vue 339 à 412 dessins et 1,4 à 2,1 M ;
+  // herbe 1,5 à 2,1 M de triangles ; miroir d'un lac 275 à 370 dessins (Léger) ; ray tracing 3 passes et 2 Mo ; brume 2 passes ; particules 15 000 triangles au plus ; à 50 %, l'image se calcule en deux fois moins de temps
   const GRA = [
     { h: 'Netteté' },
     { k: 'res', t: 'Résolution', c: 3, curseur: [0.5, 1.25, 0.05] },
-    { k: 'tex', t: 'Textures', c: 1, ch: ['Basses', 'Moyennes', 'Hautes'], d: ['39 Mo de mémoire graphique. Le sol est flou de près.', '157 Mo de mémoire graphique.', '480 Mo de mémoire graphique : pour une bonne carte.'] },
+    { k: 'tex', t: 'Textures', c: 4, ch: ['Basses', 'Moyennes', 'Hautes'], d: ['39 Mo de mémoire graphique. Le sol est flou de près.', '157 Mo de mémoire graphique.', '480 Mo de mémoire graphique : pour une bonne carte.'] },
     { h: 'Lumière' },
     { k: 'ombres', t: 'Ombres', c: 3, ch: ['Non', 'Basses', 'Moyennes', 'Hautes'], d: ['Plus aucune ombre portée du soleil.', 'Jusqu’à 38 m, refaites une image sur deux.', 'Jusqu’à 62 m, à chaque image.', 'Jusqu’à 62 m, deux fois plus fines.'] },
-    { k: 'reflets', t: 'Reflets des lacs', c: 3, ch: ['Non', 'Simples', 'Nets'], d: ['L’eau ne reflète que le ciel.', 'Le paysage est redessiné une image sur deux, au bord de l’eau seulement.', 'Le paysage est redessiné à chaque image, au bord de l’eau seulement.'] },
-    { k: 'rt', t: 'Ray tracing', c: 3, ch: ['Non', 'Allégé', 'Complet'], d: ['Ni lumière indirecte, ni reflets sur les dalles et les cristaux.', 'Lumière indirecte et reflets, calculés au tiers de la définition.', 'Lumière indirecte et reflets, calculés à demi-définition.'] },
+    { k: 'reflets', t: 'Reflets des lacs', c: 2, ch: ['Non', 'Simples', 'Nets'], d: ['L’eau ne reflète que le ciel.', 'Le paysage est redessiné une image sur deux, au bord de l’eau seulement.', 'Le paysage est redessiné à chaque image, au bord de l’eau seulement.'] },
+    { k: 'rt', t: 'Ray tracing', c: 2, ch: ['Non', 'Allégé', 'Complet'], d: ['Ni lumière indirecte, ni reflets sur les dalles et les cristaux.', 'Lumière indirecte et reflets, calculés au tiers de la définition.', 'Lumière indirecte et reflets, calculés à demi-définition.'] },
     { k: 'brume', t: 'Brume et rayons de lumière', c: 2, ch: ['Non', 'Simples', 'Moyens', 'Riches'], d: ['Air parfaitement clair.', 'Rayons autour du soleil seulement.', 'Faisceaux découpés par les tours et les arbres.', 'Les mêmes faisceaux, plus fins : quatre fois plus de points, deux fois plus de pas.'] },
     { h: 'Monde' },
     { k: 'vue', t: 'Distance de vue', c: 3, ch: ['Courte', 'Moyenne', 'Longue', 'Extrême'], d: ['Décor jusqu’à 300 m, relief jusqu’à 900 m.', 'Décor jusqu’à 460 m, relief jusqu’à 1,5 km.', 'Décor jusqu’à 680 m, relief jusqu’à 2,4 km.', 'Décor jusqu’à 900 m, relief jusqu’à 3,4 km.'] },
-    { k: 'veg', t: 'Herbe et plantes', c: 2, ch: ['Non', 'Légères', 'Normales', 'Denses'] },
+    { k: 'veg', t: 'Herbe et plantes', c: 3, ch: ['Non', 'Légères', 'Normales', 'Denses'] },
     { k: 'parts', t: 'Particules', c: 1, ch: ['Peu', 'Normal', 'Beaucoup'], d: ['Braises, poussière et neige réduites au tiers.', 'Braises, poussière et neige presque complètes.', 'Explosions et tempêtes les plus fournies.'] },
-    { o: 'foule', t: 'Foule', c: 3, ch: ['Peu', 'Normal', 'Beaucoup', 'Énormément'], v: [0, 1, 1.5, 2], d: 'Passants et voyageurs. Coûte surtout en ville. Change dès que tu reprends la partie.' },
+    { o: 'foule', t: 'Foule', ch: ['Peu', 'Normal', 'Beaucoup', 'Énormément'], v: [0, 1, 1.5, 2], d: 'Passants et voyageurs, surtout en ville : plus ils sont nombreux, plus l’appareil travaille. Change quand tu reprends la partie.' },
     { h: 'Fluidité' },
     { o: 'cadence', t: 'Images par seconde', ch: ['30', '60', 'Sans limite'], v: [30, 60, 0], d: ['Ménage la batterie et chauffe moins.', 'Suffit à un écran ordinaire.', 'Autant que l’écran et l’appareil le permettent.'] },
     { o: 'compteur', t: 'Afficher les images par seconde', oui: 1, d: 'Images par seconde, durée d’une image et résolution réelle, sous la petite carte.' },
@@ -62,7 +63,7 @@
       bascule('o-autoq', O.autoq); dit($('autoT'), !O.autoq ? 'Rien ne baisse tout seul, même si l’image ralentit.' : O.g.res ? `Ta résolution est gardée. ${x.save.gfx === 'auto' ? 'Si l’image ralentit, seul le niveau peut baisser.' : 'Rien d’autre ne peut baisser.'}` : `Si l’image ralentit, la résolution baisse${x.save.gfx === 'auto' ? ', puis le niveau. Tes propres choix sont gardés' : ', jamais le niveau'}.`);
       for (const r of GRA.concat(JEU)) {
         if (r.h) continue; if (r.oui) { bascule(id(r), r.o === 'calme' ? x.calme() : O[r.o]); continue; }
-        if (r.curseur) { const v = r.k ? n.q : O[r.o]; glisse(id(r), v, r.o === 'fov' ? `${n.fov + v}°` : r.o === 'secousse' && !v ? 'Non' : pc(v)); if (r.k) dit($(id(r)).closest('.o').lastElementChild, `${espace(n.w)} × ${espace(n.h)} pixels.${n.q < 1 ? '' : n.q > 1 ? ' Plus fin que l’écran, puis réduit.' : ' Toute la finesse prévue.'}`); continue; }
+        if (r.curseur) { const v = r.k ? n.q : O[r.o]; glisse(id(r), v, r.o === 'fov' ? `${n.fov + v}°` : r.o === 'secousse' && !v ? 'Non' : pc(v)); if (r.k) dit($(id(r)).closest('.o').lastElementChild, `${n.w} × ${n.h} pixels.${n.q < 1 ? '' : n.q > 1 ? ' Plus fin que l’écran, puis réduit.' : ' Toute la finesse prévue.'}`); continue; }
         const e = $(id(r)), max = r.k ? HO.plafondCran(r.k, x.APP) : 9, i = r.k ? c[r.k] : r.v.reduce((a, v, j) => (Math.abs(v - O[r.o]) < Math.abs(r.v[a] - O[r.o]) ? j : a), 0); [...e.querySelectorAll('button')].forEach((b, j) => { press(b, j === i); b.disabled = j > max; });
         dit(e.lastElementChild, (r.k === 'veg' ? plantes(n.g.veg) : typeof r.d === 'string' ? r.d : r.d[i]) + (max < r.ch.length - 1 && r.k ? ` ${r.ch[r.ch.length - 1]} : trop lourd pour cet appareil.` : ''));
       }
@@ -86,7 +87,7 @@
     });
     el.addEventListener('input', (e) => {
       const i = e.target.id, v = +e.target.value; if (i.startsWith('v-')) { O.son[i.slice(2)] = v; paint(); clearTimeout(tard); tard = setTimeout(() => { x.sauve(); x.click(); }, 180); return; }
-      if (i === 'o-res') { O.g = HO.choisir(x.tier(), O.g, 'res', v, x.APP); O.perso = { b: x.save.gfx, g: O.g }; const n = x.infos(v); glisse(i, v, pc(v)); dit($(i).closest('.o').lastElementChild, `${espace(n.w)} × ${espace(n.h)} pixels.`); clearTimeout(tard); tard = setTimeout(() => { x.regler('res'); x.sauve(); paint(); vif(); }, 160); return; } // les tampons ne sont refaits qu'une fois le doigt posé
+      if (i === 'o-res') { O.g = HO.choisir(x.tier(), O.g, 'res', v, x.APP); O.perso = { b: x.save.gfx, g: O.g }; const n = x.infos(v); glisse(i, v, pc(v)); dit($(i).closest('.o').lastElementChild, `${n.w} × ${n.h} pixels.`); clearTimeout(tard); tard = setTimeout(() => { x.regler('res'); x.sauve(); paint(); vif(); }, 160); return; } // les tampons ne sont refaits qu'une fois le doigt posé
       if (i.startsWith('o-')) option(i.slice(2), v);
     });
     function defaut(t) { if (t === 'gra') { HO.defautOptions('g', 'perso', 'autoq', 'cadence', 'compteur', 'foule'); x.jeu('cadence'); return niveau('auto'); } if (t === 'img') x.looks.defaut(); if (t === 'son') HO.defautOptions('son'); if (t === 'jeu') { const f = O.fov; HO.defautOptions('sens', 'inverse', 'verrou', 'boutons', 'fov', 'secousse', 'calme'); x.jeu('fov', f); x.jeu('calme'); } x.sauve(); paint(); vif(); }
@@ -100,11 +101,11 @@
       if (a.type === 'range') { const v = HO.clamp(+a.value + dx * a.step * ((a.max - a.min) / a.step > 60 ? 5 : 1), +a.min, +a.max); if (v !== +a.value) { a.value = v; a.dispatchEvent(new Event('input', { bubbles: true })); } return; }
       const n = r[HO.clamp(r.indexOf(a) + dx, 0, r.length - 1)]; if (n !== a) { if (n.dataset.t) aller(n.dataset.t, true); vise(n); }
     }
-    let depuis = 0, sens = '';
-    // p = manette, B(n) = bouton qui vient d'être enfoncé. Garder une direction la répète
+    let depuis = 0, tenu = 0, sens = '';
+    // p = manette, B(n) = bouton qui vient d'être enfoncé. Garder une direction la répète, après un tiers de seconde et quatre images : un appui bref ne compte jamais double sur un appareil lent
     function pad(p, B) {
       const st = (i) => p.axes[i] || 0, bas = (n) => p.buttons[n] && p.buttons[n].pressed, D = [bas(12) || st(1) < -0.6 ? 'h' : '', bas(13) || st(1) > 0.6 ? 'b' : '', bas(14) || st(0) < -0.6 ? 'g' : '', bas(15) || st(0) > 0.6 ? 'd' : ''].find(Boolean) || '', t = performance.now(), neuf = []; for (let n = 0; n < p.buttons.length; n++) neuf[n] = B(n);
-      if (D !== sens) { sens = D; depuis = t + 320; if (D) { document.body.classList.add('manette'); va(D === 'd' ? 1 : D === 'g' ? -1 : 0, D === 'b' ? 1 : D === 'h' ? -1 : 0); } } else if (D && t > depuis) { depuis = t + 75; if (D === 'g' || D === 'd' ? document.activeElement.type === 'range' : true) va(D === 'd' ? 1 : D === 'g' ? -1 : 0, D === 'b' ? 1 : D === 'h' ? -1 : 0); }
+      if (D !== sens) { sens = D; depuis = t + 320; tenu = 0; if (D) { document.body.classList.add('manette'); va(D === 'd' ? 1 : D === 'g' ? -1 : 0, D === 'b' ? 1 : D === 'h' ? -1 : 0); } } else if (D && ++tenu > 3 && t > depuis) { depuis = t + 75; if (D === 'g' || D === 'd' ? document.activeElement.type === 'range' : true) va(D === 'd' ? 1 : D === 'g' ? -1 : 0, D === 'b' ? 1 : D === 'h' ? -1 : 0); }
       if (neuf[4] || neuf[5]) { document.body.classList.add('manette'); aller(TABS[HO.mod(TABS.findIndex((q) => q[0] === tab) + (neuf[5] ? 1 : -1), 4)][0], true); }
       if (neuf[1] || neuf[8] || neuf[9]) return ferme(); if (neuf[0]) { const a = document.activeElement; if (el.contains(a) && a.tagName === 'BUTTON') a.click(); else va(0, 0); }
     }
