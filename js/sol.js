@@ -54,7 +54,7 @@
     // Falaises : strates projetées sur trois axes, colonnes décalées pour ne jamais se répéter
     float st=smoothstep(.40,.60,st0+(.5-mH)*.35*min(1.,4.*st0*(1.-st0)));
     // elles ondulent, penchent et changent d'épaisseur : le motif ne se relit plus d'un étage à l'autre
-    if(st>.004){vec4 a1;vec3 n1;float r1;vec3 wr=normalize(wn*vec3(1.,.45,1.)),p=vWP*${f(1 / 7.5)};p.y+=(m1.g-.5)*2.2+(m2.g-.515)*.35+dot(vWP.xz,vec2(.011,-.008))+.24*sin(vWP.y*.19+m1.r*14.);
+    if(st>.004){vec4 a1;vec3 n1;float r1;vec3 wr=normalize(wn*vec3(1.,.8,1.)),p=vWP*${f(1 / 7.5)};p.y+=(m1.g-.5)*1.5+(m2.g-.515)*.35+dot(vWP.xz,vec2(.011,-.008))+.24*sin(vWP.y*.19+m1.r*14.);
       #if QL>0
       float k=gK*.6+vWP.y*.01,i=floor(k),g=k-i-.5,o=fract(sin((g<.14?i:i+1.)*12.99)*437.5);mTri(${L.roche},${L.roche},p+vec3(o,0.,o),wr,a1,n1,r1);if(abs(g)<.14){vec4 a2;vec3 n2;float r2;o=fract(sin((i+1.)*12.99)*437.5);mTri(${L.roche},${L.roche},p+vec3(o,0.,o),wr,a2,n2,r2);float t=smoothstep(-.07,.07,g+(r2-r1)*.12);a1=mix(a1,a2,t);n1=normalize(mix(n1,n2,t));r1=mix(r1,r2,t);}
       #else
