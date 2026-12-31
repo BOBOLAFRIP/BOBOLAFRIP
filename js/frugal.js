@@ -12,4 +12,15 @@
   };
   // Un objet posé pour de bon : sa place est calculée ici, puis plus jamais
   HO.fige = (o) => { o.updateMatrix(); o.matrixAutoUpdate = false; o.matrixWorldNeedsUpdate = true; return o; };
-})(window.HO);
+  // Durée d'une image, sans le tremblement de l'horloge : Safari l'arrondit à la milliseconde, donc 8, 8, 9 ms à 120 images par seconde, et tout avance par à-coups de 12 %.
+  // On retient le rythme de l'écran et on rend petit à petit l'écart : le temps total reste juste. Une vraie image longue passe telle quelle
+  HO.lisseur = function () {
+    let p = 1 / 60, du = 0; return (raw) => {
+      if (!(raw > 0) || raw > 0.1) { du = 0; return raw; } const k = Math.max(1, Math.round(raw / p)), e = raw - k * p; if (Math.abs(e) > 0.0022) { p += (Math.min(raw, 0.034) - p) * 0.2; return raw; }
+      p += (raw / k - p) * 0.05; du += raw - k * p; const c = Math.max(-0.0004, Math.min(0.0004, du * 0.1)); du -= c; return k * p + c;
+    };
+  };
+  // Une matière transparente visible des deux côtés était dessinée deux fois (dos puis face) en changeant deux fois de programme : dix appels de trop par image.
+  // Nos lueurs et nos bouffées s'ajoutent sans écrire de profondeur : un seul passage donne la même image, et moitié moins de shaders à préparer
+  if (typeof THREE !== 'undefined' && THREE.ShaderMaterial) Object.defineProperty(THREE.ShaderMaterial.prototype, 'forceSinglePass', { configurable: true, get: () => true, set() { /* la valeur par défaut du moteur est ignorée */ } });
+})(typeof window === 'undefined' ? (globalThis.HO = globalThis.HO || {}) : window.HO);

@@ -57,7 +57,7 @@
     return {
       get shake() { const s = shake; shake = 0; return s; }, chunks: () => Object.values(pool).reduce((n, q) => n + q.list.length, 0), moving: [],
       use(s) { sparks = s; }, arms: magic.use,
-      warm(on) { magic.warm(on); for (const o of dome.concat(meteors, holes, clods, [ray])) { o.visible = on; o.traverse((q) => { q.frustumCulled = !on && q !== ray; }); if (on) { o.position.set(I.fire.x, I.fire.y - 3, I.fire.z); o.scale.setScalar(0.001); } } }, // prépare les shaders pendant le chargement
+      warm(on) { magic.warm(on); if (on) for (const k in pool) pool[k].o.visible = true; for (const o of dome.concat(meteors, holes, clods, [ray])) { o.visible = on; o.traverse((q) => { q.frustumCulled = !on && q !== ray; }); if (on) { o.position.set(I.fire.x, I.fire.y - 3, I.fire.z); o.scale.setScalar(0.001); } } }, // prépare les shaders pendant le chargement
       on(G, n, a, b, c, f, th, dy) {
         const gone = (s) => { world.rt.kill(s.id); }; magic.on(G, n, a, b, c, f, th);
         if (n === 'revive') { world.revive(a); if (world.rt.on) world.rays(b, c, true); }
@@ -109,7 +109,7 @@
             for (const s of wells) { const dx = s.x - p.x, dy = s.y - p.y, dz = s.z - p.z, d = HO.hyp(dx, dy, dz); if (d < 14) { p.still = false; const a = (40 + 60 / (d + 0.3)) * dt / (d + 0.01); p.vx += dx * a - dz * a * 0.4; p.vy += dy * a + 17 * dt; p.vz += dz * a + dx * a * 0.4; if (d < 1.2) p.t = p.life; } }
             if (!p.still) { p.vy -= 19 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const g = floor(p.x, p.z) + p.s * 0.32; if (p.y < g && p.vy < 0 && g - p.y < 3) { p.y = g; const hard = -p.vy; p.vy *= -0.32; p.vx *= 0.62; p.vz *= 0.62; p.w *= 0.55; if (hard < 1.6 && Math.abs(p.vx) + Math.abs(p.vz) < 0.7) p.still = true; } QD.setFromAxisAngle(AX.set(p.wx, p.wy, p.wz), p.w * dt); p.q.premultiply(QD); }
             const e = Math.min(1, (p.life - p.t) / 1.5); M.compose(P.set(p.x, p.y, p.z), p.q, S.set(p.sx * e, p.sy * e, p.sz * e)); o.setMatrixAt(n - 1, M); if (k === 'gem' || k === 'beton') o.setColorAt(n - 1, p.tint); }
-          list.length = n; o.count = n; if (n) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } }
+          list.length = n; o.count = n; o.visible = n > 0; /* vide, il prenait quand même son tour de dessin */ if (n) { o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } }
       },
       reset(d) { magic.reset(); for (const k in pool) { pool[k].list.length = 0; pool[k].o.count = 0; } dome.concat(meteors, holes, clods, [ray]).forEach((o) => { o.visible = false; }); flash = shake = 0; world.restore(d); },
     };
