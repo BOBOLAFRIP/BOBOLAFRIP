@@ -118,7 +118,7 @@
       const u = c.x + (i + 0.5) * FW, v = c.z + (j + 0.5) * FW; return (f[k] = c.touch.filter((s) => { let a = s.r || 0, b = a, m = 2.2 + FW / 2 + (s.mv ? 2 : 0); if (!s.r) { const e = Math.abs(K(s.yaw || 0)), g = Math.abs(S(s.yaw || 0)); a = s.hx * e + s.hz * g; b = s.hx * g + s.hz * e; m += 1; } return Math.abs((s.bx === undefined ? s.x : s.bx) - u) <= a + m && Math.abs((s.bz === undefined ? s.z : s.bz) - v) <= b + m; }));
     }
     function near(x, z, r) { const a = cc(x - r), b = cc(x + r), c = cc(z - r), d = cc(z + r); if (a === b && c === d) return parcelle(x, z).touch.slice(); const o = [], n = ++stamp; for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const q = parcelle((i + 0.5) * CW - HALF, (j + 0.5) * CW - HALF).touch; for (let k = 0; k < q.length; k++) { const s = q[k]; if (s.st !== n) { s.st = n; o.push(s); } } } return o; }
-    function along(x, z, dx, dz, L) { const o = [], n = ++stamp; let last = -1; for (let t = 0; t <= L; t += 12) { const u = x + dx * t, v = z + dz * t, k = key(cc(u), cc(v)); if (k === last) continue; last = k; for (const s of parcelle(u, v).touch) if (s.st !== n) { s.st = n; o.push(s); } } return o; }
+    function along(x, z, dx, dz, L, sac) { const o = sac || []; o.length = 0; /* sac : la liste de l'appelant, réutilisée */ const n = ++stamp; let last = -1; for (let t = 0; t <= L; t += 12) { const u = x + dx * t, v = z + dz * t, k = key(cc(u), cc(v)); if (k === last) continue; last = k; for (const s of parcelle(u, v).touch) if (s.st !== n) { s.st = n; o.push(s); } } return o; }
 
     // ---- Constructions
     // Chaque pièce porte son rôle (role), le style de la région (sty) et un tirage (v) : js/decor.js en déduit poutres, fenêtres, tuiles…
