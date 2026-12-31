@@ -136,7 +136,7 @@
   function saisir(G, dt) { const p = G.p, c = p.cast, T = G.trafic; if (!c || c.k !== 4 || c.done || c.toss || p.held || !HO.POWERS || c.t + dt < HO.POWERS[4].at) return; let b = 2.4, r = null; for (const q of T.autos) { if (q.gone || q.saute || q.m.m > (HO.force(G) > 0.5 ? 9 : 3.5)) continue; /* le tram : en armure seulement */ const d = hyp(q.x - p.aim.x, q.z - p.aim.z) - q.m.L * 0.42 + Math.max(0, Math.abs(p.aim.y - q.y - 0.7) - 1); if (d < b) { b = d; r = q; } } if (!r) return; c.done = true; r.st = 'tenue'; r.pass = -1; p.held = { s: null, auto: r, x: r.x, y: r.y, z: r.z, vx: 0, vy: 0, vz: 0, ax: 1, az: 0, w: 0, ang: 0, size: 1.8, st: 'held', t: 0 }; if (T.sur === r) T.sur = null; bruit(G, 'souleve', r); }
 
   // ---------------------------------------------------------------- Passants et robots livreurs : ils font le tour des pâtés de maisons et traversent aux feux
-  const LOIN = 72, PN = 33, BORD = 15.4, bx = (i) => V.x + V.rues[i] + PAS / 2, SENS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // côté d : on marche vers SENS[d], le trottoir est à gauche du centre
+  const LOIN = 50, PN = 33, BORD = 15.4, bx = (i) => V.x + V.rues[i] + PAS / 2, SENS = [[1, 0], [0, 1], [-1, 0], [0, -1]]; // côté d : on marche vers SENS[d], le trottoir est à gauche du centre
   // Ligne à suivre sur un trottoir, contournant lampadaires et bancs : écart au centre du pâté, et hauteur du sol
   function trace(G, b, d, w) {
     const T = G.trafic, k = b * 8 + d * 2 + w; let q = T.trace[k]; if (q && (q.cor === T.cor || T.bud < 1)) return q; /* après une destruction, les trottoirs se refont peu à peu : pas d'à-coup */ T.bud = Math.max(0, T.bud - 1); q = q || { o: new Float32Array(PN), y: new Float32Array(PN), ok: new Uint8Array(PN) }; q.cor = T.cor; T.trace[k] = q; const i = b % 5, j = Math.floor(b / 5), X = bx(i), Z = bx(j) - V.x + V.z, [ux, uz] = SENS[d], ox = uz, oz = -ux, pref = w ? 15.6 : 14.56; let was = pref;
@@ -151,7 +151,7 @@
   function interet(G, x, z) {
     const p = G.p, dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); if (d > 135) return 0; const c = G.vue, u = x - V.x, v = z - V.z, pu = p.x - V.x, pv = p.z - V.z; let k = p.y > V.y + 9 ? 0.6 : 0.03, fx = S(p.face), fz = C(p.face); if (c && c.x !== undefined) { const l = hyp(c.dx, c.dz) || 1; fx = c.dx / l; fz = c.dz / l; }
     for (const r of V.rues) { if (Math.abs(u - r) < 10) k = Math.max(k, bande(Math.abs(pu - r))); if (Math.abs(v - r) < 10) k = Math.max(k, bande(Math.abs(pv - r))); } for (const [a, b] of OUVERTS) if (Math.abs(u - a) < 25 && Math.abs(v - b) < 25) k = Math.max(k, bande(Math.max(Math.abs(pu - a), Math.abs(pv - b)) - 13));
-    const f = d < 9 ? 1 : (dx * fx + dz * fz) / d; return k * (d < 32 ? 1 : d < 54 ? 0.52 : d < 80 ? 0.28 : 0.15) * (f > 0.3 ? 1 : f > -0.2 ? 0.5 : 0.28);
+    const f = d < 9 ? 1 : (dx * fx + dz * fz) / d; return k * (d < 32 ? 1 : d < 54 ? 0.52 : d < 80 ? 0.28 : 0.15) * (f > 0.3 ? 1 : f > -0.2 ? 0.6 : 0.45);
   }
   // Qui marche là : genre, allure, et ce qu'il porte
   function quidam(v, r) { const q = r(); v.genre = q < 0.76 ? 'ville' : q < 0.85 ? 'vieux' : q < 0.93 ? 'ouvrier' : 'enfant'; const u = r(); v.al = v.genre === 'vieux' ? 0.72 + 0.2 * u : v.genre === 'enfant' ? 1.3 + 0.5 * u : u < 0.07 ? 2.7 + r() * 0.5 : 1.02 + 0.62 * r(); if (v.genre === 'ouvrier' && r() < 0.45) { v.tient = 'caisse'; v.al = 1.05; } }
@@ -177,7 +177,7 @@
     const t = G.I.height(v.x, v.z); if (t > v.y + 0.2 || v.y - h > 0.2 && !v.poste) v.y = h; return false;
   }
   function marcher(G, v, dt) {
-    const T = G.trafic, p = G.p; v.t += dt; if (v.k1 < 1) v.k1 = Math.min(1, v.k1 + dt * 1.6); sol(G, v, dt); if (!v.robot && v.act !== 'tombe' && Math.abs(v.y - V.y) > 0.7) { T.perdus.push(v); return; }
+    const T = G.trafic, p = G.p; v.t += dt; if (v.k1 < 1) v.k1 = Math.min(1, v.k1 + dt * 0.9); sol(G, v, dt); if (!v.robot && v.act !== 'tombe' && Math.abs(v.y - V.y) > 0.7) { T.perdus.push(v); return; }
     if (v.chef) suivre(G, v, dt); if (v.vise && (v.wait <= 0 || v.peur > 0)) v.vise = v.geste = null;
     if (v.act === 'tombe') { v.vy -= 19 * dt; v.x += v.vx * dt; v.y += v.vy * dt; v.z += v.vz * dt; if (!vide(G, v.x, v.z, v.y, 0.3)) { v.x -= v.vx * dt; v.z -= v.vz * dt; v.vx = v.vz = 0; } const g = HO.floorAt(G, v.x, v.z, v.y + 0.7)[0]; if (v.y <= g && v.vy < 0) { v.y = g; v.act = 'terre'; v.t = 0; } if (v.y < -60) v.gone = true; return; }
     if (v.act === 'terre') { if (v.t > 1.9) { v.act = v.robot ? 'marche' : 'leve'; v.t = 0; } return; } if (v.act === 'leve') { if (v.t > 0.95) { v.act = 'marche'; v.peur = 4; v.hors = 1; } return; }
@@ -210,9 +210,9 @@
   // ---------------------------------------------------------------- Pas de jeu
   const cible = (T) => { const f = HO.OPT ? HO.OPT.foule : 1; return Math.round(T.quota[2] * (f < 1 ? 0.35 + 0.65 * f : Math.min(2, f))); };
   function peupler(G, first) {
-    const T = G.trafic, [a, b, c] = T.quota; let n = 0, v = 0; for (const o of T.autos) if (o.st === 'route' || o.st === 'envol') { if (o.m.vol) v++; else n++; } const max = first ? 99 : 1; for (let i = 0; i < max && n < a - Math.ceil(T.deuil); i++) if (creer(G, false, first)) n++; else if (i > a * 3) break; for (let i = 0; i < max && v < b; i++) if (creer(G, true, first)) v++; else if (i > b * 3) break; for (let i = 0; i < (first ? 400 : 6) && T.pas.length < cible(T); i++) if (!passant(G, first) && i > c * 3) break;
+    const T = G.trafic, [a, b, c] = T.quota; let n = 0, v = 0; for (const o of T.autos) if (o.st === 'route' || o.st === 'envol') { if (o.m.vol) v++; else n++; } const max = first ? 99 : 1; for (let i = 0; i < max && n < a - Math.ceil(T.deuil); i++) if (creer(G, false, first)) n++; else if (i > a * 3) break; for (let i = 0; i < max && v < b; i++) if (creer(G, true, first)) v++; else if (i > b * 3) break; for (let i = 0; i < (first ? 400 : 16) && T.pas.length < cible(T); i++) if (!passant(G, first) && i > c * 3) break;
     if (T.pas.length > cible(T) + 2) for (let i = T.pas.length - 1, k = first ? 999 : 4; i >= 0 && k > 0 && T.pas.length > cible(T); i--) { const v = T.pas[i], F = HO.FOULE; if (!v.robot && (first || (F && F.cache ? F.cache(G, v.x, v.y, v.z) : v.d2 > 70))) { v.gone = true; T.pas.splice(i, 1); k--; } } // moins de monde demandé : on retire d'abord ceux qu'on ne voit pas
-    else if (!first && HO.FOULE && T.pas.length > cible(T) - 5) for (let n = 0, k = 0; n < 24 && k < 4 && T.pas.length; n++) { const v = T.pas[Math.floor(T.r() * T.pas.length)]; if (v.robot || v.gone || v.chef || v.d2 < 24 || T.r() < interet(G, v.x, v.z) * 7) continue; const l = T.pas.filter((o) => o === v || o.chef === v); if (l.every((o) => HO.FOULE.cache(G, o.x, o.y, o.z))) { for (const o of l) { o.gone = true; T.pas.splice(T.pas.indexOf(o), 1); } k += l.length; } } // ceux que personne ne verra reviennent là où l'on regarde
+    else if (!first && HO.FOULE && T.pas.length > cible(T) - 5) for (let n = 0, k = 0; n < 60 && k < 12 && T.pas.length; n++) { const v = T.pas[Math.floor(T.r() * T.pas.length)]; if (v.robot || v.gone || v.chef || v.d2 < 24 || T.r() < interet(G, v.x, v.z) * 3) continue; const l = T.pas.filter((o) => o === v || o.chef === v); if (l.every((o) => HO.FOULE.cache(G, o.x, o.y, o.z))) { for (const o of l) { o.gone = true; T.pas.splice(T.pas.indexOf(o), 1); } k += l.length; } } // ceux que personne ne verra reviennent là où l'on regarde
   }
   HO.stepTrafic = function (G, dt) {
     const p = G.p, dc = hyp(p.x - V.x, p.z - V.z); let T = G.trafic; if (!T) T = G.trafic = neuf(); if (dc > V.R + (T.on ? 130 : 95)) { if (T.on) { T.on = false; T.autos.length = T.pas.length = 0; T.sur = T.tenu = null; T.trace = {}; if (p.held && p.held.auto) p.held = null; } return; }

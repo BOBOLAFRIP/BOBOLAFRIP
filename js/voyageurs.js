@@ -176,7 +176,7 @@
 
   // ---------------------------------------------------------------- Une personne, un pas
   function vivre(G, v, dt) {
-    const F = G.foule, p = G.p, r = F.r; v.t += dt; if (v.k1 < 1) v.k1 = Math.min(1, v.k1 + dt * 1.2);
+    const F = G.foule, p = G.p, r = F.r; v.t += dt; if (v.k1 < 1) v.k1 = Math.min(1, v.k1 + dt * 0.9);
     if (TR.sol(G, v, dt)) { if (v.poste) { v.poste.occ = null; v.poste = null; } v.m = 'flane'; v.but = null; v.tient = null; v.pousse = v.wait = 0; v.fx = v.x; v.fz = v.z; }
     if (v.act === 'tombe') { v.vy -= 19 * dt; v.x += v.vx * dt; v.y += v.vy * dt; v.z += v.vz * dt; if (!TR.vide(G, v.x, v.z, v.y, 0.3)) { v.x -= v.vx * dt; v.z -= v.vz * dt; v.vx = v.vz = 0; } const g = HO.floorAt(G, v.x, v.z, v.y + 0.7)[0]; if (v.y <= g && v.vy < 0) { v.y = g; v.act = 'terre'; v.t = 0; } if (v.y < G.I.WATER - 1.2) partir(v); return; }
     if (v.act === 'terre') { if (v.t > 1.8 + v.rnd) { v.act = 'leve'; v.t = 0; } return; } if (v.act === 'leve') { if (v.t > 0.95) { v.act = 'debout'; v.peur = 3.5 + v.rnd * 2; v.tapi = 0; } return; }
@@ -254,7 +254,7 @@
     // Un habitant connu passe avant : il reprend sa place
     if (G.folk) for (const h of G.folk.active) for (const v of F.list) if (v.poste && !v.gone && (hyp(v.x - h.x, v.z - h.z) < 0.55 || h.hx !== undefined && hyp(v.x - h.hx, v.z - h.hz) < 0.55) && Math.abs(v.y - h.y) < 1.2) { if (v.t < 2 || cache(G, v.x, v.y, v.z)) partir(v); else quitter(G, v); }
     // Départs : trop loin, ou en trop
-    let vire = false; for (const v of F.list) if (v.gone) vire = true; else if (v.L === F.ville ? v.d2 > vue + 20 || !first && v.d2 > 24 && F.r() < (v.d2 > 104 ? 1 : 0.12) && attrait(G, v) < 0.12 && F.ville.n > N.ville * k - 8 && cache(G, v.x, v.y, v.z) : v.d2 > vue + 75) { partir(v); vire = true; } for (const L of [F.ville, ...F.lieux.values()]) { if (!L) continue; const but = Math.round((L === F.ville ? N.ville : REGION[L.k] === undefined ? N.visite : GRAND[L.k] ? N.village : N.hameau) * k); let trop = L.n - but - 3; if (trop > 0) for (let i = F.list.length - 1; i >= 0 && trop > 0; i--) { const v = F.list[i]; if (v.L === L && !v.gone && (first || cache(G, v.x, v.y, v.z))) { partir(v); trop--; vire = true; } } }
+    let vire = false; for (const v of F.list) if (v.gone) vire = true; else if (v.L === F.ville ? v.d2 > vue + 20 || !first && v.d2 > 24 && F.r() < (v.d2 > 104 ? 1 : 0.4) && attrait(G, v) < 0.3 && F.ville.n > N.ville * k - 8 && cache(G, v.x, v.y, v.z) : v.d2 > vue + 75) { partir(v); vire = true; } for (const L of [F.ville, ...F.lieux.values()]) { if (!L) continue; const but = Math.round((L === F.ville ? N.ville : REGION[L.k] === undefined ? N.visite : GRAND[L.k] ? N.village : N.hameau) * k); let trop = L.n - but - 3; if (trop > 0) for (let i = F.list.length - 1; i >= 0 && trop > 0; i--) { const v = F.list[i]; if (v.L === L && !v.gone && (first || cache(G, v.x, v.y, v.z))) { partir(v); trop--; vire = true; } } }
     const but = Math.ceil(F.route.pres.length / 2 * 22 / (N.route / k)) + 1; if (F.route.groupes.length > but) for (const g of F.route.groupes) { if (F.route.groupes.length - 1 < but) break; surRoute(g.k, g.s); if (!first && !cache(G, pt.x, G.I.height(pt.x, pt.z), pt.z)) continue; for (const v of F.list) if (v.g === g) partir(v); vire = true; break; }
     if (vire) F.list = F.list.filter((v) => !v.gone); decor(G, far);
   }
