@@ -23,5 +23,5 @@
 #touch{--tz:max(1,var(--tb,1));--tp:min(1,var(--tb,1));--jx:60px;--jy:66px;--jr:40px}
 #touch button{font-size:max(16px,13px/var(--tb,1))}#touch [data-k=dash]{font-size:max(14px,13px/var(--tb,1))}
 #touch.bloque [data-k=jump]{zoom:var(--tz);right:calc(var(--jx)*var(--tp) - var(--jr) + var(--sr)*var(--tp));bottom:max(2px,calc(var(--jy)*var(--tp) - var(--jr) + var(--sb)*var(--tp)))}
-@media(max-width:700px) and (orientation:portrait){#touch{--jx:56px;--jy:62px;--jr:36px}}@media(max-height:390px) and (orientation:landscape){#touch{--jy:52px}}
+@media(max-width:700px) and (orientation:portrait){#touch{--jx:56px;--jy:62px;--jr:36px}}@media(max-height:480px) and (orientation:landscape){#palier{height:88px}}@media(max-height:390px) and (orientation:landscape){#touch{--jy:52px}}
 @media(prefers-reduced-motion:reduce){#touch.neuf.tient #cadenas{animation:none}[data-k=jump].sec::before,#vol.sec i{animation:none}}
