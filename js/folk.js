@@ -149,8 +149,8 @@
   }
   function spot(I, x, z, r, taken) { for (let i = 0; i < 140; i++) { const a = i * 2.4, d = 0.62 * Math.sqrt(i) * 1.6, X = x + C(a) * d, Z = z + S(a) * d; if (free(I, X, Z, r) && !(taken && taken.some((q) => hyp(q[0] - X, q[1] - Z) < q[2] + r))) return [X, Z]; } return null; }
   function clear(I, x0, z0, x1, z1) { const d = hyp(x1 - x0, z1 - z0), n = Math.ceil(d / 1.1); for (let i = 1; i <= n; i++) if (!free(I, mix(x0, x1, i / n), mix(z0, z1, i / n), 0.42)) return false; return true; }
-  function shore(I, s, a0) { // bord de l'eau le plus proche du lieu : [x, z, cap]
-    for (let r = 6; r < s.R + 80; r += 3) for (let i = 0; i < 16; i++) { const a = a0 + i / 16 * TAU, x = s.x + C(a) * r, z = s.z + S(a) * r, h = I.height(x, z); if (h < I.WATER + 0.15 || h > I.WATER + 1.4 || !free(I, x, z, 0.5)) continue; for (let k = 0; k < 8; k++) { const b = k / 8 * TAU, X = x + C(b) * 3.2, Z = z + S(b) * 3.2; if (I.wet(X, Z) && I.height(X, Z) < I.WATER - 0.12 && I.inside(X, Z)) return [x, z, Math.atan2(X - x, Z - z)]; } } return null;
+  function shore(I, s, a0, r0, r1) { // bord de l'eau le plus proche du lieu : [x, z, cap] ; r0, r1 : une tranche de rayons seulement
+    for (let r = r0 || 6; r < Math.min(s.R + 80, r1 || 1e9); r += 3) for (let i = 0; i < 16; i++) { const a = a0 + i / 16 * TAU, x = s.x + C(a) * r, z = s.z + S(a) * r, h = I.height(x, z); if (h < I.WATER + 0.15 || h > I.WATER + 1.4 || !free(I, x, z, 0.5)) continue; for (let k = 0; k < 8; k++) { const b = k / 8 * TAU, X = x + C(b) * 3.2, Z = z + S(b) * 3.2; if (I.wet(X, Z) && I.height(X, Z) < I.WATER - 0.12 && I.inside(X, Z)) return [x, z, Math.atan2(X - x, Z - z)]; } } return null;
   }
 
   HO.POSER = { free, spot, clear, shore };
