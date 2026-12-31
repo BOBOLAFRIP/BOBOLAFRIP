@@ -6,7 +6,7 @@
 
   // ---- Mesure. Un shader lourd dans une cible en demi-flottant ; la note est un nombre de milliards d'opérations par seconde vraiment obtenues.
   // Repères, d'après les puissances publiées et un rendement de 40 à 80 % (à confirmer par les cartes « Tester mon appareil ») : téléphone d'entrée de gamme 60 à 200, iPhone 12 environ 600, iPhone 15 Pro Max 900 à 1700, iPad Pro M5 2000 et plus
-  const SEUILS = [140, 420, 850, 2000], NOMS = ['modeste', 'moyen', 'puissant', 'très puissant', 'exceptionnel'], OPS = 64;
+  const SEUILS = [90, 420, 850, 2000], NOMS = ['modeste', 'moyen', 'puissant', 'très puissant', 'exceptionnel'], OPS = 64;
   HO.classe = (s) => (s > 0 ? SEUILS.filter((x) => s >= x).length : -1); HO.nomClasse = (c) => NOMS[c] || 'non mesuré';
   // tir(côté, tours) dessine et attend la fin : renvoie des millisecondes, parfois arrondies à la milliseconde. Une carte graphique au repos tourne au ralenti : on répète en plusieurs tailles et on garde les meilleurs tirs
   HO.mesurer = async (tir, o) => {
@@ -32,6 +32,7 @@
       gl.bindTexture(gl.TEXTURE_2D, tx); gl.useProgram(p); gl.bindVertexArray(va); for (const k of [gl.DEPTH_TEST, gl.BLEND, gl.CULL_FACE, gl.SCISSOR_TEST, gl.STENCIL_TEST]) gl.disable(k); gl.colorMask(true, true, true, true); gl.uniform1i(gl.getUniformLocation(p, 'm'), 0); const un = gl.getUniformLocation(p, 'n');
       // Lire un pixel oblige à attendre la fin du dessin : c'est la seule attente que tous les navigateurs respectent dans une même tâche
       const tir = (c, n) => { const t = performance.now(); gl.viewport(0, 0, c, c); gl.uniform1i(un, n); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(c >> 1, c >> 1, 1, 1, gl.RGBA, F, r); return performance.now() - t; };
+      while (gl.getError() && !gl.isContextLost()); tir(8, 1); if (gl.getError()) { F = gl.UNSIGNED_BYTE; r = new Uint8Array(4); tir(8, 1); if (gl.getError()) return 0; } // cible en octets : une lecture refusée n'attendrait rien, et la mesure enverrait des dessins sans fin
       const s = await HO.mesurer(tir, { now: () => performance.now(), visible: () => vue.v, souffle: () => new Promise((k) => setTimeout(k, 0)), duree: etat && etat.duree }); return gl.isContextLost() ? 0 : Math.round(s);
     } catch (e) { return 0; } finally { document.removeEventListener('visibilitychange', oeil); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindVertexArray(null); gl.useProgram(null); for (const t of [tx, cible]) if (t) gl.deleteTexture(t); if (fb) gl.deleteFramebuffer(fb); if (va) gl.deleteVertexArray(va); if (p) gl.deleteProgram(p); }
   };
@@ -69,10 +70,21 @@
     return Math.round((px * par + n * n * 4 * 1.334 * 28 + (o.ciel || 1024) ** 2 * 50 + (g.ombres ? cote * cote * 6 : 0)) / 1e6 + [330, 280, 235][o.leger || 0]);
   };
 
+  HO.lourdeur = (app, t, q, g, [w, h, d], msaa) => { const f = HO.finesse(app, w, h, d, q), leger = app.tel && !app.fort; return HO.memoire(g, w * f, h * f, HO.echantillons(app, w * h * f * f, d, g.msaa, msaa), { smaa: !leger && t !== 'low', ciel: g.ciel, leger: !leger ? 0 : t === 'low' ? 2 : 1 }); };
+
+  // ---- Tout assembler : remplit app, ajuste les lignes des niveaux et renvoie le niveau en vigueur. o = ce que l'on sait de l'appareil (voir HO.appareil), vue = [largeur, hauteur, DPR]
+  HO.etalonner = (app, GFX, save, o, vue, msaa, now) => {
+    if (save.chute && !(now - save.chute.d < 7 * JOUR)) delete save.chute; const n = save.chute && save.gfx === 'auto' ? save.chute.n : 0; delete app.texA; Object.assign(app, HO.appareil(o), n > 1 ? { fort: false, budget: 700 } : 0); const f = app.fort;
+    if (app.tel) { Object.assign(GFX.low, { ciel: 512 }); Object.assign(GFX.mid, { ciel: f ? 1024 : 768, herbe: f ? 16000 : 12000 }); Object.assign(GFX.high, { tex: f ? 4096 : 2048, herbe: f ? 42000 : 31000 }); } // petit écran, puce ordinaire : même image, bien moins de mémoire
+    if (save.gfx !== 'auto') return save.gfx; const t = HO.niveauAuto(app, save, now); if (!app.tel && n !== 1) return t;
+    let c = HO.crans(t, {}, app).tex; const pese = (x) => { app.texA = x; return HO.lourdeur(app, t, 1, HO.effectif(GFX[t], t, {}, app), vue, msaa); }; if (f) while (c > 1 && pese(c) > app.budget) c--; if (n === 1 && c > (f ? 1 : 0)) c--; app.texA = c; return t; // Auto ne prend les textures Hautes que si tout tient dans son budget, à la finesse de l'écran
+  };
+
   // ---- Garde : une marque tenue à jour tant que le jeu est à l'écran. Retrouvée au démarrage, elle dit que la page est morte sans prévenir (Safari la relance quand la mémoire manque)
-  HO.lireGarde = (s, now) => { try { const v = JSON.parse(s); return v && Number.isFinite(v.d) && Math.abs(now - v.d) < 6e5 ? v : null; } catch (e) { return null; } }; // plus vieille que dix minutes : batterie vide ou navigateur coupé, on n'en conclut rien
+  HO.lireGarde = (s, now) => { try { const v = JSON.parse(s); return v && Number.isFinite(v.d) && Math.abs(now - v.d) < 18e4 ? v : null; } catch (e) { return null; } }; // plus vieille que trois minutes : batterie vide ou navigateur fermé, on n'en conclut rien
   // Un cran plus bas que ce qui est tombé : memoire(n) = Mo qu'utiliserait Auto avec n crans de moins. Jamais plus de trois
-  HO.tombe = (avant, vif, now, memoire) => { let n = (avant && now - avant.d < 7 * JOUR ? avant.n : 0) + 1; while (n < 3 && vif.m > 0 && memoire(n) > vif.m * 0.88) n++; return { n: Math.min(3, n), d: now }; };
+  // Retour en Auto ; pese() refait les réglages avec save.chute et renvoie leur mémoire
+  HO.tomber = (save, vif, now, pese) => { const c = save.chute; let n = Math.min(3, (c && now - c.d < 7 * JOUR ? c.n : 0) + 1); save.gfx = 'auto'; delete save.tenu; delete save.haut; for (;; n++) { save.chute = { n, d: now }; const m = pese(); if (n >= 3 || !(vif.m > 0) || m <= vif.m * 0.88) return save.chute; } };
 
   // ---- Cadence. Dit à combien d'images par seconde l'écran tourne, et si l'appareil en impose 30 alors qu'il travaille peu (économie d'énergie)
   HO.makeEcran = () => {

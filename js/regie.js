@@ -10,7 +10,7 @@
     const out = (tier, q, w) => { wait = w; tr = []; return { tier, q }; }, rate = (q) => { mur = Math.min(mur, q); dort = Math.max(dort, patience); patience *= 2.5; aise = 0; };
     function monter(s, m, d) {
       if (dort > 0 && (dort -= d) <= 0) mur = 9; if (essai && (essai.t += d) > 15) essai = null; if (!s.max || essai || dort > 0 || patience > 1200 || m > Math.max(0.0195, (s.cap || 0) * 1.1) || tr.length < 5) return null;
-      const c = tr.slice().sort((a, b) => b - a)[1], but = Math.max(VISE, (s.cap || 0) * 0.6), k = but / c, haut = Math.min(s.max, mur * 0.97); if (k < 1.12) { aise = 0; return null; } if ((aise += d) < 4) return null; // le plus long de tous ne compte pas : une image isolée peut trébucher
+      const c = tr.slice().sort((a, b) => b - a)[1], but = m < 0.0125 ? m * 0.85 : Math.max(VISE, (s.cap || 0) * 0.6), k = but / c, haut = Math.min(s.max, mur * 0.97); if (k < 1.12) { aise = 0; return null; } if ((aise += d) < 4) return null; // le plus long de tous ne compte pas : une image isolée peut trébucher ; un écran à 120 Hz bien suivi le reste
       if (!s.fixe && s.q < haut * 0.97) { aise = 0; const q = Math.min(haut, s.q * Math.min(1.25, Math.sqrt(k))); essai = { de: s.q, a: q, t: 0 }; return out(s.tier, q, 0.5); }
       if (s.monte && !dit && aise > 10 && k > SAUT) { dit = true; aise = 0; return { tier: s.tier, q: s.q, monte: s.monte }; } return null;
     }
@@ -32,7 +32,7 @@
           const cale = impose && Math.abs(was - FIXE) < 0.0012; // 30 images/s imposées (économie d'énergie) : rien à gagner
           if (!cale || essais > 1) { essais = 0; if (bas && !cale) return out(bas, q0, 0.6); const w = repos; repos = Math.min(300, repos * 3); return s.q === q0 ? (wait = w, null) : out(s.tier, q0, w); }
         }
-        if (s.eco && impose) return null; // l'appareil impose 30 images/s et travaille peu : baisser n'y changerait rien
+        if (impose && (s.eco || (tr.length > 1 && tr.slice().sort((a, b) => a - b)[tr.length >> 1] < 0.018))) return null; // l'appareil impose 30 images/s et travaille peu : baisser n'y changerait rien
         if (s.fixe) { if (bas && !impose) return out(bas, s.q, 0.6); wait = repos; repos = Math.min(300, repos * 3); return null; } // seul le niveau peut baisser ; à 30 images/s pile, c'est l'appareil qui les impose
         if (bas && m > PENIBLE) { essais = 0; return out(bas, Math.min(s.q, arrive), 0.6); } // trop lent pour y aller par petits pas
         if (s.q > min) { if (!essais++) q0 = s.q; avant = m; return out(s.tier, s.q * 0.8, 0.4); }
