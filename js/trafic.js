@@ -253,10 +253,4 @@
     for (const c of T.autos) { if (c.d2 > R + 6 || c.gone || c.st === 'tenue' || p.hits.has(c) || c.y > p.y + 2.4 || c.y + c.m.H < p.y + 0.1) continue; const dx = c.x - p.x, dz = c.z - p.z, a = clamp(-dx * S(c.face) - dz * C(c.face), -c.m.L / 2, c.m.L / 2), ex = dx + a * S(c.face), ez = dz + a * C(c.face), d = hyp(ex, ez); if (d - c.m.W / 2 > R - 0.3 || (!m.all && ex * sx + ez * sz < arc * d && d > c.m.W / 2 + 0.6)) continue; p.hits.add(c); G.ev.push(['clash', { x: p.x + ex * 0.7, y: p.y + 1, z: p.z + ez * 0.7, mat: 'metal' }]); frappe(G, c, m.dmg * 0.8 * fort, sx + ex * 0.1, sz + ez * 0.1, (3 + m.dmg * 1.4) * fort); }
     for (const v of T.pas) if (v.robot && !v.gone && v.d2 < R && !p.hits.has(v)) { p.hits.add(v); casseRobot(G, v, v.x - p.x, v.z - p.z, m.dmg * fort); }
   };
-  if (HO.audio && HO.audio.more) HO.audio.more((tone, puff, now, busy) => ({ // moteurs, avertisseur, tôle froissée ; a : volume selon la distance
-    klaxon: (a) => { if (busy('klaxon', 0.5)) return; const t = now(); for (const d of [0, 0.19]) { tone(415, t + d, 0.15, 'square', 0.045 * a, 405, null, 0.01); tone(523, t + d, 0.15, 'triangle', 0.1 * a, 518, null, 0.01); } },
-    tole: (a) => { if (busy('tole', 0.09)) return; const t = now(); puff(t, 0.22, 1500, 0.42 * a, 'bandpass', 500); puff(t + 0.05, 0.3, 3200, 0.16 * a, 'highpass'); tone(190, t, 0.3, 'square', 0.07 * a, 70); tone(870 + Math.random() * 300, t, 0.5, 'triangle', 0.05 * a, 700); },
-    souleve: (a) => { const t = now(); tone(70, t, 1.1, 'sine', 0.35 * a, 150, null, 0.3); puff(t, 0.9, 500, 0.12 * a, 'bandpass', 1800); },
-    moteur: ([a, v, haut]) => { const t = now(); if (haut) { tone(118 + v * 5, t, 0.62, 'sawtooth', 0.012 * a, 112 + v * 5, null, 0.26); puff(t, 0.62, 700 + v * 40, 0.05 * a, 'bandpass', 620 + v * 40); } else { tone(72 + v * 13, t, 0.62, 'triangle', 0.05 * a, 70 + v * 13, null, 0.28); tone(290 + v * 46, t, 0.62, 'sine', 0.011 * a, 285 + v * 46, null, 0.28); if (v > 1) puff(t, 0.6, 420 + v * 30, 0.028 * a, 'lowpass', 380); } },
-  }));
 })(typeof window !== 'undefined' ? window.HO : globalThis.HO);

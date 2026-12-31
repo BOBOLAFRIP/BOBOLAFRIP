@@ -60,7 +60,7 @@
 <script>
 // Pendant le téléchargement (16 Mo) : la barre avance fichier par fichier, et une coupure de réseau se dit clairement
 (function () {
-  var poids = { 'cast.js': 17, 'people.js': 15, 'beasts.js': 5 }, n = 0, b = document.querySelector('#bar u'), est = function (e) { return e.target && e.target.tagName === 'SCRIPT' && e.target.src; };
+  var poids = { 'cast.js': 17, 'people.js': 15, 'beasts.js': 5 }, n = 0, b = document.querySelector('#bar u'), est = function (e) { return e.target && e.target.tagName === 'SCRIPT' && !e.target.async && e.target.src; }; /* les sons, async, ne comptent pas : sans eux le jeu marche */
   document.addEventListener('load', function (e) { var s = est(e); if (s) b.style.width = Math.min(40, n += poids[s.split('/').pop()] || 0.1) + '%'; }, true);
   document.addEventListener('error', function (e) { if (est(e)) { window.COUPE = 1; document.getElementById('loadMsg').textContent = 'Un fichier n’a pas pu être téléchargé. Vérifie ta connexion, puis recharge la page.'; } }, true);
 })();

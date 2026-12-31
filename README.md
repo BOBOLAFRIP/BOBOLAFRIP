@@ -212,11 +212,11 @@ Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, p
 - `js/options.js` : crans, bornes et sauvegarde des options (aucun affichage) ; `js/reglages.js` : leur panneau
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
 - `js/folk.js` : habitants, dialogues et petites quêtes (aucun affichage)
-- `js/trafic.js` : circulation de Port-Altaïr, règles et sons (aucun affichage) ; `js/engins.js` : ses véhicules, feux, traînées et fumées ; `js/voyageurs.js` : la foule hors des trottoirs (ville, villages, routes, campagne), règles et paroles, sans affichage ; `js/passants.js` : le dessin des passants, de la foule, des bivouacs et des charrettes, gestes enregistrés puis rejoués par la carte graphique ; `js/plan.js` : la ville sur les deux cartes
+- `js/trafic.js` : circulation de Port-Altaïr, règles (aucun affichage) ; `js/engins.js` : ses véhicules, feux, traînées et fumées ; `js/voyageurs.js` : la foule hors des trottoirs (ville, villages, routes, campagne), règles et paroles, sans affichage ; `js/passants.js` : le dessin des passants, de la foule, des bivouacs et des charrettes, gestes enregistrés puis rejoués par la carte graphique ; `js/plan.js` : la ville sur les deux cartes
 - `js/people.js` : corps et vêtements des habitants (6 Mo, produit par `tools/build-people.py`)
 - `js/villagers.js` : assemblage, gestes et affichage des habitants
 - `js/audio.js` : moteur de sons (décodage à la demande, place dans l'espace, écho, voix, limiteur) ; `js/bruitages.js` : quel son pour quel geste, quelle matière et quel lieu, ambiances et musique
-- `js/sons.js` (5,3 Mo) et `js/musique.js` (2,1 Mo) : sons enregistrés, chargés après le premier geste, produits par `tools/build-sons.py` depuis la liste `tools/sons-liste.py`
+- `js/sons.js` (6 Mo) et `js/musique.js` (2,1 Mo) : sons enregistrés, lus derrière l'écran de chargement (au premier geste si le son est coupé), décodés un par un au besoin, produits par `tools/build-sons.py` depuis la liste `tools/sons-liste.py`
 - `js/regie.js` : qualité automatique (aucun affichage)
 - `js/main.js` : commandes, caméra, interface, boucle
 
@@ -269,7 +269,7 @@ Aucun son n'est synthétisé par le jeu : tous sont des enregistrements libres, 
 - `node tests/rues.js` : chaussées, trottoirs et accès de la place dégagés, tout le mobilier dessiné et cassable, chaussée creusable.
 - `node tests/options.js` : niveaux et choix du joueur, bornes, sauvegardes vieilles ou abîmées, limite d'images par seconde, qualité automatique avec cette limite.
 - `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
-- `node tests/sons.js` : chaque son demandé existe, poids, en-têtes MP3, boucles, licences et crédits complets, moteur essayé sur un faux contexte audio.
+- `node tests/sons.js` : chaque son demandé existe, poids, en-têtes MP3, boucles, licences et crédits complets, moteur essayé sur un faux contexte audio ; armes prises et rangées, vol bloqué, foule, cycle de la musique.
 - `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
 
 L'ancienne version, un jeu de course, reste dans l'historique git (commit `d5dd425`).

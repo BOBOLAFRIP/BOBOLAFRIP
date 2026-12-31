@@ -68,8 +68,8 @@ def son(cle, *variantes, dur=0, kb=48, hz=32000, cible=-17):  # coup bref ; cibl
     SONS[cle] = [v if isinstance(v, list) else [v if isinstance(v, L) else L(v)] for v in variantes]; INFO[cle] = (dur, kb, hz, cible)
 
 
-def lit(cle, T, *couches, x=1.0, kb=40, hz=32000, cible=-23):  # boucle de T secondes, raccord fondu sur x secondes
-    son(cle, [c if isinstance(c, L) else L(c) for c in couches], kb=kb, hz=hz, cible=cible); LITS[cle] = (T, x)
+def lit(cle, T, *couches, x=1.0, kb=40, hz=32000, cible=-23, plat=0):  # boucle de T secondes, raccord fondu sur x secondes ; plat : houle plus lente que ces secondes, aplanie
+    son(cle, [c if isinstance(c, L) else L(c) for c in couches], kb=kb, hz=hz, cible=cible); LITS[cle] = (T, x, plat)
 
 
 def suite(motif, *n):  # noms numérotés
@@ -131,6 +131,18 @@ def couche(c):
     return x * 10 ** ((c.g - force(x, bool(c.rep))) / 20)
 
 
+def aplanir(x, s):  # ramène presque partout la même force : la boucle n'a plus de passage qui se reconnaisse
+    w = int(s * SR); e = np.sqrt(signal.fftconvolve(np.pad(x ** 2, (w, w), 'reflect'), np.hanning(w) / np.hanning(w).sum(), 'same')[w:-w].clip(1e-12)); return x * np.clip((np.median(e) / e) ** 0.85, 0.25, 4)
+
+
+VIF = ('pas-', 'imp-', 'parade', 'atterrit', 'attrape', 'refus', 'page', 'encaisse', 'blesse', 'plouf', 'armure-grain', 'armure-verrou', 'e-goutte', 'e-branche', 'decroche', 'klaxon')  # doivent tomber juste avec le geste
+
+
+def talonner(y):  # coupe le frôlement qui précède le choc : le coup arrive au plus 12 ms après le début
+    n = SR // 200; e = np.sqrt((y[:len(y) // n * n].reshape(-1, n) ** 2).mean(1)); a = int(np.argmax(e >= 0.5 * e.max())) * n - int(0.012 * SR)
+    return fondu(y[a:], 0.006, 0) if a > 0 else y
+
+
 def limiter(x, m=0.89):  # arrondit les crêtes au lieu de les couper
     k = m * 0.72; a = np.abs(x); return np.where(a <= k, x, np.sign(x) * (k + (m - k) * np.tanh((a - k) / (m - k))))
 
@@ -140,13 +152,15 @@ def rendre(cle, couches):
     n = max(len(x) + int(c.at * SR) for x, c in zip(t, couches)); y = np.zeros(n)
     for x, c in zip(t, couches): i = int(c.at * SR); y[i:i + len(x)] += x
     if L_:
-        T, X = L_
+        T, X, plat = L_
         if n < int((T + X) * SR) - 2: raise SystemExit('%s : %.2f s pour une boucle de %.2f' % (cle, n / SR, T + X))
+        if plat: y = aplanir(y[:int((T + X) * SR)], plat)
         y = boucler(y, T, X); y *= 10 ** ((cible - force(y, True)) / 20); y = limiter(y); k = int(0.12 * SR); y = np.concatenate([y[-k:], y, y[:k]])  # la boucle déborde des deux côtés : le retard du codeur ne s'entend pas
     else:
         e = np.abs(y); m = e.max(); on = np.where(e > m * 0.012)[0]; y = y[max(0, on[0] - 60):on[-1] + 200]
         if dur: y = y[:int(dur * SR)]
         y = fondu(y, 0.0015, min(0.25, len(y) / SR * 0.3)); g = 10 ** ((cible - force(y)) / 20); y = limiter(y * min(g, 1.35 / np.abs(y).max()))
+        if cle.startswith(VIF): y = talonner(y)
     return y
 
 
