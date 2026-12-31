@@ -236,7 +236,7 @@ Chaque espèce est décrite en volumes fondus (`tools/fauna-species.js`), chang�
 
 ## Crédits des sons
 
-Aucun son n'est synthétisé par le jeu : tous sont des enregistrements libres, modifiés (coupés, filtrés, mélangés, mis au même niveau, compressés en MP3).
+Aucun son n'est synthétisé par le jeu : tous sont des fichiers libres, presque toujours de vrais enregistrements (quelques souffles d'armes et effets d'interface viennent de bibliothèques d'effets de studio), modifiés (coupés, filtrés, mélangés, mis au même niveau, compressés en MP3).
 
 | Source | Auteurs | Licence |
 |---|---|---|
