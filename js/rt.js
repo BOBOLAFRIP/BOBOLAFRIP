@@ -70,7 +70,8 @@
         vec4 k=prev*vec4(p,1.);vec2 v=k.xy/k.w*.5+.5;float w=1.;
         if(fresh<.5&&k.w>0.&&v.x>0.&&v.x<1.&&v.y>0.&&v.y<1.){vec4 o=texture2D(hist,v);float e=length(p-prevEye);if(abs(o.a-e)<.04*e+.12){w=.07;M=mix(o.rgb,M,w);}}
         if(w>.5)M=mix(vec3(.85),M,.35);
-        gl_FragColor=vec4(M,dist);}`, { RT_STEPS: 90, RT_GROUND: 9 });
+        // Borné : un seul résultat invalide resterait dans l'accumulation et s'étendrait à chaque image
+        gl_FragColor=vec4(clamp(M,0.,8.),dist);}`, { RT_STEPS: 90, RT_GROUND: 9 });
     const blur = mat({ s: { value: null }, px: { value: new T3.Vector2() } }, `varying vec2 q;uniform sampler2D s;uniform vec2 px;
       void main(){vec4 c=texture2D(s,q);vec3 a=c.rgb;float w=1.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){if(x==0&&y==0)continue;vec4 t=texture2D(s,q+vec2(float(x),float(y))*px);float k=exp(-abs(t.a-c.a)/(.03*c.a+.05))*exp(-float(x*x+y*y)*.18);a+=t.rgb*k;w+=k;}gl_FragColor=vec4(a/w,c.a);}`);
     let cle = '', A, B, C1, C2, tex, keep = null, on = false, frame = 0; const vp = new T3.Matrix4();

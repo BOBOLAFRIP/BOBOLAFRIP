@@ -216,7 +216,7 @@ Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, p
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
 - `js/hero.js` : matières et animation des personnages, sentinelles
 - `js/armure.js` : armure de nanites, modelée en code : plaques, casque, marée qui la forme, souffles et rayon
-- `js/gpu.js` : économies pour les puces des téléphones et tablettes : ombres comparées par le matériel, tampons plus petits et jetés dès qu'ils ne servent plus, définition affichée séparée de la définition calculée
+- `js/gpu.js` : économies pour les puces des téléphones et tablettes : ombres comparées par le matériel, tampons plus petits et jetés dès qu'ils ne servent plus, définition affichée séparée de la définition calculée. Au démarrage, chaque économie est essayée sur quelques pixels ; celle qui rend un mauvais résultat (ombres, couleur, duo, feuilles, jette) laisse la place à l'ancienne méthode. Si l'image du menu sort noire, ou si un shader est refusé, le jeu redémarre une fois avec toutes les anciennes méthodes et s'en souvient pour cette carte graphique et cette version (`save.secours`). `HO.gpuEtat` et la carte « Tester mon appareil » disent ce qui a été remplacé ; `save.essaiGpu = ['ombres', …]` force un remplacement, pour les tests
 - `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, et ambiances
 - `js/options.js` : crans, bornes et sauvegarde des options (aucun affichage) ; `js/reglages.js` : leur panneau
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
