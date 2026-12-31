@@ -27,6 +27,12 @@ for (const hz of [60, 90, 120]) { const L = HO.lisseur(); let av = 0, tot = 0, a
 // Lueurs : un seul passage par image, et les matières ordinaires gardent le leur
 assert.strictEqual(new T3.ShaderMaterial({ transparent: true, side: T3.DoubleSide }).forceSinglePass, true); assert.strictEqual(new T3.MeshStandardMaterial().forceSinglePass, false);
 
+// Une ombre par groupe rigide : mêmes triangles, au même endroit, et seulement dans la passe d'ombre
+{ const m = new T3.MeshStandardMaterial(), g = new T3.Group(), a = new T3.Mesh(new T3.BoxGeometry(1, 2, 3), m), b = new T3.Mesh(new T3.SphereGeometry(1, 6, 5).toNonIndexed(), m), c = new T3.Mesh(new T3.BoxGeometry(), m); a.position.set(1, 2, 3); b.rotation.y = 1; b.scale.setScalar(2); a.castShadow = b.castShadow = true; g.add(a, b, c);
+  const tri = (l) => { const o = [], v = new T3.Vector3(); for (const q of l) { q.updateMatrix(); const P = q.geometry.attributes.position, X = q.geometry.index; for (let i = 0; i < (X || P).count; i++) o.push(...v.fromBufferAttribute(P, X ? X.getX(i) : i).applyMatrix4(q.matrix).toArray().map((e) => e.toFixed(4))); } return o; };
+  const avant = tri([a, b]), forme = HO.uneOmbre(g), s = g.children[3]; assert.deepStrictEqual(tri([s]), avant); assert(!a.castShadow && !b.castShadow && s.castShadow); let vu = null; const rend = { shadowMap: { render() { vu = s.layers.test(); } } }; HO.guetteOmbre(rend); assert.strictEqual(s.layers.test(), false); rend.shadowMap.render(); assert.strictEqual(vu, true); assert.strictEqual(s.layers.test(), false);
+  const h = new T3.Group().add(a.clone()); h.children[0].castShadow = true; assert.strictEqual(HO.uneOmbre(h, forme), forme); assert.strictEqual(h.children[1].geometry, forme); }
+
 // Voile de voyage : fermé avant le travail, levé quand le sol est prêt et les images courtes, jamais bloqué
 { const F = []; global.requestAnimationFrame = (f) => F.push(f); const vrai = global.setTimeout, T = []; global.setTimeout = (f, ms) => { T.push([f, ms]); return T.length; }; global.clearTimeout = (i) => { if (i) T[i - 1] = null; };
   const doc = { createElement: () => ({ style: {}, setAttribute() {}, append() {} }), body: { append() {} } }, V = HO.makeVoyage(doc); let fait = 0, sol = false; V.pars('Port-Altaïr', () => fait++); assert(V.on && !fait, 'le travail attend le voile'); assert(V.image(0.016, () => true), 'rien ne se lève avant le travail'); F.shift()(); F.shift()(); assert.strictEqual(fait, 1); T[0][0](); assert.strictEqual(fait, 1, 'le voyage n’a lieu qu’une fois');

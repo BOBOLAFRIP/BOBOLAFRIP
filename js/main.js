@@ -31,7 +31,7 @@
     gl.texImage2D = (...a) => { if (a.length === 9 && a[2] === F && a[8] === null) { a[2] = O; a[7] = gl.UNSIGNED_BYTE; } return T.apply(gl, a); }; gl.renderbufferStorage = (t, f, w, h) => A.call(gl, t, f === F ? O : f, w, h); gl.renderbufferStorageMultisample = (t, s, f, w, h) => B.call(gl, t, s, f === F ? O : f, w, h);
   }
   const maxMsaa = (() => { try { return gl.getInternalformatParameter(gl.RENDERBUFFER, gl.RGBA16F, gl.SAMPLES)[0] || 0; } catch (e) { return 0; } })(); // un demi-flottant n'accepte pas toujours le multi-échantillon
-  renderer.toneMapping = T3.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+  renderer.toneMapping = T3.NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; HO.guetteOmbre(renderer);
   const camera = new T3.PerspectiveCamera(58, 1, 0.1, 6500); camera.layers.enable(HO.ONLY_MAIN = 1);
   const post = HO.makePost(renderer), mirror = HO.makeMirror(renderer), rt = HO.makeRT(renderer), I = HO.makeIsland();
   { const cut = rt.cut; rt.cut = () => { cut(); post.cut(); }; } // l'anticrénelage temporel repart aussi de zéro

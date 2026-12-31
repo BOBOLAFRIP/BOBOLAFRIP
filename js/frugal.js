@@ -12,6 +12,18 @@
   };
   // Un objet posé pour de bon : sa place est calculée ici, puis plus jamais
   HO.fige = (o) => { o.updateMatrix(); o.matrixAutoUpdate = false; o.matrixWorldNeedsUpdate = true; return o; };
+  // L'ombre n'a que faire des matières : les pièces d'un groupe rigide s'y projettent en un seul maillage, vu de la passe d'ombre et d'elle seule.
+  // Vingt-deux sentinelles y prenaient 132 dessins, il en reste 44. Rend la forme, à passer telle quelle au groupe suivant du même modèle
+  let ombre = false; HO.guetteOmbre = (renderer) => { const M = renderer.shadowMap, r = M.render; M.render = function () { ombre = true; try { return r.apply(M, arguments); } finally { ombre = false; } }; };
+  HO.uneOmbre = function (groupe, forme) {
+    const l = groupe.children.filter((o) => o.isMesh && o.castShadow); if (!l.length) return null;
+    if (!forme) {
+      let n = 0, k = 0; for (const o of l) { n += o.geometry.attributes.position.count; k += o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count; } const P = new Float32Array(n * 3), X = n > 65535 ? new Uint32Array(k) : new Uint16Array(k), v = new THREE.Vector3(); n = k = 0;
+      for (const o of l) { const p = o.geometry.attributes.position, x = o.geometry.index; o.updateMatrix(); for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(o.matrix).toArray(P, (n + i) * 3); if (x) for (let i = 0; i < x.count; i++) X[k++] = n + x.getX(i); else for (let i = 0; i < p.count; i++) X[k++] = n + i; n += p.count; }
+      forme = new THREE.BufferGeometry(); forme.setAttribute('position', new THREE.BufferAttribute(P, 3)); forme.setIndex(new THREE.BufferAttribute(X, 1));
+    }
+    const m = new THREE.Mesh(forme, l[0].material); m.layers.test = () => ombre; m.castShadow = m.receiveShadow = true; for (const o of l) o.castShadow = false; groupe.add(HO.fige(m)); return forme;
+  };
   // Durée d'une image, sans le tremblement de l'horloge : Safari l'arrondit à la milliseconde, donc 8, 8, 9 ms à 120 images par seconde, et tout avance par à-coups de 12 %.
   // On retient le rythme de l'écran et on rend petit à petit l'écart : le temps total reste juste. Une vraie image longue passe telle quelle
   HO.lisseur = function () {

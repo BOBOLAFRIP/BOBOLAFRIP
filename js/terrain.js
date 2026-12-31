@@ -12,7 +12,8 @@
     const bio = (c) => { if (c.bio) return c.bio; const b = c.bio = new Float32Array(25 * 6); for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) b.set(I.biome(c.x + i * CW / 4, c.z + j * CW / 4), (j * 5 + i) * 6); return b; }, w = new Float32Array(6);
     const lerpBio = (b, m, u, v) => { const x = clamp(u * (m - 1), 0, m - 1.001), y = clamp(v * (m - 1), 0, m - 1.001), i = Math.floor(x), j = Math.floor(y), a = x - i, c = y - j, q = (j * m + i) * 6; for (let k = 0; k < 6; k++) w[k] = (b[q + k] * (1 - a) + b[q + 6 + k] * a) * (1 - c) + (b[q + m * 6 + k] * (1 - a) + b[q + m * 6 + 6 + k] * a) * c; return w; };
     const encre = [0, 0, 0], ENCRES = [[214, 176, 118], [70, 78, 94], [92, 142, 74], [176, 170, 162], [70, 56, 50], [255, 110, 30], [46, 118, 132]];
-    function paint(c) {
+    const retouche = new Set(); function paint(c) {
+      retouche.delete(c);
       I.full(c.i << 5, c.j << 5); const b = bio(c), ox = (c.i & 7) * N, oz = (c.j & 7) * N, home = Math.abs(c.x) < 140 && Math.abs(c.z) < 140, edge = !c.far;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
         const q = j * N + i, x = c.x + i * I.cell, z = c.z + j * I.cell, h = c.H[q], hx = i < N - 1 ? c.H[q + 1] : h * 2 - c.H[q - 1], hz = j < N - 1 ? c.H[q + N] : h * 2 - c.H[q - N], s = HO.hyp(hx - h, hz - h) / I.cell, r = c.road[q]; lerpBio(b, 5, i / N, j / N); let R = 0, G = 0, B = 0; for (let k = 0; k < 6; k++) if (w[k] > 0.003) { R += TINT[k][0] * w[k]; G += TINT[k][1] * w[k]; B += TINT[k][2] * w[k]; }
@@ -76,12 +77,13 @@
       update(x, y, z, px, pz, ms) {
         const ci = I.cc(px - CW / 2), cj = I.cc(pz - CW / 2); if (fini && ci * 256 + cj === aci && Math.abs(x - ax) + Math.abs(y - ay) + Math.abs(z - az) < 1.5) return true; /* rien à refaire tant qu'on n'a pas bougé de 1,5 m : le choix des tuiles coûtait 40 Ko et un tri par image */ fini = true; ax = x; ay = y; az = z; aci = ci * 256 + cj;
         left = T0() + ms; const want = []; for (let j = -3; j <= 4; j++) for (let i = -3; i <= 4; i++) { const c = I.chunk(clamp(ci + i, 0, I.NC - 1), clamp(cj + j, 0, I.NC - 1)); if (at[(c.j & 7) * 8 + (c.i & 7)] !== c) want.push([HO.hyp(c.x + CW / 2 - px, c.z + CW / 2 - pz), c]); } want.sort((a, b) => a[0] - b[0]); for (const [d, c] of want) { if (!can() && d > 30) { fini = false; break; } paint(c); }
+        for (const c of retouche) { if (at[(c.j & 7) * 8 + (c.i & 7)] === c) paint(c); else retouche.delete(c); if (!can()) break; } if (retouche.size) fini = false;
         turn++; const out = new Set(), n = I.NC >> TOP; const roots = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) roots.push(tile(TOP, i, j)); roots.sort((a, b) => HO.hyp(a.x - x, a.z - z) - HO.hyp(b.x - x, b.z - z)); for (const t of roots) visit(t, x, y, z, out);
         for (const t of shown) if (!out.has(t)) t.m.visible = false; for (const t of out) t.m.visible = true; shown = out; reunit();
         if (turn % 24 === 0) { for (const t of [...tiles.values()]) if (t.L < TOP && turn - t.used > (tiles.size > 700 ? 20 : 120)) free(t); I.trim(px, pz, far * 0.5); } return can();
       },
       // Sol modifié : la tuile fine et la fenêtre tout de suite, les tuiles grossières ensuite
-      refresh(set) { fini = false; for (const c of set) { if (at[(c.j & 7) * 8 + (c.i & 7)] === c) paint(c); const t = tiles.get(c.j * 256 + c.i); if (t && t.built) build(t); for (let L = 1; L <= 3; L++) { const u = tiles.get(L * 65536 + (c.j >> L) * 256 + (c.i >> L)); if (u && u.built) u.stale = true; } } },
+      refresh(set) { fini = false; for (const c of set) { if (at[(c.j & 7) * 8 + (c.i & 7)] === c) retouche.add(c); /* le trou se creuse tout de suite, sa couleur et son herbe suivent, une parcelle par image */ const t = tiles.get(c.j * 256 + c.i); if (t && t.built) build(t); for (let L = 1; L <= 3; L++) { const u = tiles.get(L * 65536 + (c.j >> L) * 256 + (c.i >> L)); if (u && u.built) u.stale = true; } } },
       eauVue(cam) { cam.updateMatrixWorld(); champ.setFromProjectionMatrix(mv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const t of shown) if (t.w && champ.intersectsSphere(t.w.s)) return true; return false; }, // de l'eau dans le champ ?
       wetNear(x, z, r) { for (const c of at) if (c && c.wet > 12 && Math.abs(c.x + CW / 2 - x) < r && Math.abs(c.z + CW / 2 - z) < r) return true; return false; }, count: () => shown.size,
       // Carte du monde, peinte par lignes : n pixels de côté
