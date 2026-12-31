@@ -274,6 +274,6 @@
   const rend = (m) => m.root.traverse((o) => { if (o.geometry && !o.geometry.userData.commun) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isSkinnedMesh) o.skeleton.dispose(); });
   // Le Gardien préparé au chargement sert au premier combat, puis à tous les suivants : rendre ses matières jetterait aussi leurs shaders, à traduire de nouveau sous les yeux du joueur
   let garde = null; HO.freeFoe = (m) => { if (m.neuf && !garde) { m.root.visible = false; garde = m; } else rend(m); };
-  HO.reserveFoe = (kind) => { if (kind === 'boss' && garde && !garde.root.parent) rend(garde); garde = null; /* monde rebâti : l'ancien, hors de la scène, n'a pas été rendu avec elle */ const m = HO.makeFoe(kind); if (kind === 'boss') garde = m; return m; };
+  HO.reserveFoe = (kind) => { if (kind !== 'boss') return HO.makeFoe(kind); if (garde && !garde.root.parent) rend(garde); garde = null; /* monde rebâti : l'ancien, hors de la scène, n'a pas été rendu avec elle */ return (garde = HO.makeFoe(kind)); };
   HO.makeFoe = (kind) => { if (kind !== 'boss') return droneBody(); const m = garde; garde = null; if (!m) return guardian(); m.neuf(); m.root.visible = true; return m; };
 })(window.HO);
