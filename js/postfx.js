@@ -34,7 +34,7 @@
     const mats = (n) => Array.from({ length: n }, () => new T3.Matrix4()), cols = (n) => Array.from({ length: n }, () => new T3.Color(0, 0, 0));
     const vol = mat({ z: { value: null }, sh: { value: null }, shM: { value: new T3.Matrix4() }, shOn: { value: 0 }, inv: { value: new T3.Matrix4() }, eye: { value: new T3.Vector3() }, sunD: { value: new T3.Vector3() }, sunC: { value: new T3.Color() },
       hp: { value: new T3.Vector3() }, hd: { value: new T3.Vector3(0, 0, -1) }, arch: { value: mats(3) }, archC: { value: cols(3) }, t: { value: 0 } }, `#include <packing>
-      varying vec2 q;uniform sampler2D z;uniform highp sampler2DShadow sh;uniform mat4 shM,inv,arch[3];uniform vec3 archC[3],eye,sunD,sunC,hp,hd;uniform float shOn,t;
+      varying vec2 q;uniform sampler2D z;uniform ${HO.repli.ombres ? 'sampler2D' : 'highp sampler2DShadow'} sh;uniform mat4 shM,inv,arch[3];uniform vec3 archC[3],eye,sunD,sunC,hp,hd;uniform float shOn,t;
       float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
         return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -44,7 +44,7 @@
         for(int i=0;i<STEPS;i++){vec3 p=eye+ray*dt*(float(i)+jit);
           float dens=.45+1.1*n3(p*.055+vec3(t*.12,0.,t*.05));float T=exp(-od);od+=dens*dt*.0022;
           vec4 s=shM*vec4(p,1.);vec3 c=s.xyz/s.w;float edge=smoothstep(0.,.08,min(min(c.x,1.-c.x),min(c.y,1.-c.y)));
-          float lit=c.z<1.&&edge>0.?textureLod(sh,vec3(c.xy,c.z-.0008),0.):.22;lit=mix(.22,lit,edge*shOn);
+          float lit=c.z<1.&&edge>0.?${HO.repli.ombres ? 'step(c.z-.0008,unpackRGBAToDepth(texture2D(sh,c.xy)))' : 'textureLod(sh,vec3(c.xy,c.z-.0008),0.)'}:.22;lit=mix(.22,lit,edge*shOn);
           vec3 add=sunC*lit*phase*.0009;
           vec3 v=p-hp;float vl=length(v),cone=smoothstep(.9,.985,dot(v,hd)/max(vl,.01));add+=vec3(.75,.86,1.)*cone*.011/(1.+vl*vl*.006);
           for(int k=0;k<3;k++){vec3 a=(arch[k]*vec4(p,1.)).xyz;float r=length(vec2(length(a.xy)-12.6,a.z))+max(0.,-a.y-1.);add+=archC[k]*.085/(1.+r*r*1.4);}
@@ -115,24 +115,24 @@
     const was = new WeakMap(), near = Array.from({ length: AA.VIVANTS }, () => ({ d: 1e9, o: null, dx: 0, dy: 0, dz: 0, r: 0, h: 0, b: 0 })); let nears = 0;
 
     // ---- Tampons, créés à la première utilisation
-    let w = 0, h = 0, oW = 0, oH = 0, key = '', main, B = {}, lv = [], hist = 0, n = 0, mode = 'fxaa', auto = true, last = null; const HF = T3.HalfFloatType, LUM = HO.lumiere(renderer), RG = LUM.format ? { type: HF, format: T3.RGFormat } : { type: HF }, D3 = new T3.Vector3(), E3 = new T3.Vector3(), M = new T3.Matrix4(), M2 = new T3.Matrix4(), vp = new T3.Matrix4(), body = { now: new T3.Matrix4(), was: new T3.Matrix4(), root: null }, talk = { k: 0, on: false };
+    let w = 0, h = 0, oW = 0, oH = 0, key = '', main, B = {}, lv = [], hist = 0, n = 0, mode = 'fxaa', auto = true, last = null; const HF = T3.HalfFloatType, LUM = HO.lumiere(renderer), RG = LUM.format && !HO.repli.duo ? { type: HF, format: T3.RGFormat } : { type: HF }, D3 = new T3.Vector3(), E3 = new T3.Vector3(), M = new T3.Matrix4(), M2 = new T3.Matrix4(), vp = new T3.Matrix4(), body = { now: new T3.Matrix4(), was: new T3.Matrix4(), root: null }, talk = { k: 0, on: false };
     const U8 = { type: T3.UnsignedByteType }, petit = (k, m) => Math.min(k, Math.sqrt(m / (w * h))); // part de l'image, sans dépasser m points : au-delà, un écran très fin ne montre plus la différence
     const buf = (id, k, type, near) => B[id] || (B[id] = new T3.WebGLRenderTarget(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), Object.assign({ type: HF, depthBuffer: false }, type || 0, near ? { minFilter: T3.NearestFilter, magFilter: T3.NearestFilter } : 0)));
     const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); count++; }; let count = 0;
     const BUDGET = HO.BUDGET;
     const P = { net: 0.35, clar: 0.2, ao: 0.8, flou: 0, gros: 1, grain: 0, halo: 0.5, vig: 0.7, bandes: 0, ca: 0, rayons: 1, ink: 0, pose: 0, trame: 0, seuil: 0.95, teinte: [1, 1, 1], sale: 0, calme: false };
     const api = {
-      fin: F, vol: vol.uniforms, P, get mode() { return mode; }, get passes() { return count; }, aa: 'auto', petit: false, leger: false,
+      fin: F, vol: vol.uniforms, P, get mode() { return mode; }, get passes() { return count; }, get cible() { return main; }, aa: 'auto', petit: false, leger: false,
       lut(t) { F.lut.value = t; },
       // Anticrénelage retenu : choix du joueur, ou selon le niveau. TAA se passe de multi-échantillonnage
       sortie: (W, H, r, echelle, max) => (api.leger ? [W, H].map((x) => Math.max(2, Math.round(x * r))) : HO.sortie(W, H, r, window.devicePixelRatio, echelle, max)), // js/gpu.js ; à passer à size() en dernier
       size(W, H, samples, steps, volScale, oW2, oH2) {
         oW = oW2 || W; oH = oH2 || H;
-        mode = api.aa !== 'auto' ? api.aa : api.petit || api.leger ? 'fxaa' : 'smaa'; if (mode === 'taa' || mode === 'aucun') samples = 0;
+        mode = api.aa !== 'auto' ? api.aa : api.petit || api.leger ? 'fxaa' : 'smaa'; if (mode === 'taa' || mode === 'aucun' || HO.repli.lisse) samples = 0;
         const k = [W, H, samples, steps, volScale, mode].join(); if (k === key) return; key = k; w = W; h = H; if (main) main.dispose(); for (const i in B) B[i].dispose(); B = {}; lv.forEach((x) => x.dispose()); Z.value = com.gi.value = null; // sinon l'ancien tampon serait recréé
         if (vol.defines.STEPS !== steps && steps) { vol.defines.STEPS = steps; vol.needsUpdate = true; } const seek = samples > 2 ? 12 : 8; if (smW.defines.SEEK !== seek) { smW.defines.SEEK = seek; smW.needsUpdate = true; }
         api.steps = steps; api.vs = volScale; api.samples = samples; px.value.set(1 / W, 1 / H); taa.uniforms.frais.value = 1;
-        main = new T3.WebGLRenderTarget(W, H, Object.assign({ samples, depthTexture: new T3.DepthTexture(W, H, T3.UnsignedIntType) }, LUM));
+        main = new T3.WebGLRenderTarget(W, H, Object.assign({ samples, depthTexture: new T3.DepthTexture(W, H, T3.UnsignedIntType) }, HO.repli.feuilles ? { type: HF } : LUM)); // js/gpu.js : l'essai a pu refuser les bords doux dans une cible sans transparence
         lv = []; for (let i = 0; i < 5; i++) { W = Math.max(2, W >> 1); H = Math.max(2, H >> 1); lv.push(new T3.WebGLRenderTarget(W, H, { type: HF, depthBuffer: false })); }
         for (const m of [occ, occB, fin].concat(mode === 'smaa' ? [smE, smW, smB, smB2] : mode === 'fxaa' ? [fx, fx2] : mode === 'taa' ? [cmp, taa] : [], [agr])) { quad.material = m; renderer.compile(sc, cam); } // prêts avant la première image
       },
@@ -157,8 +157,8 @@
         const g = rt && rt.run(main.depthTexture, camera); com.giOn.value = g ? 1 : 0; if (g) { com.gi.value = g; com.gpx.value.set(1 / g.image.width, 1 / g.image.height); }
         com.aoK.value = P.ao; if (P.ao > 0) { const q = petit(0.5, BUDGET), a = buf('aoA', q, RG, true), b = buf('aoB', q, RG, true); com.apx.value.set(1 / a.width, 1 / a.height); occ.uniforms.px.value.copy(com.apx.value); occB.uniforms.px.value.copy(com.apx.value); occ.uniforms.R.value = g ? 0.7 : 1.4; occ.uniforms.fr.value = isT ? n % 16 : 0; pass(occ, a); occB.uniforms.s.value = a.texture; pass(occB, b); com.ao.value = b.texture; }
         const eye = E3.setFromMatrixPosition(camera.matrixWorld); com.vOn.value = 0;
-        if (api.steps) {
-          const u = vol.uniforms, map = sun.castShadow && sun.shadow.map; u.z.value = main.depthTexture; u.sh.value = map ? map.texture : null; u.shOn.value = map ? 1 : 0; u.shM.value.copy(sun.shadow.matrix); const q = petit(api.vs, BUDGET), a = buf('vA', q), b = buf('vB', q);
+        const map = sun.castShadow && sun.shadow.map; if (api.steps && map) { // sans carte, une lecture comparée est refusée et la passe entière sauterait
+          const u = vol.uniforms; u.z.value = main.depthTexture; u.sh.value = map ? map.texture : null; u.shOn.value = map ? 1 : 0; u.shM.value.copy(sun.shadow.matrix); const q = petit(api.vs, BUDGET), a = buf('vA', q), b = buf('vB', q);
           u.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); u.eye.value.copy(eye); pass(vol, a); soft.uniforms.s.value = a.texture; soft.uniforms.px.value.set(1 / a.width, 1 / a.height); pass(soft, b); com.v.value = b.texture; com.vOn.value = 1;
         } else if (P.rayons > 0) {
           D3.copy(vol.uniforms.sunD.value).multiplyScalar(1000).add(eye).applyMatrix4(camera.matrixWorldInverse); const front = D3.z < 0; D3.applyMatrix4(pm); const edge = Math.max(Math.abs(D3.x), Math.abs(D3.y)), k = front ? Math.max(0, Math.min(1, (1.7 - edge) / 0.7)) : 0;

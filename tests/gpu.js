@@ -16,4 +16,10 @@ let pire = 0; for (let i = 0; i < 4000; i++) { const u = 0.1 + rnd() * 0.8, v = 
 // Définition affichée : jamais plus fine que l'écran, jamais moins que le calcul, budget tenu, pas d'agrandissement pour rien
 for (const [w, h, d] of [[430, 932, 3], [1032, 1376, 2], [834, 1210, 2], [1920, 1080, 1], [3840, 2160, 1], [360, 640, 4]]) for (let r = 0.3; r <= d; r += 0.1) { const [W, H] = HO.sortie(w, h, r, d); ok(W >= Math.round(w * r) && H >= Math.round(h * r), 'moins que le calcul ' + [w, h, r]); ok(W <= Math.round(w * Math.max(d, r)), 'plus que l\'écran ' + [w, h, r]); ok(W * H <= 6.01e6 || W === Math.round(w * r), 'budget ' + [w, h, r, W, H]); ok(Math.abs(W / H - w / h) < 0.01, 'proportions'); ok(W === Math.round(w * r) || W >= w * r * 1.07, 'pour rien'); }
 ok(HO.sortie(430, 932, 1.8, 3).join() === '1290,2796', 'iPhone net'); ok(HO.sortie(1920, 1080, 1, 1).join() === '1920,1080', 'PC inchangé');
+
+// Chemins de secours : la mémoire d'une image noire ne vaut que pour la même puce et la même version, et s'arrête après deux essais
+{ const E = HO.gpuEtat, sv = {}; HO.VERSION = 'v'; ok(E.repli.length === 0 && !E.erreur, 'rien par défaut'); E.n = 0; E.puce = ''; ok(!HO.enSecours(sv) && !sv.secours, 'puce inconnue : pas de relance sans fin'); E.puce = 'P'; ok(HO.enSecours(sv) && sv.secours.n === 1 && sv.secours.g === 'P' && sv.secours.v === 'v', 'premier secours'); E.n = 1; ok(HO.enSecours(sv) && sv.secours.n === 2, 'second secours'); E.n = 2; ok(!HO.enSecours(sv), 'plus rien à tenter');
+  const c = console.error; console.error = () => {}; HO.panne('un\n  deux'); HO.panne('trois'); console.error = c; ok(E.erreur === 'un deux', 'la première erreur est gardée'); }
+// Les anciennes méthodes sont toujours dans les shaders, prêtes à servir
+{ const p = fs.readFileSync(path.join(R, 'js/postfx.js'), 'utf8'), g = fs.readFileSync(path.join(R, 'js/gpu.js'), 'utf8'); ok(p.includes('unpackRGBAToDepth(texture2D(sh,c.xy))') && g.includes('shadowmap_pars_fragment = OMBRE0'), 'ombre empaquetée'); }
 if (!process.exitCode) console.log('OK gpu');
