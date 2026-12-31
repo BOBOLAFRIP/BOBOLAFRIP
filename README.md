@@ -36,7 +36,7 @@ Pour jouer : ouvrir `index.html` (rien à installer).
 
 À la manette, les menus, l'arsenal et la carte se parcourent avec la croix (sur la carte, d'un lieu à l'autre) ; A valide, B ou Start revient au jeu.
 
-**Vol bloqué.** Le pilote garde son altitude tout seul, passe au-dessus des buttes et laisse les deux mains libres : frapper, esquiver, viser et lancer des pouvoirs ne le font pas tomber (Descendre et Frapper ensemble plongent). En aventure, l'anneau du bouton Sauter (ou le panneau en bas à gauche sur PC) montre le réservoir : 20 s de surplace ou 8 s d'allure (41 s et 15 s en armure), bien moins en montant, et à sec le pilote redescend en douceur. Un coup reçu sans armure en vide un quart. Le plein se fait au sol. Se poser, monter sur la planche, tomber à l'eau, être touché réservoir vide, parler ou voyager débloque. En bac à sable, aucune limite.
+**Vol bloqué.** Le pilote garde son altitude tout seul, passe au-dessus des buttes et laisse les deux mains libres : frapper, esquiver, viser et lancer des pouvoirs ne le font pas tomber (Descendre et Frapper ensemble plongent). En aventure, l'anneau du bouton Sauter (ou le panneau en bas à gauche sur PC) montre le réservoir : 20 s de surplace ou 8 s d'allure (41 s et 15 s en armure), bien moins en montant, et à sec le pilote redescend en douceur. Un coup reçu sans armure en vide un quart. Le plein se fait au sol. Se poser, monter sur la planche, tomber à l'eau, être touché réservoir vide, parler ou voyager débloque. En bac à sable, aucune limite. L'option « Bloquer Sauter » (onglet Jeu) retire le cadenas et la touche B. Sur téléphone, le cadenas apparaît dès qu'on garde Sauter, et une bulle l'explique aux deux premiers vols.
 
 Au premier lancement, une bulle montre le bouton de l'armure, puis la direction de Port-Altaïr. La mini-carte garde trois tours au bord, du côté de la ville.
 
@@ -130,7 +130,7 @@ Voitures, taxis, camionnettes, trams, scooters et robots livreurs roulent à dro
 
 ## La foule
 
-Autour des habitants vit une foule d'inconnus : en ville, ils marchent seuls ou à deux, s'assoient sur les bancs, aux terrasses et au bord de la fontaine, attendent le tram, regardent les vitrines, bavardent en cercle, balaient, entrent dans les immeubles et en sortent. Chaque village a ses voisins, ses clients aux étals, ses jardiniers, ses pêcheurs et ses enfants qui jouent. Sur les routes, on croise voyageurs, pèlerins, porteurs, patrouilles et marchands derrière leur charrette ; plus loin, des cueilleurs et des bivouacs. Ils s'écartent, regardent passer l'armure, saluent ; « Agir » près de l'un d'eux échange quelques mots. Un souffle les renverse ou les fait fuir. L'option `HO.OPT.foule` (0 à 2) règle leur nombre en direct.
+Autour des habitants vit une foule d'inconnus : en ville, ils marchent seuls ou à deux, s'assoient sur les bancs, aux terrasses et au bord de la fontaine, attendent le tram, regardent les vitrines, bavardent en cercle, balaient, entrent dans les immeubles et en sortent. Chaque village a ses voisins, ses clients aux étals, ses jardiniers, ses pêcheurs et ses enfants qui jouent. Sur les routes, on croise voyageurs, pèlerins, porteurs, patrouilles et marchands derrière leur charrette ; plus loin, des cueilleurs et des bivouacs. Ils s'écartent, regardent passer l'armure, saluent ; « Agir » près de l'un d'eux échange quelques mots. Un souffle les renverse ou les fait fuir. L'option « Foule » (onglet Graphismes) règle leur nombre, de Peu à Énormément.
 
 ## Habitants et quêtes
 
@@ -177,8 +177,9 @@ Quatre onglets, Graphismes, Image, Son et Jeu, ouverts depuis le menu ou la paus
 | Ray tracing | non, tiers, demi-définition | 3 passes, 2 Mo |
 | Brume et rayons | non, rayons, faisceaux, faisceaux fins | 2 passes |
 | Particules | 900 à 4 500 | 15 000 triangles au plus |
+| Foule | Peu, Normal, Beaucoup, Énormément | en Léger, une vingtaine de dessins et 65 000 triangles de Peu à Énormément |
 
-Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, pas les images par seconde d'un vrai appareil. Sur téléphone, les textures Hautes et la distance Extrême sont refusées. La qualité automatique ne touche jamais à un réglage choisi à la main et ne prend pas une limite à 30 images par seconde pour de la lenteur. `HO.OPT` contient les options en vigueur, lisibles en direct par tous les fichiers.
+Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, pas les images par seconde d'un vrai appareil. Sur téléphone, les textures Hautes et la distance Extrême sont refusées, et la taille des boutons tactiles (80 à 125 %) s'arrête plus tôt quand l'écran est trop petit pour que rien ne se touche. La qualité automatique ne touche jamais à un réglage choisi à la main et ne prend pas une limite à 30 images par seconde pour de la lenteur. `HO.OPT` contient les options en vigueur, lisibles en direct par tous les fichiers.
 
 ## Fichiers
 

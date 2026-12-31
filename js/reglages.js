@@ -8,7 +8,7 @@
   const GRA = [
     { h: 'Netteté' },
     { k: 'res', t: 'Résolution', c: 3, curseur: [0.5, 1.25, 0.05] },
-    { k: 'tex', t: 'Textures', c: 4, ch: ['Basses', 'Moyennes', 'Hautes'], d: ['39 Mo de mémoire graphique. Le sol est flou de près.', '157 Mo de mémoire graphique.', '480 Mo de mémoire graphique : pour une bonne carte.'] },
+    { k: 'tex', t: 'Textures', c: 4, ch: ['Basses', 'Moyennes', 'Hautes'], d: ['39 Mo de mémoire graphique. Le sol est flou de près.', '157 Mo de mémoire graphique.', '480 Mo de mémoire graphique : pour une bonne carte graphique.'] },
     { h: 'Lumière' },
     { k: 'ombres', t: 'Ombres', c: 3, ch: ['Non', 'Basses', 'Moyennes', 'Hautes'], d: ['Plus aucune ombre portée du soleil.', 'Jusqu’à 38 m, refaites une image sur deux.', 'Jusqu’à 62 m, à chaque image.', 'Jusqu’à 62 m, deux fois plus fines.'] },
     { k: 'reflets', t: 'Reflets des lacs', c: 2, ch: ['Non', 'Simples', 'Nets'], d: ['L’eau ne reflète que le ciel.', 'Le paysage est redessiné une image sur deux, au bord de l’eau seulement.', 'Le paysage est redessiné à chaque image, au bord de l’eau seulement.'] },
@@ -18,16 +18,16 @@
     { k: 'vue', t: 'Distance de vue', c: 3, ch: ['Courte', 'Moyenne', 'Longue', 'Extrême'], d: ['Décor jusqu’à 300 m, relief jusqu’à 900 m.', 'Décor jusqu’à 460 m, relief jusqu’à 1,5 km.', 'Décor jusqu’à 680 m, relief jusqu’à 2,4 km.', 'Décor jusqu’à 900 m, relief jusqu’à 3,4 km.'] },
     { k: 'veg', t: 'Herbe et plantes', c: 3, ch: ['Non', 'Légères', 'Normales', 'Denses'] },
     { k: 'parts', t: 'Particules', c: 1, ch: ['Peu', 'Normal', 'Beaucoup'], d: ['Braises, poussière et neige réduites au tiers.', 'Braises, poussière et neige presque complètes.', 'Explosions et tempêtes les plus fournies.'] },
-    { o: 'foule', t: 'Foule', ch: ['Peu', 'Normal', 'Beaucoup', 'Énormément'], v: [0, 1, 1.5, 2], d: 'Passants et voyageurs, surtout en ville : plus ils sont nombreux, plus l’appareil travaille. Change quand tu reprends la partie.' },
+    { o: 'foule', t: 'Foule', c: 2, ch: ['Peu', 'Normal', 'Beaucoup', 'Énormément'], v: [0, 1, 1.5, 2], d: 'Passants et voyageurs, surtout en ville : plus ils sont nombreux, plus l’appareil travaille. Change quand tu reprends la partie.' },
     { h: 'Fluidité' },
     { o: 'cadence', t: 'Images par seconde', ch: ['30', '60', 'Sans limite'], v: [30, 60, 0], d: ['Ménage la batterie et chauffe moins.', 'Suffit à un écran ordinaire.', 'Autant que l’écran et l’appareil le permettent.'] },
-    { o: 'compteur', t: 'Afficher les images par seconde', oui: 1, d: 'Images par seconde, durée d’une image et résolution réelle, sous la petite carte.' },
+    { o: 'compteur', t: 'Afficher les images par seconde', oui: 1, d: 'Images par seconde et durée d’une image, dans un coin de l’écran.' },
   ];
   const JEU = [
     { h: 'Commandes' },
     { o: 'sens', t: 'Sensibilité de la caméra', curseur: [0.25, 2.5, 0.05], d: 'Souris, doigt et stick droit.' },
     { o: 'inverse', t: 'Inverser haut et bas', oui: 1, d: 'Pousser vers le haut fait regarder vers le bas.' },
-    { o: 'verrou', t: 'Bloquer Sauter', oui: 1, d: 'Permet de garder Sauter enfoncé sans y laisser le doigt, pour voler.' },
+    { o: 'verrou', t: 'Bloquer Sauter', oui: 1, d: '<span class="tel">Garde Sauter et glisse jusqu’au cadenas : tu voles sans laisser le doigt.</span><span class="pc">Touche B : tu voles sans garder Espace.</span>' },
     { o: 'boutons', t: 'Taille des boutons tactiles', curseur: [0.8, 1.25, 0.05], tel: 1 },
     { h: 'Caméra' },
     { o: 'fov', t: 'Champ de vision', c: 1, curseur: [-10, 20, 1], d: 'Plus large : on voit plus de décor, un peu plus petit.' },
@@ -49,13 +49,16 @@
       <section id="p-img" role="tabpanel" aria-labelledby="t-img">${x.looks.html}<button class="defaut" data-d="img">Remettre Image par défaut</button></section>
       <section id="p-son" role="tabpanel" aria-labelledby="t-son"><div class="o oui"><button id="o-muet" role="switch"><span>Son</span><i></i></button><p class="hint">${x.APP.tel ? 'Aussi par le bouton haut-parleur, en haut de l’écran.' : 'Aussi par la touche M.'}</p></div>${SONS.map((s) => `<div class="o"><div class="sl"><label for="v-${s[0]}">${s[1]}</label><output></output><input id="v-${s[0]}" type="range" min="0" max="1" step="0.05"></div><p class="hint">${s[2]}</p></div>`).join('')}<button class="defaut" data-d="son">Remettre Son par défaut</button></section>
       <section id="p-jeu" role="tabpanel" aria-labelledby="t-jeu">${JEU.map(ligne).join('')}<button class="defaut" data-d="jeu">Remettre Jeu par défaut</button></section>`;
-    { const b = $('o-boutons').closest('.o'); b.querySelector('.hint').outerHTML = '<div id="essaiB"><i>Sauter</i></div>'; }
+    { const b = $('o-boutons').closest('.o'); b.querySelector('.hint').outerHTML = '<div id="essaiB"><i>Sauter</i></div><p class="hint" id="tailleT"></p>'; }
     x.looks.monte();
 
     // ---- Affichage de l'état
     const press = (b, on) => b.setAttribute('aria-pressed', !!on), dit = (e, t) => { if (e.textContent !== t) e.textContent = t; }, bascule = (i, on) => $(i).setAttribute('aria-checked', !!on);
     const glisse = (i, v, t) => { const e = $(i); if (+e.value !== v) e.value = v; e.style.setProperty('--v', (v - e.min) / (e.max - e.min) * 100 + '%'); e.setAttribute('aria-valuetext', t); dit(e.previousElementSibling, t); };
     const plantes = (v) => (v[0] ? `${espace(v[0])} touffes autour de toi, jusqu’à ${v[1] / 2} m.` : 'Sol nu : ni herbe, ni fleurs, ni petites plantes.');
+    // Au-delà, « Frapper » toucherait le joystick ou la barre de pouvoirs ; écran couché, « Monter » toucherait la petite carte
+    const plafondB = () => { const w = innerWidth, h = innerHeight; return h > w ? (w < 340 ? 1 : w < 380 ? 1.12 : 1.25) : h > 480 ? 1.25 : Math.min(w >= 740 ? 1.25 : w < 660 ? 1.05 : 1.12, Math.floor((h - 158) / ((h > 390 ? 199 : 185) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0)) * 100) / 100); }, tailleB = () => { const m = plafondB(); document.body.style.setProperty('--tb', Math.min(O.boutons, m)); dit($('tailleT'), O.boutons > m ? `Sur cet écran, ils s’arrêtent à ${pc(m)}.` : ''); };
+    addEventListener('resize', tailleB);
     function paint() {
       const c = HO.crans(x.tier(), O.g, x.APP), perso = Object.keys(O.g).length > 0, n = x.infos(), base = nom(x.save.gfx), ici = nom(x.tier());
       for (const b of $('niv').querySelectorAll('button')) { const k = b.dataset.n; press(b, k === (perso ? 'perso' : x.save.gfx)); if (k === 'perso') b.hidden = !perso && !O.perso; }
@@ -67,7 +70,7 @@
         const e = $(id(r)), max = r.k ? HO.plafondCran(r.k, x.APP) : 9, i = r.k ? c[r.k] : r.v.reduce((a, v, j) => (Math.abs(v - O[r.o]) < Math.abs(r.v[a] - O[r.o]) ? j : a), 0); [...e.querySelectorAll('button')].forEach((b, j) => { press(b, j === i); b.disabled = j > max; });
         dit(e.lastElementChild, (r.k === 'veg' ? plantes(n.g.veg) : typeof r.d === 'string' ? r.d : r.d[i]) + (max < r.ch.length - 1 && r.k ? ` ${r.ch[r.ch.length - 1]} : trop lourd pour cet appareil.` : ''));
       }
-      document.body.style.setProperty('--tb', O.boutons); bascule('o-muet', x.save.sound); for (const s of SONS) glisse('v-' + s[0], O.son[s[0]], O.son[s[0]] ? pc(O.son[s[0]]) : 'Muet');
+      tailleB(); bascule('o-muet', x.save.sound); for (const s of SONS) glisse('v-' + s[0], O.son[s[0]], O.son[s[0]] ? pc(O.son[s[0]]) : 'Muet');
       for (const t of TABS) { $('t-' + t[0]).setAttribute('aria-selected', t[0] === tab); $('t-' + t[0]).tabIndex = t[0] === tab ? 0 : -1; $('p-' + t[0]).hidden = t[0] !== tab; }
       x.looks.paint(); $('imgN').textContent = perso ? 'Personnalisé' : base;
     }
@@ -90,6 +93,9 @@
       if (i === 'o-res') { O.g = HO.choisir(x.tier(), O.g, 'res', v, x.APP); O.perso = { b: x.save.gfx, g: O.g }; const n = x.infos(v); glisse(i, v, pc(v)); dit($(i).closest('.o').lastElementChild, `${n.w} × ${n.h} pixels.`); clearTimeout(tard); tard = setTimeout(() => { x.regler('res'); x.sauve(); paint(); vif(); }, 160); return; } // les tampons ne sont refaits qu'une fois le doigt posé
       if (i.startsWith('o-')) option(i.slice(2), v);
     });
+    // Faire défiler en posant le doigt sur un curseur ne doit pas le régler : quand le navigateur prend le geste pour lui, la valeur d'avant revient
+    let pris = null; el.addEventListener('pointerdown', (e) => { pris = e.pointerType !== 'mouse' && e.target.type === 'range' ? { e: e.target, v: e.target.value } : null; }, true);
+    const rend = () => { const q = pris; pris = null; if (q && q.e.value !== q.v) { q.e.value = q.v; q.e.dispatchEvent(new Event('input', { bubbles: true })); } }; el.addEventListener('pointercancel', rend, true); el.addEventListener('pointerup', () => { pris = null; }, true);
     function defaut(t) { if (t === 'gra') { HO.defautOptions('g', 'perso', 'autoq', 'cadence', 'compteur', 'foule'); x.jeu('cadence'); return niveau('auto'); } if (t === 'img') x.looks.defaut(); if (t === 'son') HO.defautOptions('son'); if (t === 'jeu') { const f = O.fov; HO.defautOptions('sens', 'inverse', 'verrou', 'boutons', 'fov', 'secousse', 'calme'); x.jeu('fov', f); x.jeu('calme'); } x.sauve(); paint(); vif(); }
 
     // ---- Clavier et manette : haut et bas d'un réglage à l'autre, gauche et droite dans le réglage
