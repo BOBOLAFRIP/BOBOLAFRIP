@@ -42,7 +42,7 @@
   // Asynchrone : repos() rend la main au navigateur entre deux morceaux, sinon la page se fige une demi-seconde ou plus
   HO.buildIsland = async function (renderer, I, tex, g3, mirror, rt, repos) {
     const scene = new T3.Scene(), rand = rng(77), junk = [], add = (o) => { scene.add(o); return o; }, solid = (o) => { o.castShadow = o.receiveShadow = true; return add(o); }, time = { value: 0 }, M = new T3.Matrix4(), Q = new T3.Quaternion(), E = new T3.Euler();
-    const cube = (size, type, mip, ...objs) => { const t = new T3.WebGLCubeRenderTarget(size, { type: T3.HalfFloatType, generateMipmaps: mip, minFilter: mip ? T3.LinearMipmapLinearFilter : T3.LinearFilter }), c = new T3.CubeCamera(0.1, 6500, t), s = new T3.Scene(); objs.forEach((o) => s.add(o)); objs[0].renderOrder = -10; c.update(renderer, s); objs[0].geometry.dispose(); objs[0].material.dispose(); junk.push(t); return t; };
+    const cube = (size, type, mip, ...objs) => { const t = new T3.WebGLCubeRenderTarget(size, { type: T3.HalfFloatType, generateMipmaps: mip, depthBuffer: objs.length > 1, minFilter: mip ? T3.LinearMipmapLinearFilter : T3.LinearFilter }), c = new T3.CubeCamera(0.1, 6500, t), s = new T3.Scene(); objs.forEach((o) => s.add(o)); objs[0].renderOrder = -10; c.update(renderer, s); objs[0].geometry.dispose(); objs[0].material.dispose(); junk.push(t); return t; };
     const far = new T3.Group(); far.add(planet(), stars(rand));
     scene.background = cube(g3.ciel || 1024, 0, false, skyBox(1)).texture; const envC = cube(256, 0, true, skyBox(1), far), pm = new T3.PMREMGenerator(renderer), env = pm.fromCubemap(envC.texture); pm.dispose(); junk.push(env); scene.environment = env.texture; add(far);
     scene.fog = new T3.FogExp2(FOG, 0.00125); scene.fog.color = FOG;

@@ -9,7 +9,9 @@ body:not([data-screen=image]) #image{display:none}
 #appli{position:sticky;z-index:3;top:calc(112px + var(--st));width:max-content;height:34px;margin:0 auto -34px;padding:0 16px;border-radius:17px;background:var(--gold);color:#2a1a05;font-weight:700;line-height:34px;pointer-events:none;visibility:hidden}.appli #appli{visibility:visible}
 .o{padding:12px 0 11px;border-bottom:1px solid #fbf3e414}.o>b,.o label{display:flex;align-items:baseline;gap:10px;font-size:17px;font-weight:500;line-height:1.25;margin-bottom:8px}.o label{margin:0}
 .o em{font-style:normal;font-size:14px;font-weight:500;white-space:nowrap}.o .c1{color:#9fd8a8}.o .c2{color:var(--gold)}.o .c3{color:#ff9f78}.o .c4{color:#b9c6ff}
-#image .seg{display:flex;gap:6px}#image .seg button{flex:1 1 auto;min-width:44px;padding:8px 5px;font-size:15px;white-space:nowrap}
+#image .seg{display:flex;gap:6px}#image .seg button{flex:1 1 auto;min-width:44px;padding:8px 5px;font-size:15px;white-space:nowrap;background:#ffffff26;box-shadow:inset 0 0 0 1px #fbf3e447}
+/* Le choix en vigueur est plein et doré : gris sur gris, il passait pour un bouton désactivé */
+#image .seg button[aria-pressed=true]{background:var(--gold);color:#241603;font-weight:700;box-shadow:none}
 #image .hint{margin-top:7px;font-size:15px;line-height:1.3;text-wrap:pretty}
 /* Interrupteurs */
 #image [role=switch]{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:4px 0;background:none;text-align:left;font-size:17px;font-weight:500;line-height:1.25}#image .oui{padding:5px 0 11px}#image .oui .hint{margin-top:0}
@@ -43,6 +45,7 @@ body[data-screen=image] #tools{visibility:hidden}
 @media(max-height:480px){#quest b{display:none}.touch #magic{margin-left:-20px}.touch #ips{width:min-content;text-align:right}.touch #ips u,.touch #ips s{display:none}}@media(max-height:480px) and (max-width:739px){.touch #magic{margin-left:-24px}#stick{left:calc(14px + var(--sl))}}
 @media(max-width:339px){.touch #life{max-width:134px}#stick{left:14px}}
 @media(min-width:701px) and (max-width:900px) and (min-height:700px){.touch #magic{margin-left:-16px}.touch #boss{bottom:calc(216px*max(1,var(--tb,1)) + var(--sb))!important}}
+#loadMsg{text-wrap:balance}#load:has(button) #bar,#load:has(button) #tip{display:none}
 /* Une phrase d'alerte : mémoire, économie d'énergie, page relancée */
 #image .alerte,#avis{color:var(--gold)}#avis{padding-left:10px;border-left:3px solid var(--gold);font-size:16px;line-height:1.3;text-wrap:pretty}#testB{width:100%;background:#ffffff1c;box-shadow:inset 0 0 0 1px var(--line);font-weight:700}
 /* Test de l'appareil : un bandeau pendant la mesure, puis une carte qui tient en une capture d'écran */

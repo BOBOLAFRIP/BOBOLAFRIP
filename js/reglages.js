@@ -61,7 +61,7 @@
     const plafondB = () => { const w = innerWidth, h = innerHeight; return h > w ? (w < 340 ? 1 : w < 380 ? 1.12 : 1.25) : h > 480 ? 1.25 : Math.min(w >= 740 ? 1.25 : w < 660 ? 1.05 : 1.12, Math.floor((h - 158) / ((h > 390 ? 199 : 185) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0)) * 100) / 100); }, tailleB = () => { const m = plafondB(); document.body.style.setProperty('--tb', Math.min(O.boutons, m)); dit($('tailleT'), O.boutons > m ? `Sur cet écran, ils s’arrêtent à ${pc(m)}.` : ''); };
     addEventListener('resize', tailleB);
     // 100 % = la finesse de l'écran, quand l'appareil peut la tenir
-    const finesse = (n) => `${n.w} × ${n.h} pixels${n.part > 1.01 ? ' : plus fin que l’écran, puis réduit' : n.part > 0.985 ? ' : toute la finesse de ton écran' : ` : ${pc(n.part)} de la finesse de ton écran`}${n.borne || (n.q >= 1 && n.max < 0.985) ? ', le plus que cet appareil puisse tenir' : ''}.`;
+    const finesse = (n) => `Calculée en ${n.w} × ${n.h}${n.oW > n.w * 1.01 ? `, affichée en ${n.oW} × ${n.oH}` : ''}${n.part > 1.01 ? ' : plus fin que l’écran, puis réduit' : n.part > 0.985 ? ' : toute la finesse de ton écran' : ` : ${pc(n.part)} de la finesse de ton écran`}${n.borne || (n.q >= 1 && n.max < 0.985) ? ', le plus que cet appareil puisse tenir' : ''}.`;
     function paint() {
       const c = HO.crans(x.tier(), O.g, x.APP), perso = Object.keys(O.g).length > 0, n = x.infos(), base = nom(x.save.gfx), ici = nom(x.tier());
       for (const b of $('niv').querySelectorAll('button')) { const k = b.dataset.n; press(b, k === (perso ? 'perso' : x.save.gfx)); if (k === 'perso') b.hidden = !perso && !O.perso; }

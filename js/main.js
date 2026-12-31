@@ -2,11 +2,14 @@
 (function (HO) {
   const T3 = window.THREE, $ = (i) => document.getElementById(i), { clamp, mod } = HO, calmeSys = matchMedia('(prefers-reduced-motion:reduce)').matches, body = document.body;
   const KEY = 'hors-orbite-v1', save = { sound: true, gfx: 'auto', adv: null, time: 0 };
-  try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* stockage indisponible */ }
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { /* idem */ } };
+  // Stockage refusé ou plein : l'état de la page dans l'historique prend le relais. Il survit à une page relancée, donc la garde et les choix aussi
+  const hist = (k, v) => { try { const o = Object.assign({}, history.state); if (v === undefined) return o[k] || null; if (v === null) { if (!(k in o)) return; delete o[k]; } else o[k] = v; history.replaceState(o, ''); } catch (e) { return null; } };
+  const lis = (k) => { const h = hist(k); if (h) return h; try { return localStorage.getItem(k); } catch (e) { return null; } }, ecris = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); hist(k, null); } catch (e) { hist(k, v); } };
+  try { Object.assign(save, JSON.parse(lis(KEY) || '{}')); } catch (e) { /* sauvegarde abîmée */ }
+  const store = () => ecris(KEY, JSON.stringify(save));
   // Marque tenue à jour tant que le jeu est à l'écran : si elle est encore là au démarrage, la page est morte sans prévenir, faute de mémoire (js/puissance.js)
-  let vif = null, phase = 'charge'; const marque = (on) => { try { if (on && !fini && !document.hidden) localStorage.setItem(KEY + '-vif', JSON.stringify({ d: Date.now(), p: phase, t: built, m: poids })); else localStorage.removeItem(KEY + '-vif'); } catch (e) { /* idem */ } }; try { vif = HO.lireGarde(localStorage.getItem(KEY + '-vif'), Date.now()); } catch (e) { /* idem */ } let poids = 0; // Mo de mémoire graphique estimés
-  addEventListener('pagehide', () => marque(false)); addEventListener('pageshow', (e) => { if (e.persisted) marque(true); }); document.addEventListener('visibilitychange', () => marque(true)); setInterval(() => marque(true), 5000); let fini = false;
+  let vif = null, phase = 'charge'; const marque = (on) => ecris(KEY + '-vif', on && !fini && !document.hidden ? JSON.stringify({ d: Date.now(), p: phase, t: built, m: poids }) : null); { const propre = window.name === KEY + '-fin'; if (propre) window.name = ''; vif = propre ? null : HO.lireGarde(lis(KEY + '-vif'), Date.now()); } let poids = 0; // Mo de mémoire graphique estimés
+  addEventListener('pagehide', () => { if (hist(KEY + '-vif')) window.name = KEY + '-fin'; marque(false); /* l'historique ne se corrige plus en quittant la page : le nom de l'onglet dit que la sortie était normale */ }); addEventListener('pageshow', (e) => { if (e.persisted) marque(true); }); document.addEventListener('visibilitychange', () => marque(true)); setInterval(() => marque(true), 5000); let fini = false;
   const OPT = HO.lireOptions(save), sauve = () => { save.opt = HO.ecrireOptions(); store(); }; let calm = OPT.calme === null ? calmeSys : OPT.calme; // js/options.js
 
   // ---- Niveaux graphiques. tex = définition des textures, rt = définition du ray tracing, herbe = nombre de brins
@@ -21,9 +24,9 @@
   // Contexte perdu. En arrière-plan, le système a repris la mémoire : on relance tel quel. En jeu, elle a manqué : on relance un niveau plus bas
   let perdu = false; $('view').addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); if (perdu) return; perdu = true; ready = false; const fond = document.hidden || performance.now() - vu < 2500, p = $('loadMsg'); let seul = true;
-    if (!fond) tombe({ m: poids }); store(); if (HO.audio.sleep) HO.audio.sleep(true);
-    try { const t = +sessionStorage.getItem(KEY + '-relance') || 0; seul = Date.now() - t > 60000; sessionStorage.setItem(KEY + '-relance', Date.now()); } catch (x) { seul = false; }
-    fail(fond ? 'Le jeu redémarre, ta partie est sauvegardée.' : 'La carte graphique a manqué de mémoire. Le jeu redémarre avec une image plus légère.'); const b = document.createElement('button'); b.className = 'main'; b.textContent = 'Relancer'; b.onclick = () => location.reload(); p.after(b);
+    const bout = !fond && tombe({ m: poids }); store(); if (HO.audio.sleep) HO.audio.sleep(true);
+    try { const t = +sessionStorage.getItem(KEY + '-relance') || 0; seul = Date.now() - t > 60000; sessionStorage.setItem(KEY + '-relance', Date.now()); } catch (x) { seul = false; } if (bout) seul = false;
+    fail(fond ? (seul ? 'Le jeu redémarre, ta partie est sauvegardée.' : 'Le système a repris la carte graphique. Ta partie est sauvegardée : touche Relancer.') : bout ? BOUT : seul ? 'La carte graphique a manqué de mémoire. Le jeu redémarre avec une image plus légère.' : 'La carte graphique a encore manqué de mémoire. Touche Relancer : l’image sera plus légère.'); const b = document.createElement('button'); b.className = 'main'; b.textContent = 'Relancer'; b.onclick = () => location.reload(); p.after(b);
     const go = () => { if (document.hidden) document.addEventListener('visibilitychange', go, { once: true }); else setTimeout(() => location.reload(), 1500); }; if (seul) go(); // deux pertes en une minute : on laisse la main, pour ne pas tourner en rond
   });
   let vu = -1e9; document.addEventListener('visibilitychange', () => { if (!document.hidden) vu = performance.now(); });
@@ -46,7 +49,7 @@
   const RANG = ['low', 'mid', 'high'], auto = () => (save.gfx !== 'auto' ? save.gfx : HO.niveauAuto(APP, save, Date.now())); // js/puissance.js
   const TEL = coarse, APP = {}, crans = () => (save.chute && save.gfx === 'auto' ? save.chute.n : 0), dedans = () => [Math.max(1, innerWidth), Math.max(1, innerHeight), devicePixelRatio || 1]; // crans perdus faute de mémoire
   // Définition voulue par le joueur, sinon celle que l'appareil a tenue ces derniers jours, sinon celle que sa mesure permet
-  const q0 = () => { const t = save.tenu; return OPT.g.res || HO.depart(APP, save.gfx, tier, ...dedans(), { chute: crans(), tenu: t && t.k === save.gfx + tier && Date.now() - t.d < 6048e5 ? t.px : 0 }); };
+  const q0 = () => { const t = save.tenu; return OPT.g.res || HO.depart(APP, save.gfx, tier, ...dedans(), { chute: crans(), tenu: t && t.v === 2 && t.k === save.gfx + tier && Date.now() - t.d < 6048e5 ? t.px : 0 }); };
   // Appareil, niveaux et textures d'Auto, d'après la mesure, les chutes et les choix du joueur. À refaire quand l'un d'eux change
   function etalonne() {
     tier = HO.etalonner(APP, GFX, save, { tel: TEL, mem: navigator.deviceMemory, maxTex: renderer.capabilities.maxTextureSize, puce, modeste: modeste(), score: save.puiss && save.puiss.s, ecran: [window.screen.width, window.screen.height] }, dedans(), maxMsaa, Date.now());
@@ -54,8 +57,9 @@
   // Mémoire graphique d'un niveau à une définition donnée, en Mo
   const lourd = (t, q, g) => HO.lourdeur(APP, t, q, g || HO.effectif(GFX[t], t, OPT.g, APP), dedans(), maxMsaa);
   // La mémoire a manqué : retour en Auto, un cran plus bas que ce qui est tombé. Le mélange du joueur reste sous « Personnalisé », il peut réessayer
-  function tombe(v) {
-    if (Object.keys(OPT.g).length) OPT.perso = { b: save.gfx, g: OPT.g }; OPT.g = {}; HO.tomber(save, v, Date.now(), () => { etalonne(); return lourd(tier, q0()); }); save.opt = HO.ecrireOptions();
+  const auBout = () => !!save.chute && save.chute.n >= 3 && Date.now() - save.chute.d < 6048e5, BOUT = 'La mémoire manque encore, même avec l’image la plus légère. Ferme d’autres pages ou applications, puis relance le jeu.'; // après trois crans, ou quand le dernier n'allège plus rien, aucune relance sans un geste du joueur
+  function tombe(v) { // vrai quand il ne reste rien à alléger
+    const b = auBout(); if (Object.keys(OPT.g).length) OPT.perso = { b: save.gfx, g: OPT.g }; OPT.g = {}; HO.tomber(save, v, Date.now(), () => { etalonne(); return lourd(tier, q0()); }); save.opt = HO.ecrireOptions(); return b || (v.m > 0 && lourd(tier, q0()) > v.m * 0.88);
   }
   const regie = HO.makeRegie(); let last = performance.now(), eff, peint = 0, options = null, flux = false; // eff = réglages en vigueur : le niveau, corrigé par les choix du joueur
   const sonde = HO.makeSonde(gl), ecran = HO.makeEcran(), chrono = { d: 0 }; let essai = null, avis = '', ecoVu = false; addEventListener('pointerdown', () => ecran.neuf(), { once: true, capture: true }); /* une page intégrée ailleurs tourne à 30 images/s tant qu'on ne l'a pas touchée */ // travail d'une image, cadence de l'écran, test de l'appareil, phrase du menu
@@ -65,13 +69,14 @@
   let avait = false, paire = false; const mirP = new T3.Vector3(), mirQ = new T3.Quaternion(); // reflet de l'eau : point de vue du dernier rendu
   // Place laissée par les boutons : téléphone debout, le pilote et la visée remontent au-dessus de la barre ; les repères restent dans la zone libre
   let vise = 0, basR = -0.78, carteX = 1e4, carteY = 0, infoX = 0, infoY = 0, nHud = 0; function cadre() { const w = innerWidth, h = innerHeight, r = $('magic').getBoundingClientRect(), m = $('mapB').getBoundingClientRect(); if (!r.height) return; vise = coarse && w <= 700 && h > w ? clamp(0.5 - 0.66 * r.top / h, 0, 0.2) : 0; basR = Math.max(-0.78, 1 - 2 * (r.top - 6) / h); carteX = m.left - 26; carteY = m.bottom + 46; const n = $('info').getBoundingClientRect(); infoX = n.left + Math.max($('goal').offsetWidth, $('quest').offsetWidth, 140) + 16; infoY = n.bottom + 46; HO.basR = coarse ? basR : -0.9; const B = $('boss'), bt = Math.max(m.bottom, n.bottom) + 8; B.style.top = vise ? `${bt}px` : ''; $('msg').style.top = vise && B.className ? `${bt + 40}px` : vise && infoY > 222 ? `${infoY - 38}px` : ''; $('dot').style.top = `${(0.5 - vise) * 100}%`; }
-  const finesse = (q) => HO.finesse(APP, ...dedans(), q);
+  const finesse = (q) => HO.finesse(APP, ...dedans(), q); let pxCalc = 0, note = 0; // pixels calculés, qui ne sont pas toujours ceux affichés
   function size() {
     eff = HO.effectif(GFX[tier], tier, OPT.g, APP); cadre(); post.petit = TEL && !APP.fort; post.leger = tier === 'low'; if (looks) looks.apply();
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), g = eff, r = finesse(quality), // au-delà de 6 millions de pixels, un écran 4K coûterait plus d'un gigaoctet
       ms = HO.echantillons(APP, w * h * r * r, devicePixelRatio || 1, g.msaa, maxMsaa), W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
-    const [oW, oH] = post.sortie(w, h, r); renderer.setPixelRatio(1); renderer.setSize(oW, oH, false); post.size(W, H, ms, g.vol, g.brume, oW, oH); mirror.size(W * g.eau, H * g.eau); avait = false; rt.size(W, H, g.rt); camera.aspect = w / h; camera.updateProjectionMatrix(); redraw = true; poids = lourd(tier, quality, g); baseQ = TEL ? HO.base(APP, ...dedans()) : 0;
+    const cv = $('view'), [oW, oH] = HO.affiche(APP, tier, w, h, devicePixelRatio || 1, r), neuve = cv.width !== oW || cv.height !== oH; pxCalc = W * H; if (neuve) { renderer.setPixelRatio(1); renderer.setSize(oW, oH, false); } /* même taille : on n'y touche pas, le navigateur l'effacerait */ post.size(W, H, ms, g.vol, g.brume, oW, oH); mirror.size(W * g.eau, H * g.eau); avait = false; rt.size(W, H, g.rt); camera.aspect = w / h; camera.updateProjectionMatrix(); redraw = true; poids = lourd(tier, quality, g); baseQ = TEL ? HO.base(APP, ...dedans()) : 0;
     if (world) { world.regle(g); world.shadows(g.ombres, g.demi); if (!sparks) sparks = HO.makeParticles(world.scene, HO.CRANS.parts[2].parts); sparks.taille(g.parts); if (ruin) ruin.use(sparks); }
+    if (poids !== note) { note = poids; if (ready) marque(true); } return neuve; // un choix lourd se marque aussitôt : la page peut tomber dans la seconde
   }
 
   // ---- Construction de l'île
@@ -81,6 +86,7 @@
   // Un seul chargement à la fois : un changement de qualité pendant l'attente relance à la fin
   let loading = null; function load() { if (!loading) loading = (async () => { await calibrer(); do await build(); while (vieux()); })().finally(() => { loading = null; }); return loading; }
   // Avant le premier monde : une seconde pour mesurer la carte graphique, puis le niveau et la définition qui lui vont. Mesure gardée un mois ; page cachée : on verra au retour
+  const patiente = () => new Promise((r) => { const m = $('loadMsg'), b = document.createElement('button'), t = m.textContent; fini = true; marque(false); m.textContent = BOUT; b.className = 'main'; b.textContent = 'Relancer'; b.onclick = () => { fini = false; b.remove(); m.textContent = t; r(); }; m.after(b); }); // rien n'est chargé tant que le joueur n'a pas touché le bouton
   let calibre = false; const attend = (ms) => new Promise((r) => setTimeout(r, ms));
   async function calibrer() {
     if (calibre) return; calibre = true; const p = save.puiss, now = Date.now(), sonne = vif && vif.p === 'sonde';
@@ -90,16 +96,17 @@
       let s = await HO.sonderGPU(gl); renderer.resetState(); if (s && p && p.g === puce) s = Math.max(s, Math.round(p.s * 0.8)); // appareil chaud ou en économie d'énergie : la note d'avant compte encore
       if (s) { save.puiss = { v: 1, s, c: HO.classe(s), d: now, g: puce, e: lent }; etalonne(); if (!(p && p.v) && APP.classe > 1) { delete save.plafond; const k = 1.5 / HO.base(APP, ...dedans()); for (const g of [OPT.g, OPT.perso && OPT.perso.g]) if (g && g.res && k < 1) g.res = g.res < 1 ? Math.max(0.5, Math.round(g.res * k * 20) / 20) : 1; save.opt = HO.ecrireOptions(); } } // un plafond des anciennes règles ne retient pas un appareil puissant ; 100 % y valait 1,5 pixel par point : la définition choisie garde ses pixels
     }
-    phase = 'charge'; etalonne(); if (vif && !sonne) { tombe(vif); avis = 'La mémoire a manqué et la page s’est relancée : l’image est un cran plus légère, tu peux la remonter dans Options.'; } vif = null; quality = q0(); poids = lourd(tier, quality); store(); marque(true);
+    phase = 'charge'; etalonne(); const bout = vif && !sonne && tombe(vif); vif = null; if (save.chute && !save.chute.vu && save.gfx === 'auto') avis = 'La mémoire a manqué et la page s’est relancée : l’image est plus légère, tu peux la remonter dans Options.'; quality = q0(); poids = lourd(tier, quality); store(); if (bout) await patiente(); marque(true);
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden || screen !== 'menu' || save.puiss || !ready || loading) return; calibre = ready = false; show('load'); calibrer().then(() => { if (vieux() || HO.effectif(GFX[tier], tier, OPT.g, APP).tex !== peint) return load(); size(); regie.neuf(); last = performance.now(); ready = true; toMenu(); }).catch(oops); }); // la page s'était chargée cachée
   const barre = document.querySelector('#bar u'), avance = (k) => { barre.style.width = `${deja + k * (1 - deja / 100)}%`; }, etape = (k) => { if (k) avance(k); return new Promise((r) => setTimeout(r, 0)); }; // rend la main entre deux gros morceaux : la barre avance et le navigateur ne croit pas la page figée
+  function maigre(t) { if (!t || t.size >= Math.min(1792, peint >> 1, renderer.capabilities.maxTextureSize)) return; avis = 'La mémoire manque pour ces textures : elles restent moins fines que demandé.'; $('avis').textContent = avis; $('avis').hidden = false; if (options && options.paused) say(avis, 5); } // jamais moins que le choix du joueur sans le dire
   let rendu = 0; const repos = (k) => (performance.now() - rendu < 24 ? 0 : etape(k).then(() => { rendu = performance.now(); })); // ne rend la main que si le morceau a duré
   let deja = 40; // part de la barre déjà remplie par le téléchargement (index.html), au premier chargement seulement
   async function build() {
     eff = HO.effectif(GFX[tier], tier, OPT.g, APP); const g = Object.assign({ places: TEL && !APP.fort ? 31000 : 42000 }, eff), relief = TEL && !APP.fort ? Math.min(2048, g.tex) : g.tex, id = tier; peint = g.tex; built = id; fortB = APP.fort; ready = false; show('load'); $('loadMsg').textContent = 'Peinture des quatorze matières…';
     await new Promise((r) => setTimeout(r, 40)); if (world) { if (folk) folk.dispose(); folk = null; if (engins) { engins.dispose(); passants.dispose(); } engins = passants = null; rt.uniforms.rtH.value = rt.uniforms.rtSky.value = null; /* sinon l'ancien sol serait renvoyé à la carte graphique */ world.dispose(); if (sparks) sparks.dispose(); sparks = null; world = null; foes.clear(); shotM.length = waveM.length = 0; }
-    const tex = await HO.paint4k(renderer, g.tex, relief, (k) => avance(k * 85)); $('loadMsg').textContent = 'Le continent sort des nuages…'; await new Promise((r) => setTimeout(r, 40));
+    const tex = await HO.paint4k(renderer, g.tex, relief, (k) => avance(k * 85)); maigre(tex); $('loadMsg').textContent = 'Le continent sort des nuages…'; await new Promise((r) => setTimeout(r, 40));
     HO.leger = !TEL || APP.fort ? 0 : id === 'low' ? 2 : 1; world = await HO.buildIsland(renderer, I, tex, g, mirror, rt, repos); await etape(86);
     await HO.loadCast(renderer, tex, rt); await etape(87); hero = HO.makePerson({ cloth: '#a89c86', plate: '#b8501c', glow: '#5fe6ff', scarf: '#c22f2a' }); await repos(); orso = HO.makePerson({ npc: true, cloth: '#6d5230', plate: '#8a7a55', glow: '#ffb84d' }); world.scene.add(hero.root, hero.scarf, hero.fx, orso.root); await etape(88); hero.who.floor = (x, y, z) => HO.floorAt(G, x, z, y)[0]; ruin = HO.makeRuin(world, I, g, calm); ruin.arms(hero.sword.forge); hero.sword.forge(1); await etape(89); for (const k of ['drone', 'boss']) { const m = HO.reserveFoe(k); m.root.visible = false; world.scene.add(m.root); } /* modèles cachés : leurs shaders sont prêts avant le premier combat */
     await etape(90); beasts = HO.makeBeasts(world, I, g); HO.faunaMax(G, beasts.Q.max);
@@ -214,7 +221,7 @@
   $('rideB').innerHTML = IC.ride + '<kbd>V</kbd>'; $('armsB').innerHTML = IC.arms;
   let sure = 0; function toMenu() { const old = save.adv && (save.adv.met || save.adv.done); $('go').textContent = old ? 'Continuer' : 'Partir à l’aventure'; $('fresh').hidden = !old; $('fresh').textContent = 'Nouvelle partie'; sure = 0; $('avis').textContent = avis; $('avis').hidden = !avis; options.paint(); hushTalk(); parure.range(); if (ruin && (G.sand || G.broken || I.edited.size)) { G = HO.newAdventure(I, save.adv); rebuild(); } show('menu'); free(); if (hero) hero.reset(); body.classList.remove('sand'); }
   function rebuild() { ruin.reset(G.dirty); G.dirty = null; hero.reset(); folk.reset(); settle(); }
-  function play(sand, at) { avis = ''; sand = sand === true; setPage(0); const id = G.sand; G = HO.newAdventure(I, sand ? null : save.adv, sand); if (at) stay(at); parure.neuf(at); rebuild(); body.classList.toggle('sand', sand); clear(); foes.forEach((m) => { world.scene.remove(m.root); HO.freeFoe(m); }); foes.clear(); cam.yaw = G.p.face; cam.pitch = 0.22; cam.init = false; rt.cut(); hero.scarf.pts = null; lifeKey = ''; keys.clear(); show('play'); HO.audio.sleep(false); last = performance.now(); if (document.activeElement) document.activeElement.blur(); say(sand ? (id ? 'Le monde est rebâti' : 'Casse tout ce que tu veux') : HO.PLACE_NAMES[G.check], 2.4); }
+  function play(sand, at) { avis = ''; if (save.chute) save.chute.vu = 1; sand = sand === true; setPage(0); const id = G.sand; G = HO.newAdventure(I, sand ? null : save.adv, sand); if (at) stay(at); parure.neuf(at); rebuild(); body.classList.toggle('sand', sand); clear(); foes.forEach((m) => { world.scene.remove(m.root); HO.freeFoe(m); }); foes.clear(); cam.yaw = G.p.face; cam.pitch = 0.22; cam.init = false; rt.cut(); hero.scarf.pts = null; lifeKey = ''; keys.clear(); show('play'); HO.audio.sleep(false); last = performance.now(); if (document.activeElement) document.activeElement.blur(); say(sand ? (id ? 'Le monde est rebâti' : 'Casse tout ce que tu veux') : HO.PLACE_NAMES[G.check], 2.4); }
   // Rebâtir laisse le pilote où il est, avec son arme, sauf s'il flottait au-dessus du vide
   function stay(o) { const p = G.p, y = HO.floorAt(G, o.x, o.z, Math.max(o.y, I.height(o.x, o.z)) + 0.5)[0]; if (y < -100) return; Object.assign(p, { x: o.x, y, z: o.z, face: o.face, wep: o.wep, sel: o.sel, lx: o.x, ly: y, lz: o.z }); }
   // Fin de l'aventure : ce qu'on a fait, habitants compris
@@ -240,7 +247,7 @@
     niveau(id, g) { save.gfx = id; OPT.g = g; for (const k of ['plafond', 'chute', 'tenu', 'haut']) delete save[k]; avis = ''; $('avis').hidden = true; etalonne(); this.regler('niveau'); sauve(); },
     regler(k) { if (k === 'res' || k === 'niveau') quality = q0(); regie.neuf(); if (!world) return; size(); flux = true; if (rt.on) { const p = G.p; world.rays(p.x, p.z, true); rt.cut(); } },
     jeu(k, avant) { if (k === 'fov' && options.paused) camera.fov += OPT.fov - avant; if (k === 'calme') { calm = OPT.calme === null ? calmeSys : OPT.calme; looks.apply(); } if (k === 'cadence' || k === 'autoq') regie.neuf(); $('ips').hidden = !OPT.compteur; },
-    infos: (q) => { const v = q || quality, f = finesse(v), g = eff || HO.effectif(GFX[tier], tier, OPT.g, APP), d = devicePixelRatio || 1; return { q: v, w: Math.round(innerWidth * f), h: Math.round(innerHeight * f), g, fov: innerWidth < innerHeight ? 68 : 56, part: f / d, borne: v > 1 && f < HO.base(APP, ...dedans()) * v - 0.01, max: HO.base(APP, ...dedans()) / d, mem: lourd(tier, v, g), eco: ecran.eco, chute: crans() }; },
+    infos: (q) => { const v = q || quality, f = finesse(v), g = eff || HO.effectif(GFX[tier], tier, OPT.g, APP), d = devicePixelRatio || 1; const [oW, oH] = HO.affiche(APP, tier, ...dedans(), f); return { q: v, w: Math.round(innerWidth * f), h: Math.round(innerHeight * f), oW, oH, g, fov: innerWidth < innerHeight ? 68 : 56, part: f / d, borne: v > 1 && f < HO.base(APP, ...dedans()) * v - 0.01, max: HO.base(APP, ...dedans()) / d, mem: lourd(tier, v, g), eco: ecran.eco, chute: crans() }; },
     essai: (de, fin) => essai.lance(de, fin),
     reveil: (on) => HO.audio.sleep(!on), muet: () => sound(), ouvre: () => { texAvant = eff.tex; },
     async ferme(de) { redraw = true; if (de === 'menu' && vieux()) return load().catch(oops); if (eff.tex !== texAvant && eff.tex !== peint) await repeindre().catch(oops); if (!perdu) show(de); },
@@ -248,10 +255,10 @@
   // Autre définition des matières sans toucher à la partie en cours : le monde attend, la barre avance, puis on revient à l'écran d'avant
   async function repeindre() {
     ready = false; barre.style.width = '0'; $('loadMsg').textContent = 'Peinture des quatorze matières…'; show('load'); await etape(0); await new Promise((r) => setTimeout(r, 40));
-    peint = eff.tex; await HO.repeint(renderer, eff.tex, TEL && !APP.fort ? Math.min(2048, eff.tex) : eff.tex, (k) => avance(k * 100)); last = performance.now(); regie.neuf(); redraw = true; ready = true;
+    peint = eff.tex; maigre(await HO.repeint(renderer, eff.tex, TEL && !APP.fort ? Math.min(2048, eff.tex) : eff.tex, (k) => avance(k * 100))); last = performance.now(); regie.neuf(); redraw = true; ready = true;
   }
   // Compteur : moyenne sur une demi-seconde des images vraiment dessinées
-  let nIps = 0, tIps = 0; const cadence = HO.makeCadence(); function compte(raw) { if (!OPT.compteur || screen !== 'play') { nIps = tIps = 0; return; } nIps++; tIps += raw; if (tIps < 0.5) return; const c = $('view'), m = tIps / nIps; $('ips').innerHTML = `${Math.round(1 / m)}\u00a0image${m < 0.67 ? 's' : ''}/s<s> ·</s> ${m < 0.01 ? (m * 1000).toFixed(1).replace('.', ',') : Math.round(m * 1000)}\u00a0ms<u> · ${c.width} × ${c.height}</u>`; nIps = tIps = 0; }
+  let nIps = 0, tIps = 0; const cadence = HO.makeCadence(); function compte(raw) { if (!OPT.compteur || screen !== 'play') { nIps = tIps = 0; return; } nIps++; tIps += raw; if (tIps < 0.5) return; const m = tIps / nIps, n = options.infosEssai(); $('ips').innerHTML = `${Math.round(1 / m)}\u00a0image${m < 0.67 ? 's' : ''}/s<s> ·</s> ${m < 0.01 ? (m * 1000).toFixed(1).replace('.', ',') : Math.round(m * 1000)}\u00a0ms<u> · ${n.w} × ${n.h}</u>`; nIps = tIps = 0; }
 
   const parure = HO.makeParure({ G: () => G, save, store, cam, get calme() { return calm; }, tactile: () => coarse, burst: (...a) => burst(...a) });
   cadenas = HO.makeCadenas({ G: () => G, hit, held, save, store, parure, get calme() { return calm; }, tactile: () => coarse, playing, get talk() { return talk; } });
@@ -384,13 +391,13 @@
     const t0 = performance.now(), cap = OPT.cadence ? 1 / OPT.cadence : 0; tick(clamp(lisse(raw), 0, 0.05)); sonde.image(t0, quality < 1 || tier !== 'high' ? 400 : 2000); ecran.image(raw, sonde.travail, cap); if (ecran.eco !== ecoVu) { ecoVu = ecran.eco; if (screen === 'image') options.paint(); } if (voyage.image(raw, () => world.stream(camera.position, G.p.x, G.p.z, 24))) return; /* sous le voile, une image longue ne dit rien de l'appareil */ if (raw < (OPT.cadence === 30 ? 0.04 : 0.03)) paintAtlas(1); if (!OPT.autoq) return;
     const auto = save.gfx === 'auto', b = baseQ, c = regie.image(raw, { tier, q: quality, auto, fixe: OPT.g.res !== undefined, cap, travail: sonde.prend(), eco: ecran.eco, max: !playing() ? 0 : crans() ? 0.8 : 1, min: b ? (tier === 'low' ? 0.75 : APP.fort ? 1.2 : 0.9) / b : 0, depart: b ? Math.min(1, 1.275 / b) : 0, monte: auto && tier !== 'high' && !save.chute && !save.haut && !APP.modeste && !(save.plafond && save.plafond.n > 1) ? RANG[RANG.indexOf(tier) + 1] : '' }); if (!c) return; // js/regie.js décide, ici on applique
     if (c.monte) { save.haut = c.monte; if (save.plafond) save.plafond.d = 0; store(); if (playing()) say(`Ton appareil a de la marge : qualité ${GFX[c.monte].name} au retour au menu`, 4); return; }
-    quality = c.q; if (c.tier === tier) { size(); tient(); return; }
+    quality = c.q; const refaire = () => { if (size()) draw(0); }; /* une image affichée d'une autre taille s'efface : on la redessine avant qu'elle ne se voie */ if (c.tier === tier) { refaire(); tient(); return; }
     tier = c.tier; delete save.haut; save.plafond = { t: tier, d: Date.now(), n: ((save.plafond && save.plafond.n) || 0) + 1 }; store();
     if (screen === 'menu') return void load().catch(oops); // au menu, on rebâtit tout au bon niveau ; en jeu, on allège sur place et le reste attend le retour au menu
-    size();
+    refaire();
   }
   // La définition tenue est retenue une semaine : la prochaine visite part de là
-  function tient() { const c = $('view'); save.tenu = { k: save.gfx + tier, px: c.width * c.height, d: Date.now() }; store(); }
+  function tient() { save.tenu = { v: 2, k: save.gfx + tier, px: pxCalc, d: Date.now() }; store(); }
   let rs = 0; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { size(); if (options && screen === 'image') { options.paint(); options.vif(); } }, 120); }); /* une rotation envoie une rafale d'événements : un seul changement de tampons */ const oops = (e) => { if (perdu) return; console.error(e); fail(window.COUPE ? 'Un fichier n’a pas pu être téléchargé. Vérifie ta connexion, puis recharge la page.' : 'Le décor n’a pas pu se charger. Recharge la page pour réessayer.'); };
   HO.debug = { get G() { return G; }, camera, get hero() { return hero; }, get orso() { return orso; }, npc, get foes() { return foes; }, get cam() { return cam; }, get world() { return world; }, get screen() { return screen; }, get quality() { return `${tier} ${quality.toFixed(2)}`; }, get info() { return renderer.info; }, stick, keys, hit, held, play, overlay, get options() { return options; }, get eff() { return eff; }, regie, setPage, pickSite, paintAtlas, get ruin() { return ruin; }, get beasts() { return beasts; }, get engins() { return engins; }, get passants() { return passants; }, follow, aim, rt, post, looks, mirror, draw, tick, I, APP, save, sonde, ecran, get essai() { return essai; }, get poids() { return poids; } };
   essai = HO.makeEssai({ gl, camera, renderer, chrono, ecran, APP, OPT, save, puce, show, blocked, tier: () => tier, nom: (t) => GFX[t].name, eff: () => eff, infos: () => options.infosEssai(), qualite: () => quality, tick, calme: () => calm, pret: async (de) => { if (de === 'menu' && vieux()) await load(); else if (eff.tex !== peint) await repeindre(); }, G: () => G, feu: I.fire, lieu: (x, z) => { let b = null, d = 260; for (const s of I.sites) { const e = Math.hypot(s.x - x, s.z - z); if (e < d) { d = e; b = s; } } return b ? b.name : ''; }, sol: (x, z) => I.height(x, z), regie, options: () => options });

@@ -42,18 +42,18 @@
   // o = { tel, mem: gigaoctets annoncés ou undefined, maxTex, puce, modeste, score, ecran: [largeur, hauteur] }. fort = un téléphone ou une tablette qui a droit à tout
   HO.appareil = (o) => {
     const e = o.ecran || [0, 0], pomme = o.tel && /Apple/.test(o.puce || ''), min = pomme ? POMMES[Math.min(...e) + 'x' + Math.max(...e)] || 0 : 0; let c = HO.classe(o.score); if (o.modeste) c = Math.min(c, 1); else if (min) c = Math.max(c, min);
-    const mem = o.mem || (!o.tel ? 8 : min || c >= 4 ? 8 : c >= 3 ? 6 : 4), fort = o.tel && c >= 3 && mem >= 6; return { tel: !!o.tel, mem, maxTex: o.maxTex, score: o.score || 0, classe: c, fort, tout: fort, modeste: !!o.modeste, budget: fort ? (c >= 4 && mem >= 8 ? 1900 : 1000) : o.tel ? 700 : Infinity }; // budget de mémoire graphique que le mode Auto s'autorise, en Mo
+    const mem = o.mem || (!o.tel ? 8 : min || c >= 4 ? 8 : c >= 3 ? 6 : 4), fort = o.tel && c >= 3 && mem >= 6; return { tel: !!o.tel, mem, maxTex: o.maxTex, score: o.score || 0, classe: c, fort, tout: fort, modeste: !!o.modeste, budget: fort ? (c >= 4 && mem >= 8 ? 1900 : mem >= 8 ? 1150 : 900) : o.tel ? 700 : Infinity }; // budget de mémoire graphique que le mode Auto s'autorise, en Mo
   };
 
   // ---- Définition. 100 % = la finesse de l'écran sur un appareil puissant ; un appareil faible ou inconnu garde l'ancienne limite
   HO.base = (app, w, h, dpr) => Math.min(Math.min(dpr || 1, !app.tel ? 2 : app.fort ? 4 : app.classe === 2 ? 2 : 1.5), Math.sqrt(6e6 / (w * h)));
   HO.finesse = (app, w, h, dpr, q) => { const b = HO.base(app, w, h, dpr); return Math.max(0.1, Math.min(b * q, Math.max(b * Math.min(q, 1), Math.sqrt((!app.tel ? 8.3e6 : app.fort ? 6e6 : 3.6e6) / (w * h))))); }; // au-dessus de 100 %, la mémoire de l'appareil borne le gain
-  // Part de 100 % par où commencer. Un pixel en Maximum coûte environ 1,7 fois un pixel en Moyen (compté, pas mesuré sur un vrai appareil)
-  const COUT = { low: 0.4, mid: 0.6, high: 1 };
+  // Part de 100 % par où commencer. Un pixel en Moyen coûte 0,7 à 0,8 fois un pixel en Maximum (rendu logiciel, forêt, ville et lac ; pas mesuré sur un vrai appareil)
+  const COUT = { low: 0.4, mid: 0.7, high: 1 };
   HO.depart = (app, gfx, tier, w, h, dpr, o) => {
     if (!app.tel) return 1; const b = HO.base(app, w, h, dpr), plein = w * h * b * b, part = (px) => clamp(Math.sqrt(px / plein), 0.3, 1), k = o && o.chute === 1 ? 0.7 : 1; if (o && o.tenu > 0) return part(o.tenu * k);
     if (app.classe < 2) return 0.85 * Math.sqrt(k); if (gfx === 'high' && app.fort) return 1; // « Maximum » demandé à la main : on part de la finesse de l'écran, la qualité automatique redescend si besoin
-    return part(clamp(app.score * 1800, app.fort ? (app.classe > 3 ? 4e6 : 1.9e6) : 0.8e6, 6e6) / COUT[tier] * k);
+    return part(clamp(app.score * 2100, app.fort ? (app.classe > 3 ? 4.4e6 : 2.2e6) : 0.8e6, 6e6) / COUT[tier] * k);
   };
   // Sur un écran très fin, deux échantillons par pixel suffisent, et la mémoire est divisée par deux
   HO.echantillons = (app, px, dpr, veut, max) => Math.min(veut, max, px > 3.6e6 || (app.tel && dpr >= 2 && px > 1.5e6) ? 2 : 4);
@@ -63,14 +63,18 @@
     if (r(o.haut) > r(t) && !app.modeste) t = o.haut; if (c && r(c.t) >= 0 && now - c.d < Math.min(7, c.n ? 2 * c.n - 1 : 7) * JOUR && r(c.t) < r(t)) t = c.t; if (n >= 3) return 'low'; if (n === 2) return RANG[Math.max(0, r(t) - 1)]; return t;
   };
 
-  // ---- Mémoire graphique estimée, en Mo. Constantes relevées en comptant chaque texture, tampon et modèle créés par le jeu (rendu logiciel) ; l'image à l'écran compte triple
+  // Image affichée [largeur, hauteur] pour un calcul à r pixels par point (HO.sortie, js/gpu.js). Un appareil puissant garde la finesse de son écran tant que le calcul en fournit la moitié dans chaque sens ;
+  // le Léger se passe de l'agrandissement
+  HO.affiche = (app, t, w, h, d, r) => { const fin = app.tel ? app.fort : !app.modeste; return t === 'low' ? [w, h].map((x) => Math.max(2, Math.round(x * r))) : HO.sortie(w, h, r, d, fin ? 0.5 : 0.6, fin ? 8.4e6 : 6e6); };
+
+  // ---- Mémoire graphique estimée, en Mo. Constantes relevées en comptant chaque texture, tampon et modèle créés par le jeu (rendu logiciel). w × h = image calculée ; o.sortie = pixels affichés, qui comptent triple
   HO.memoire = (g, w, h, ms, o) => {
-    const px = w * h, n = Math.min(1792, g.tex >> 1), cote = 1 << Math.ceil(Math.log2(g.ombres || 1)); // g = réglages en vigueur
-    const par = 12 + 12 * (ms > 1 ? ms : 0) + 12 + (o.smaa ? 12 : 4) + 2.67 + 4 + 4 + 16 * (g.vol ? g.brume * g.brume : 0.06) + 32 * (g.rt || 0) * (g.rt || 0) + 12.7 * g.eau * g.eau + 12;
-    return Math.round((px * par + n * n * 4 * 1.334 * 28 + (o.ciel || 1024) ** 2 * 50 + (g.ombres ? cote * cote * 6 : 0)) / 1e6 + [330, 280, 235][o.leger || 0]);
+    const px = w * h, n = Math.min(1792, g.tex >> 1), m = Math.min(1792, (o.relief || g.tex) >> 1), cote = 1 << Math.ceil(Math.log2(g.ombres || 1)), sortie = o.sortie || px, part = (k) => Math.min(k * k * px, HO.BUDGET || 5.2e5); // g = réglages en vigueur ; part : cibles réduites, plafonnées par js/gpu.js
+    const par = 8 + 8 * (ms > 1 ? ms : 0) + 4 + (o.smaa ? 12 : 4) + (sortie > px * 1.01 ? 4 : 0) + 2.67 + 4; // image et profondeur, échantillons, image assemblée, anticrénelage, agrandissement, halo, flou lointain
+    return Math.round((px * par + 8 * part(0.5) + (g.vol ? 16 * part(g.brume) : g.rayons ? px : 0) + 32 * part(g.rt || 0) + 7.4 * part(g.eau) + sortie * 12 + (n * n + m * m) * 4 * 1.334 * 14 + (o.ciel || 1024) ** 2 * 48 + (g.ombres ? cote * cote * 4 : 0)) / 1e6 + [300, 245, 170][o.leger || 0]);
   };
 
-  HO.lourdeur = (app, t, q, g, [w, h, d], msaa) => { const f = HO.finesse(app, w, h, d, q), leger = app.tel && !app.fort; return HO.memoire(g, w * f, h * f, HO.echantillons(app, w * h * f * f, d, g.msaa, msaa), { smaa: !leger && t !== 'low', ciel: g.ciel, leger: !leger ? 0 : t === 'low' ? 2 : 1 }); };
+  HO.lourdeur = (app, t, q, g, [w, h, d], msaa) => { const f = HO.finesse(app, w, h, d, q), leger = app.tel && !app.fort, s = HO.affiche(app, t, w, h, d, f); return HO.memoire(g, w * f, h * f, HO.echantillons(app, w * h * f * f, d, g.msaa, msaa), { smaa: !leger && t !== 'low', sortie: s[0] * s[1], relief: leger ? Math.min(2048, g.tex) : g.tex, ciel: g.ciel, leger: !leger ? 0 : t === 'low' ? 2 : 1 }); };
 
   // ---- Tout assembler : remplit app, ajuste les lignes des niveaux et renvoie le niveau en vigueur. o = ce que l'on sait de l'appareil (voir HO.appareil), vue = [largeur, hauteur, DPR]
   HO.etalonner = (app, GFX, save, o, vue, msaa, now) => {
@@ -106,12 +110,12 @@
     if (m.eco && plus < 18) return { limite: 'économie d’énergie', txt: 'Coupe le mode économie d’énergie de ton appareil (Réglages, Batterie), puis refais le test.', regl: null };
     if (i < P * 1.2 || (m.cap && i < 1000 / m.cap * 1.15)) {
       const k = P * 0.8 / Math.max(m.gpu, 0.5), limite = m.cap && i > 900 / m.cap ? `limite choisie (${m.cap} images/s)` : 'limite de l’écran';
-      if (m.js < P * 0.7) { if (m.tier !== 'high' && !m.modeste && k > (m.fort === false ? 2.4 : 1.8)) { const t = m.tier === 'low' ? 'mid' : 'high'; return { limite, txt: `Il reste de la marge : passe en ${NOM[t]}.`, regl: { gfx: t } }; } const r = res(Math.min(1, m.q * Math.sqrt(k))); if (m.q < 0.97 && r > m.q + 0.04) return { limite, txt: `Il reste de la marge : monte la résolution à ${pc(r)}.`, regl: { res: r } }; }
+      if (m.js < P * 0.7) { if (m.tier !== 'high' && !m.modeste && k > (m.fort === false ? 2.4 : 1.8)) { const t = m.tier === 'low' ? 'mid' : 'high', r = res(m.q * Math.sqrt(k / 1.7)); return r > 0.96 ? { limite, txt: `Il reste de la marge : passe en ${NOM[t]}.`, regl: { gfx: t } } : { limite, txt: `Il reste de la marge : passe en ${NOM[t]}, à ${pc(r)} de résolution.`, regl: { gfx: t, res: r } }; } const r = res(Math.min(1, m.q * Math.sqrt(k))); if (m.q < 0.97 && r > m.q + 0.04) return { limite, txt: `Il reste de la marge : monte la résolution à ${pc(r)}.`, regl: { res: r } }; }
       return { limite, txt: 'Rien à changer : c’est le bon réglage pour ton appareil.', regl: null };
     }
     if (m.js > m.gpu) { if (m.foule > 0) return { limite: 'processeur', txt: 'Le calcul prend trop de temps : réduis la foule.', regl: { foule: m.foule > 1 ? 1 : 0 } }; if (m.vue > 0) return { limite: 'processeur', txt: 'Le calcul prend trop de temps : raccourcis la distance de vue.', regl: { vue: m.vue - 1 } }; return { limite: 'processeur', txt: 'Tout est déjà au plus léger pour le processeur.', regl: null }; }
     const k = P * 0.88 / m.gpu, r = m.q * Math.sqrt(k); if (r >= 0.5 && r < m.q - 0.03) return { limite: 'carte graphique', txt: `Le dessin prend trop de temps : baisse la résolution à ${pc(Math.floor(r * 20) / 20)}.`, regl: { res: Math.floor(r * 20) / 20 } };
     if (r >= m.q - 0.03) return { limite: 'carte graphique', txt: 'À la limite, mais jouable : rien à changer.', regl: null };
-    return dessous ? { limite: 'carte graphique', txt: `Le dessin prend trop de temps : passe en ${NOM[dessous]}.`, regl: { gfx: dessous, res: res(r / 0.77) } } : { limite: 'carte graphique', txt: 'Le dessin prend trop de temps : baisse la résolution à 50 %.', regl: m.q > 0.52 ? { res: 0.5 } : null };
+    return dessous ? { limite: 'carte graphique', txt: `Le dessin prend trop de temps : passe en ${NOM[dessous]}, à ${pc(res(r / 0.77))} de résolution.`, regl: { gfx: dessous, res: res(r / 0.77) } } : { limite: 'carte graphique', txt: 'Le dessin prend trop de temps : baisse la résolution à 50 %.', regl: m.q > 0.52 ? { res: 0.5 } : null };
   };
 })(typeof window === 'undefined' ? (globalThis.HO = globalThis.HO || {}) : (window.HO = window.HO || {}));

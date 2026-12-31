@@ -1,5 +1,5 @@
 // Options : mélange niveau + choix du joueur, bornes, vieilles sauvegardes, limite d'images par seconde et qualité automatique.
-require('../js/options.js'); require('../js/regie.js'); const HO = globalThis.HO, assert = require('assert'), fs = require('fs'), path = require('path'), src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
+global.window = global; window.THREE = require('../vendor/three.min.js'); require('../js/options.js'); require('../js/gpu.js'); require('../js/regie.js'); const HO = globalThis.HO, assert = require('assert'), fs = require('fs'), path = require('path'), src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 const PC = { tel: false, mem: 8, maxTex: 16384 }, TEL = { tel: true, mem: 4, maxTex: 8192 }, VIEUX = { tel: true, mem: 2, maxTex: 4096 };
 const GFX = new Function('return ' + src('js/main.js').match(/const GFX = (\{[\s\S]*?\} \});/)[1].replace(/\};?$/, '}'))();
 
@@ -31,7 +31,9 @@ require('../js/puissance.js'); const APPLE = { tel: true, puce: 'Apple GPU', max
 // Auto retient des textures plus légères si la mémoire le demande, et le joueur garde le droit de choisir au-dessus
 { const a = { ...fait({ score: 1250, ecran: [430, 932] }), texA: 1 }; assert.strictEqual(HO.crans('high', {}, a).tex, 1); assert.deepStrictEqual(HO.choisir('high', {}, 'tex', 2, a), { tex: 2 }); assert.strictEqual(HO.crans('high', { tex: 2 }, a).tex, 2); assert.deepStrictEqual(HO.choisir('high', { tex: 2 }, 'tex', 1, a), {}); }
 // Mémoire estimée contre mémoire comptée dans le jeu (textures, tampons et modèles créés, plus l'image à l'écran), à 8 % près
-for (const [t, w, h, ms, o, vu] of [['mid', 548, 1188, 2, { ciel: 768, leger: 1 }, 497], ['high', 548, 1188, 4, { leger: 1, tex: 2048 }, 573], ['high', 2064, 1552, 4, { smaa: true }, 1252]]) { const g = HO.effectif({ ...GFX[t] }, t, o.tex ? { tex: 1 } : {}, PC), m = HO.memoire(g, w, h, ms, o); assert(Math.abs(m / vu - 1) < 0.08, `${t} ${w} : ${m} pour ${vu}`); }
+{ const IP = { tel: true, puce: 'Apple GPU', maxTex: 16384, score: 1250, ecran: [430, 932] }, V = { tel: true, puce: 'inconnue', maxTex: 8192, score: 230, ecran: [390, 844] };
+  for (const [n, o, dpr, gfx, g, q, vu] of [['iPhone 15 Pro Max, Maximum', IP, 3, 'high', {}, 1, 1088], ['iPad Pro M5, Maximum', { ...IP, score: 2900, ecran: [1032, 1376] }, 2, 'high', {}, 1, 1209], ['téléphone inconnu, Moyen', V, 3, 'mid', {}, 0.85, 473], ['téléphone inconnu, Léger', V, 3, 'low', {}, 0.85, 237], ['téléphone inconnu, Maximum et textures Hautes', V, 3, 'high', { tex: 2 }, 0.85, 689], ['PC, Maximum', { tel: false, puce: 'NVIDIA', maxTex: 16384, score: 7000, ecran: [1920, 1080] }, 1, 'high', {}, 1, 1031]]) {
+    const app = {}, G = new Function('return ' + src('js/main.js').match(/const GFX = (\{[\s\S]*?\} \});/)[1].replace(/\};?$/, '}'))(), v = [...o.ecran, dpr], t = HO.etalonner(app, G, { gfx }, o, v, 4, 0), m = HO.lourdeur(app, t, q, HO.effectif(G[t], t, g, app), v, 4); assert(Math.abs(m / vu - 1) < 0.08, `${n} : ${m} Mo estimés pour ${vu} comptés`); } }
 
 // ---- Sauvegardes : vieilles, vides, abîmées
 const O = HO.OPT, neuf = JSON.stringify(O); for (const s of [undefined, {}, { gfx: 'mid' }, { gfx: 'high', opt: null }, { opt: 3 }, { opt: [] }, { opt: 'x' }]) { HO.lireOptions(s); assert.strictEqual(JSON.stringify(O), neuf, 'valeurs d’origine : ' + JSON.stringify(s)); } assert.deepStrictEqual(HO.ecrireOptions(), {});

@@ -161,9 +161,11 @@ Safari ne dit ni la puce ni la mémoire : au premier chargement, le jeu **mesure
 
 Ensuite, `js/regie.js` baisse la définition puis le niveau si l'image ralentit, et les **remonte** quand la marge est prouvée : le travail d'une image (calcul et dessin) est mesuré en jeu, car une image de 16,7 ms ne dit pas si l'appareil peinait. Un essai raté revient en arrière et le suivant attend de plus en plus longtemps. Un niveau plus haut n'est bâti qu'au retour au menu. Le niveau tenu est retenu jusqu'à une semaine ; choisir un niveau dans les options remet tout à zéro.
 
-Mémoire graphique mesurée en jeu, tout compris, sur un écran de téléphone de 1080 × 2340 : 265 Mo en Léger, 500 Mo en Moyen. Sur PC en Maximum : 1,1 Go en 1080p, 1,4 Go en 4K (rendu limité à 6 millions de pixels). Estimation affichée dans le test de l'appareil, à 8 % près de ces comptes : iPhone 15 Pro Max, 1,2 Go en Maximum choisi à la main à toute la finesse de l'écran ; iPad Pro 13 pouces, 1,4 Go.
+**Calculé et affiché.** Le jeu calcule l'image à une définition, puis l'agrandit proprement jusqu'à celle de l'écran (`HO.affiche`). Un appareil puissant affiche toujours à la finesse de son écran tant que le calcul en fournit au moins la moitié dans chaque sens : quand la qualité automatique bouge, seule l'image calculée change. Le panneau et la carte du test donnent les deux.
 
-**Page relancée.** Safari recharge la page quand la mémoire manque, sans prévenir. Une marque dans le navigateur, effacée dès que le jeu passe en arrière-plan ou se ferme, le révèle au démarrage suivant : le jeu repart un cran plus bas (textures, puis niveau, trois crans au plus), le dit en une phrase au menu, et choisir un niveau dans les options permet de réessayer.
+Mémoire graphique, octets comptés dans un vrai chargement (textures, tampons, modèles, écran compté trois fois), sans vrai appareil : téléphone inconnu de 390 × 844, 240 Mo en Léger et 475 Mo en Moyen ; Maximum à toute la finesse de l'écran, 1,1 Go sur un iPhone 15 Pro Max, 1,2 Go sur un iPad Pro 13 pouces, 1 Go sur un PC en 1080p. L'estimation du jeu (`HO.memoire`) reste à 8 % de ces comptes, `node tests/options.js` le vérifie.
+
+**Page relancée.** Safari recharge la page quand la mémoire manque, sans prévenir. Une marque dans le navigateur, effacée dès que le jeu passe en arrière-plan ou se ferme, le révèle au démarrage suivant : le jeu repart un cran plus bas (textures, puis niveau, trois crans au plus), le dit en une phrase au menu, et choisir un niveau dans les options permet de réessayer. Si la page tombe encore après ces trois crans, plus rien ne se charge avant que le joueur touche « Relancer » : jamais de relances en boucle. Quand le navigateur refuse d'enregistrer, la marque et les choix passent par l'historique de la page, qui survit à une relance.
 
 Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()` dans `js/main.js`) : un nouveau matériau doit donc exister, même caché, dans la scène à ce moment-là. Si le système reprend la carte graphique (contexte WebGL perdu), le jeu l'explique et se relance seul, un niveau plus bas si la mémoire manquait.
 
@@ -180,7 +182,7 @@ Quatre onglets, Graphismes, Image, Son et Jeu, ouverts depuis le menu ou la paus
 | Distance de vue | 900 m à 3,4 km | 340 à 410 dessins en ville, 340 à 520 dehors |
 | Herbe et plantes | aucune à 42 000 touffes (31 000 sur un téléphone ordinaire) | jusqu'à 0,7 M de triangles |
 | Reflets des lacs | non, une image sur deux, chaque image | 60 à 120 dessins, au bord de l'eau seulement |
-| Ray tracing | non, tiers, demi-définition | 3 passes, 2 Mo |
+| Ray tracing | non, tiers, demi-définition | 3 passes, 17 Mo au plus |
 | Brume et rayons | non, rayons, faisceaux, faisceaux fins | 2 passes |
 | Particules | 900 à 4 500 | 15 000 triangles au plus |
 | Foule | Peu, Normal, Beaucoup, Énormément | en Léger, une vingtaine de dessins et 65 000 triangles de Peu à Énormément |
