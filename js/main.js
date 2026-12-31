@@ -237,7 +237,7 @@
   let texAvant = 0;
   options = HO.makeReglages({
     save, sauve, APP, looks, camera, calme: () => calm, screen: () => screen, show, redraw: () => { redraw = true; }, click: () => { HO.audio.start(); HO.audio.fx('click'); }, tier: () => tier, bati: () => built,
-    niveau(id, g) { save.gfx = id; OPT.g = g; for (const k of ['plafond', 'chute', 'tenu', 'haut']) delete save[k]; avis = ''; etalonne(); this.regler('niveau'); sauve(); },
+    niveau(id, g) { save.gfx = id; OPT.g = g; for (const k of ['plafond', 'chute', 'tenu', 'haut']) delete save[k]; avis = ''; $('avis').hidden = true; etalonne(); this.regler('niveau'); sauve(); },
     regler(k) { if (k === 'res' || k === 'niveau') quality = q0(); regie.neuf(); if (!world) return; size(); flux = true; if (rt.on) { const p = G.p; world.rays(p.x, p.z, true); rt.cut(); } },
     jeu(k, avant) { if (k === 'fov' && options.paused) camera.fov += OPT.fov - avant; if (k === 'calme') { calm = OPT.calme === null ? calmeSys : OPT.calme; looks.apply(); } if (k === 'cadence' || k === 'autoq') regie.neuf(); $('ips').hidden = !OPT.compteur; },
     infos: (q) => { const v = q || quality, f = finesse(v), g = eff || HO.effectif(GFX[tier], tier, OPT.g, APP), d = devicePixelRatio || 1; return { q: v, w: Math.round(innerWidth * f), h: Math.round(innerHeight * f), g, fov: innerWidth < innerHeight ? 68 : 56, part: f / d, borne: v > 1 && f < HO.base(APP, ...dedans()) * v - 0.01, max: HO.base(APP, ...dedans()) / d, mem: lourd(tier, v, g), eco: ecran.eco, chute: crans() }; },

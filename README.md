@@ -154,12 +154,16 @@ Elles broutent, dorment, se suivent en troupeau et fuient les courses, les armes
 | Niveau | Matières (couleur et relief) | Ray tracing |
 |---|---|---|
 | Léger | 14 × 512², 39 Mo | non |
-| Moyen (Auto sur téléphone) | 14 × 1024², 157 Mo | allégé |
-| Maximum (Auto sur PC) | 14 × 1792², 480 Mo (1024², 157 Mo sur téléphone) | complet |
+| Moyen (Auto sur un téléphone ordinaire) | 14 × 1024², 157 Mo | allégé |
+| Maximum (Auto sur PC et sur un téléphone ou une tablette puissants) | 14 × 1792², 480 Mo (1024², 157 Mo sur un téléphone ordinaire) | complet |
 
-En Auto, le jeu part d'un niveau adapté à la puce, puis baisse la définition ou le niveau si l'image ralentit (`js/regie.js`) : une dizaine de secondes au plus sur un appareil très lent (simulé), et le niveau tenu est retenu une semaine. Choisir un niveau dans les options remet tout à zéro.
+Safari ne dit ni la puce ni la mémoire : au premier chargement, le jeu **mesure la carte graphique** pendant une seconde (`js/puissance.js` : un shader lourd en demi-flottant, chronométré en plusieurs tailles) et garde la note un mois. Elle donne une classe, de « modeste » à « exceptionnel ». La taille d'écran d'un iPhone ou d'un iPad récent garantit un minimum, au cas où il serait en économie d'énergie pendant la mesure. À partir de « très puissant », avec 6 Go de mémoire, un téléphone ou une tablette a droit à tout : Maximum en Auto, textures Hautes, distance Extrême, herbe et ciel complets, et la finesse de l'écran (1290 × 2796 sur un iPhone 15 Pro Max, 2064 × 2752 sur un iPad Pro 13 pouces). Un appareil faible ou inconnu garde les anciennes limites. Les seuils viennent de puissances publiées, pas d'essais sur de vrais appareils.
 
-Mémoire graphique mesurée en jeu, tout compris, sur un écran de téléphone de 1080 × 2340 : 265 Mo en Léger, 500 Mo en Moyen. Sur PC en Maximum : 1,1 Go en 1080p, 1,4 Go en 4K (rendu limité à 6 millions de pixels).
+Ensuite, `js/regie.js` baisse la définition puis le niveau si l'image ralentit, et les **remonte** quand la marge est prouvée : le travail d'une image (calcul et dessin) est mesuré en jeu, car une image de 16,7 ms ne dit pas si l'appareil peinait. Un essai raté revient en arrière et le suivant attend de plus en plus longtemps. Un niveau plus haut n'est bâti qu'au retour au menu. Le niveau tenu est retenu jusqu'à une semaine ; choisir un niveau dans les options remet tout à zéro.
+
+Mémoire graphique mesurée en jeu, tout compris, sur un écran de téléphone de 1080 × 2340 : 265 Mo en Léger, 500 Mo en Moyen. Sur PC en Maximum : 1,1 Go en 1080p, 1,4 Go en 4K (rendu limité à 6 millions de pixels). Estimation affichée dans le test de l'appareil, à 8 % près de ces comptes : iPhone 15 Pro Max, 1,2 Go en Maximum choisi à la main à toute la finesse de l'écran ; iPad Pro 13 pouces, 1,4 Go.
+
+**Page relancée.** Safari recharge la page quand la mémoire manque, sans prévenir. Une marque dans le navigateur, effacée dès que le jeu passe en arrière-plan ou se ferme, le révèle au démarrage suivant : le jeu repart un cran plus bas (textures, puis niveau, trois crans au plus), le dit en une phrase au menu, et choisir un niveau dans les options permet de réessayer.
 
 Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()` dans `js/main.js`) : un nouveau matériau doit donc exister, même caché, dans la scène à ce moment-là. Si le système reprend la carte graphique (contexte WebGL perdu), le jeu l'explique et se relance seul, un niveau plus bas si la mémoire manquait.
 
@@ -167,19 +171,21 @@ Tous les shaders se préparent pendant le chargement (`shaders()` et `devoile()`
 
 Quatre onglets, Graphismes, Image, Son et Jeu, ouverts depuis le menu ou la pause. Un niveau fixe tous les réglages ; en changer un seul donne « Personnalisé », que l'on retrouve même après avoir essayé un autre niveau. Tout s'applique pendant que l'on regarde, sauf les textures, repeintes en quittant le panneau (la partie en cours reste en place), et les façades et matières fines du sol, qui suivent le niveau au retour au menu.
 
+**Tester mon appareil** (onglet Graphismes) suit un chemin de caméra fixe pendant une quinzaine de secondes, au camp depuis le menu ou autour du pilote depuis la pause, puis montre une carte : images par seconde, durée du calcul et du dessin, résolution réelle, ce qui limite (processeur, carte graphique, écran, économie d'énergie), et un bouton pour appliquer le conseil. Une capture d'écran suffit pour demander de l'aide. Les règles du jeu ne tournent pas pendant le test : le calcul y est un peu plus court qu'en partie.
+
 | Réglage | Du plus léger au plus lourd | Mesuré en Moyen, en ville et au bord d'un lac |
 |---|---|---|
-| Résolution | 50 à 125 % | à 50 %, l'image se calcule en deux fois moins de temps |
+| Résolution | 50 à 125 % (100 % = la finesse de l'écran sur un appareil puissant) | à 50 %, l'image se calcule en deux fois moins de temps |
 | Ombres | non, 38 m une image sur deux, 62 m, 62 m plus fines | 60 à 110 dessins, jusqu'à 0,6 M de triangles |
 | Distance de vue | 900 m à 3,4 km | 340 à 410 dessins en ville, 340 à 520 dehors |
-| Herbe et plantes | aucune à 42 000 touffes (31 000 sur téléphone) | jusqu'à 0,7 M de triangles |
+| Herbe et plantes | aucune à 42 000 touffes (31 000 sur un téléphone ordinaire) | jusqu'à 0,7 M de triangles |
 | Reflets des lacs | non, une image sur deux, chaque image | 60 à 120 dessins, au bord de l'eau seulement |
 | Ray tracing | non, tiers, demi-définition | 3 passes, 2 Mo |
 | Brume et rayons | non, rayons, faisceaux, faisceaux fins | 2 passes |
 | Particules | 900 à 4 500 | 15 000 triangles au plus |
 | Foule | Peu, Normal, Beaucoup, Énormément | en Léger, une vingtaine de dessins et 65 000 triangles de Peu à Énormément |
 
-Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, pas les images par seconde d'un vrai appareil. Sur téléphone, les textures Hautes et la distance Extrême sont refusées, et la taille des boutons tactiles (80 à 125 %) s'arrête plus tôt quand l'écran est trop petit pour que rien ne se touche. La qualité automatique ne touche jamais à un réglage choisi à la main et ne prend pas une limite à 30 images par seconde pour de la lenteur. `HO.OPT` contient les options en vigueur, lisibles en direct par tous les fichiers.
+Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, pas les images par seconde d'un vrai appareil. Sur un téléphone ordinaire, les textures Hautes et la distance Extrême sont refusées ; sur un appareil puissant, une phrase prévient quand la mémoire devient juste. La taille des boutons tactiles (80 à 125 %) s'arrête plus tôt quand l'écran est trop petit pour que rien ne se touche. La qualité automatique ne touche jamais à un réglage choisi à la main et ne prend pas une limite à 30 images par seconde pour de la lenteur. `HO.OPT` contient les options en vigueur, lisibles en direct par tous les fichiers.
 
 ## Fichiers
 
@@ -217,7 +223,8 @@ Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, p
 - `js/villagers.js` : assemblage, gestes et affichage des habitants
 - `js/audio.js` : moteur de sons (décodage à la demande, place dans l'espace, écho, voix, limiteur) ; `js/bruitages.js` : quel son pour quel geste, quelle matière et quel lieu, ambiances et musique
 - `js/sons.js` (6 Mo) et `js/musique.js` (2,1 Mo) : sons enregistrés, lus derrière l'écran de chargement (au premier geste si le son est coupé), décodés un par un au besoin, produits par `tools/build-sons.py` depuis la liste `tools/sons-liste.py`
-- `js/regie.js` : qualité automatique (aucun affichage)
+- `js/puissance.js` : mesure de l'appareil, définition et niveau de départ, mémoire estimée, garde contre les pages relancées, verdict du test (aucun affichage) ; `js/essai.js` : « Tester mon appareil »
+- `js/regie.js` : qualité automatique, vers le bas et vers le haut (aucun affichage)
 - `js/main.js` : commandes, caméra, interface, boucle
 
 ## Personnages
@@ -268,7 +275,7 @@ Aucun son n'est synthétisé par le jeu : tous sont des fichiers libres, presque
 - `node tests/ville.js` : rues libres, immeubles bien posés, portes et escaliers praticables, écroulement d'une tour, temps de calcul, et le reste du monde inchangé.
 - `node tests/rues.js` : chaussées, trottoirs et accès de la place dégagés, tout le mobilier dessiné et cassable, chaussée creusable.
 - `node tests/options.js` : niveaux et choix du joueur, bornes, sauvegardes vieilles ou abîmées, limite d'images par seconde, qualité automatique avec cette limite.
-- `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
+- `node tests/regie.js` : qualité automatique devant des appareils simulés (iPhone 15 Pro Max, iPad Pro M5, vieil iPhone, Android modeste, PC), chaleur, économie d'énergie, écran à 120 Hz, mesure de la puissance, pages relancées, verdict du test.
 - `node tests/sons.js` : chaque son demandé existe, poids, en-têtes MP3, boucles, licences et crédits complets, moteur essayé sur un faux contexte audio ; armes prises et rangées, vol bloqué, foule, cycle de la musique.
 - `node tests/fauna.js` : fait vivre les animaux dans chaque biome : milieux respectés, fuite, chute, retour, caresse, aucune apparition sous les yeux.
 
