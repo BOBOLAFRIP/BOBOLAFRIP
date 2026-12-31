@@ -54,7 +54,7 @@ for (const tr of [0, 0.015]) { const R = HO.makeRegie(); for (let i = 0; i < 600
 
 // ---- La mesure elle-même : horloge à la milliseconde, puce qui se réveille lentement, onglet caché
 (async () => {
-  const mesure = async (note, o) => { o = o || {}; let T = 0, cache = false; const tir = (c, n) => { const k = o.reveil ? Math.min(1, 0.3 + T / 400) : 1, t = c * c * n * 64 / 1e6 / (note * k) + 0.7; const a = T; T += t; if (o.cache && T > o.cache) cache = true; const r = o.grain || 0.1; return Math.floor(T / r) * r - Math.floor(a / r) * r; }; const s = await HO.mesurer(tir, { now: () => T, visible: () => !cache, souffle: async () => { T += 1; } }); return { s, T }; };
+  const mesure = async (note, o) => { o = o || {}; let T = 0, cache = false; const tir = (c, n) => { const k = o.reveil ? Math.min(1, 0.3 + T / 400) : 1, t = c * c * n * 120 / 1e6 / (note * k) + 0.7; const a = T; T += t; if (o.cache && T > o.cache) cache = true; const r = o.grain || 0.1; return Math.floor(T / r) * r - Math.floor(a / r) * r; }; const s = await HO.mesurer(tir, { now: () => T, visible: () => !cache, souffle: async () => { T += 1; } }); return { s, T }; };
   for (const n of [2, 60, 230, 1250, 2900, 12000]) for (const o of [{}, { grain: 1 }, { grain: 1, reveil: 1 }]) { const r = await mesure(n, o); assert(r.s > n * 0.78 && r.s < n * 1.25 && (n < 10 || r.T < 1400), `note ${n} lue ${r.s} en ${r.T} ms ${JSON.stringify(o)}`); }
   assert.strictEqual((await mesure(1250, { cache: 300 })).s, 0, 'page cachée : pas de note');
   assert.deepStrictEqual([0, 60, 300, 600, 1250, 2900].map(HO.classe), [-1, 0, 1, 2, 3, 4]);
@@ -69,7 +69,7 @@ for (const tr of [0, 0.015]) { const R = HO.makeRegie(); for (let i = 0; i < 600
 
   // ---- Verdict du test
   const V = (o) => HO.verdict({ image: 16.7, js: 4, gpu: 8, eco: false, cap: 0, q: 1, tier: 'high', gfx: 'auto', fort: true, foule: 1, vue: 2, ...o });
-  assert(/écran/.test(V({}).limite) && !V({}).regl); assert(V({ q: 0.7, gpu: 7 }).regl.res > 0.8); assert(V({ q: 0.7, gpu: 6, tier: 'mid' }).regl.gfx === 'high'); { const r = V({ image: 33.3, gpu: 28 }); assert(r.limite === 'carte graphique' && r.regl.res === 0.7, JSON.stringify(r)); } assert(V({ image: 90, gpu: 88, q: 0.6 }).regl.gfx === 'mid'); assert(V({ image: 30, js: 26, gpu: 12 }).limite === 'processeur' && V({ image: 30, js: 26, gpu: 12 }).regl.foule === 0 && V({ image: 30, js: 26, gpu: 12, foule: 0 }).regl.vue === 1);
+  assert(/écran/.test(V({}).limite) && !V({}).regl); assert(V({ q: 0.7, gpu: 7 }).regl.res > 0.8); assert(V({ q: 0.7, gpu: 6, tier: 'mid' }).regl.gfx === 'high'); { const r = V({ image: 33.3, gpu: 28 }); assert(r.limite === 'carte graphique' && r.regl.res === 0.7, JSON.stringify(r)); } assert.deepStrictEqual(V({ image: 90, gpu: 88, q: 1 }).regl, { gfx: 'mid', res: 0.55 }); assert(V({ image: 30, js: 26, gpu: 12 }).limite === 'processeur' && V({ image: 30, js: 26, gpu: 12 }).regl.foule === 0 && V({ image: 30, js: 26, gpu: 12, foule: 0 }).regl.vue === 1);
   assert(/énergie/.test(V({ image: 33.3, eco: true }).limite) && !V({ image: 33.3, eco: true }).regl); assert(/choisie/.test(V({ image: 33.3, cap: 30 }).limite)); assert(V({ image: 200, gpu: 190, q: 0.5, tier: 'low' }).regl === null);
   console.log('OK', JSON.stringify(lent));
 })().catch((e) => { console.error(e); process.exit(1); });

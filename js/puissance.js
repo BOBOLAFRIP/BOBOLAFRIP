@@ -6,7 +6,7 @@
 
   // ---- Mesure. Un shader lourd dans une cible en demi-flottant ; la note est un nombre de milliards d'opérations par seconde vraiment obtenues.
   // Repères, d'après les puissances publiées et un rendement de 40 à 80 % (à confirmer par les cartes « Tester mon appareil ») : téléphone d'entrée de gamme 60 à 200, iPhone 12 environ 600, iPhone 15 Pro Max 900 à 1700, iPad Pro M5 2000 et plus
-  const SEUILS = [90, 420, 850, 2000], NOMS = ['modeste', 'moyen', 'puissant', 'très puissant', 'exceptionnel'], OPS = 64;
+  const SEUILS = [90, 420, 850, 2000], NOMS = ['modeste', 'moyen', 'puissant', 'très puissant', 'exceptionnel'], OPS = 120; // OPS : additions et multiplications d'un tour du shader, comme les comptent les puissances publiées
   HO.classe = (s) => (s > 0 ? SEUILS.filter((x) => s >= x).length : -1); HO.nomClasse = (c) => NOMS[c] || 'non mesuré';
   // tir(côté, tours) dessine et attend la fin : renvoie des millisecondes, parfois arrondies à la milliseconde. Une carte graphique au repos tourne au ralenti : on répète en plusieurs tailles et on garde les meilleurs tirs
   HO.mesurer = async (tir, o) => {
@@ -112,6 +112,6 @@
     if (m.js > m.gpu) { if (m.foule > 0) return { limite: 'processeur', txt: 'Le calcul prend trop de temps : réduis la foule.', regl: { foule: m.foule > 1 ? 1 : 0 } }; if (m.vue > 0) return { limite: 'processeur', txt: 'Le calcul prend trop de temps : raccourcis la distance de vue.', regl: { vue: m.vue - 1 } }; return { limite: 'processeur', txt: 'Tout est déjà au plus léger pour le processeur.', regl: null }; }
     const k = P * 0.88 / m.gpu, r = m.q * Math.sqrt(k); if (r >= 0.5 && r < m.q - 0.03) return { limite: 'carte graphique', txt: `Le dessin prend trop de temps : baisse la résolution à ${pc(Math.floor(r * 20) / 20)}.`, regl: { res: Math.floor(r * 20) / 20 } };
     if (r >= m.q - 0.03) return { limite: 'carte graphique', txt: 'À la limite, mais jouable : rien à changer.', regl: null };
-    return dessous ? { limite: 'carte graphique', txt: `Le dessin prend trop de temps : passe en ${NOM[dessous]}.`, regl: { gfx: dessous } } : { limite: 'carte graphique', txt: 'Le dessin prend trop de temps : baisse la résolution à 50 %.', regl: m.q > 0.52 ? { res: 0.5 } : null };
+    return dessous ? { limite: 'carte graphique', txt: `Le dessin prend trop de temps : passe en ${NOM[dessous]}.`, regl: { gfx: dessous, res: res(r / 0.77) } } : { limite: 'carte graphique', txt: 'Le dessin prend trop de temps : baisse la résolution à 50 %.', regl: m.q > 0.52 ? { res: 0.5 } : null };
   };
 })(typeof window === 'undefined' ? (globalThis.HO = globalThis.HO || {}) : (window.HO = window.HO || {}));
