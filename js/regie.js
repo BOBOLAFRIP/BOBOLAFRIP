@@ -1,29 +1,42 @@
-// Qualité automatique : la définition d'abord, puis le niveau. Aucun affichage : tests/regie.js l'essaie dans Node.
+// Qualité automatique : la définition d'abord, puis le niveau, vers le bas dès que l'image ralentit, vers le haut quand la marge est prouvée. Aucun affichage : tests/regie.js l'essaie dans Node.
 (function (HO) {
-  const LENT = 0.024, PENIBLE = 0.05, FIXE = 1 / 30, SOUS = { high: 'mid', mid: 'low' };
+  const LENT = 0.024, PENIBLE = 0.05, FIXE = 1 / 30, SOUS = { high: 'mid', mid: 'low' }, VISE = 0.78 / 60, SAUT = 1.7; // VISE : travail d'une image à ne pas dépasser en montant ; SAUT : ce que coûte un niveau de plus
   // image(durée, état) reçoit chaque image ; état = { tier, q, auto, fixe, cap }. fixe = définition choisie par le joueur, on n'y touche pas ; cap = durée d'image imposée par la limite d'images par seconde. Renvoie { tier, q } quand il faut changer, sinon null
+  // Pour monter, il faut en plus : travail = secondes de calcul et de dessin d'une image, quand on vient d'en mesurer une (une image de 16,7 ms ne prouve rien : c'est l'écran qui attend) ; max = définition la plus haute ;
+  // monte = niveau au-dessus, s'il est permis. La réponse { …, monte } annonce qu'il tiendrait : le monde n'est rebâti qu'au menu. min et depart remplacent le plancher et la définition d'arrivée d'un niveau
   HO.makeRegie = function () {
     let n = 0, t = 0, wait = 1, avant = 0, q0 = 1, essais = 0, repos = 20, gel = 0;
-    const out = (tier, q, w) => { wait = w; return { tier, q }; };
+    let tr = [], aise = 0, dort = 6, essai = null, mur = 9, patience = 30, dit = false; // montée : derniers travaux mesurés, secondes d'aisance, attente avant d'essayer, essai en cours, définition qui s'est montrée trop lourde
+    const out = (tier, q, w) => { wait = w; tr = []; return { tier, q }; }, rate = (q) => { mur = Math.min(mur, q); dort = Math.max(dort, patience); patience *= 2.5; aise = 0; };
+    function monter(s, m, d) {
+      if (dort > 0 && (dort -= d) <= 0) mur = 9; if (essai && (essai.t += d) > 15) essai = null; if (!s.max || essai || dort > 0 || patience > 1200 || m > Math.max(0.0195, (s.cap || 0) * 1.1) || tr.length < 5) return null;
+      const c = tr.slice().sort((a, b) => b - a)[1], but = Math.max(VISE, (s.cap || 0) * 0.6), k = but / c, haut = Math.min(s.max, mur * 0.97); if (k < 1.12) { aise = 0; return null; } if ((aise += d) < 4) return null; // le plus long de tous ne compte pas : une image isolée peut trébucher
+      if (!s.fixe && s.q < haut * 0.97) { aise = 0; const q = Math.min(haut, s.q * Math.min(1.25, Math.sqrt(k))); essai = { de: s.q, a: q, t: 0 }; return out(s.tier, q, 0.5); }
+      if (s.monte && !dit && aise > 10 && k > SAUT) { dit = true; aise = 0; return { tier: s.tier, q: s.q, monte: s.monte }; } return null;
+    }
     return {
-      neuf(w) { n = t = avant = essais = 0; wait = w === undefined ? 1 : w; repos = 20; },
+      neuf(w) { n = t = avant = essais = 0; wait = w === undefined ? 1 : w; repos = 20; tr = []; aise = 0; dort = 6; essai = null; mur = 9; patience = 30; dit = false; },
       image(dt, s) {
+        const min = s.min || (s.tier === 'low' ? 0.5 : 0.6), arrive = s.depart || 0.85;
         if (!(dt < 1.5)) { // une seule : onglet revenu au premier plan ; trois de suite : appareil à l'agonie
-          n = t = 0; if (++gel > 2 && s.auto && s.tier !== 'low') { gel = 0; return out('low', s.fixe ? s.q : 0.68, 0.6); } wait = Math.max(wait, gel > 2 ? 0 : 0.5); return null;
+          n = t = 0; tr = []; aise = 0; if (++gel > 2 && s.auto && s.tier !== 'low') { gel = 0; return out('low', s.fixe ? s.q : arrive * 0.8, 0.6); } wait = Math.max(wait, gel > 2 ? 0 : 0.5); return null;
         }
         gel = 0;
-        if (wait > 0) { wait -= dt; return null; }
+        if (wait > 0) { wait -= dt; return null; } if (s.travail > 0) { tr.push(s.travail); if (tr.length > 8) tr.shift(); }
         t += dt; n++; if (n < 50 && (t < 1.5 || n < 4)) return null; // appareil très lent : une seconde et demie suffit pour juger
-        const m = t / n, bas = s.auto && SOUS[s.tier], was = avant; n = t = avant = 0;
-        if (m <= Math.max(LENT, (s.cap || 0) * 1.18)) { essais = 0; return null; }
+        const m = t / n, d = t, bas = s.auto && SOUS[s.tier], was = avant, lourd = tr.length > 1 && Math.min(...tr) > 0.02, impose = Math.abs(m - FIXE) < 0.0012 && !lourd; n = t = avant = 0; // lourd : le travail mesuré explique à lui seul la lenteur
+        if (essai && !s.fixe && m > Math.max(0.0205, (s.cap || 0) * 1.12)) { const e = essai; essai = null; rate(e.a); return out(s.tier, e.de, 0.6); } // la marge n'y était pas : on revient d'où l'on vient, et l'on attend de plus en plus longtemps
+        if (m <= Math.max(LENT, (s.cap || 0) * 1.18)) { essais = 0; return monter(s, m, d); }
+        aise = 0; if (!impose) { mur = Math.min(mur, s.q); dort = Math.max(dort, patience); }
         if (was && m > was * 0.94) { // moins de pixels n'a rien changé
-          const cale = Math.abs(m - FIXE) < 0.0012 && Math.abs(was - FIXE) < 0.0012; // 30 images/s imposées (économie d'énergie) : rien à gagner
+          const cale = impose && Math.abs(was - FIXE) < 0.0012; // 30 images/s imposées (économie d'énergie) : rien à gagner
           if (!cale || essais > 1) { essais = 0; if (bas && !cale) return out(bas, q0, 0.6); const w = repos; repos = Math.min(300, repos * 3); return s.q === q0 ? (wait = w, null) : out(s.tier, q0, w); }
         }
-        if (s.fixe) { if (bas && Math.abs(m - FIXE) > 0.0012) return out(bas, s.q, 0.6); wait = repos; repos = Math.min(300, repos * 3); return null; } // seul le niveau peut baisser ; à 30 images/s pile, c'est l'appareil qui les impose
-        if (bas && m > PENIBLE) { essais = 0; return out(bas, Math.min(s.q, 0.85), 0.6); } // trop lent pour y aller par petits pas
-        if (s.q > (s.tier === 'low' ? 0.5 : 0.6)) { if (!essais++) q0 = s.q; avant = m; return out(s.tier, s.q * 0.8, 0.4); }
-        essais = 0; if (bas) return out(bas, 0.85, 0.6); wait = repos; repos = Math.min(300, repos * 3); return null; // tout est au plus bas
+        if (s.eco && impose) return null; // l'appareil impose 30 images/s et travaille peu : baisser n'y changerait rien
+        if (s.fixe) { if (bas && !impose) return out(bas, s.q, 0.6); wait = repos; repos = Math.min(300, repos * 3); return null; } // seul le niveau peut baisser ; à 30 images/s pile, c'est l'appareil qui les impose
+        if (bas && m > PENIBLE) { essais = 0; return out(bas, Math.min(s.q, arrive), 0.6); } // trop lent pour y aller par petits pas
+        if (s.q > min) { if (!essais++) q0 = s.q; avant = m; return out(s.tier, s.q * 0.8, 0.4); }
+        essais = 0; if (bas) return out(bas, arrive, 0.6); wait = repos; repos = Math.min(300, repos * 3); return null; // tout est au plus bas
       },
     };
   };

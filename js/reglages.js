@@ -8,7 +8,7 @@
   const GRA = [
     { h: 'Netteté' },
     { k: 'res', t: 'Résolution', c: 3, curseur: [0.5, 1.25, 0.05] },
-    { k: 'tex', t: 'Textures', c: 4, ch: ['Basses', 'Moyennes', 'Hautes'], d: ['39 Mo de mémoire graphique. Le sol est flou de près.', '157 Mo de mémoire graphique.', '480 Mo de mémoire graphique : pour une bonne carte graphique.'] },
+    { k: 'tex', t: 'Textures', c: 4, ch: ['Basses', 'Moyennes', 'Hautes'], d: ['39 Mo de mémoire graphique. Le sol est flou de près.', '157 Mo de mémoire graphique.', '480 Mo de mémoire graphique : pour un appareil puissant.'] },
     { h: 'Lumière' },
     { k: 'ombres', t: 'Ombres', c: 3, ch: ['Non', 'Basses', 'Moyennes', 'Hautes'], d: ['Plus aucune ombre portée du soleil.', 'Jusqu’à 38 m, refaites une image sur deux.', 'Jusqu’à 62 m, à chaque image.', 'Jusqu’à 62 m, deux fois plus fines.'] },
     { k: 'reflets', t: 'Reflets des lacs', c: 2, ch: ['Non', 'Simples', 'Nets'], d: ['L’eau ne reflète que le ciel.', 'Le paysage est redessiné une image sur deux, au bord de l’eau seulement.', 'Le paysage est redessiné à chaque image, au bord de l’eau seulement.'] },
@@ -44,8 +44,9 @@
       : r.curseur ? `<div class="o${r.tel ? ' tel' : ''}"><div class="sl"><label for="${id(r)}">${r.t}${tag(r)}</label><output></output><input id="${id(r)}" type="range" min="${r.curseur[0]}" max="${r.curseur[1]}" step="${r.curseur[2]}"></div><p class="hint">${typeof r.d === 'string' ? r.d : ''}</p></div>`
         : `<div class="o" id="${id(r)}" role="group" aria-label="${r.t}"><b>${r.t}${tag(r)}</b><div class="seg">${r.ch.map((n, i) => `<button data-i="${i}">${n}</button>`).join('')}</div><p class="hint">${typeof r.d === 'string' ? r.d : ''}</p></div>`);
     el.innerHTML = `<header><h2>Options</h2><div id="onglets" role="tablist">${TABS.map((t) => `<button role="tab" id="t-${t[0]}" data-t="${t[0]}" aria-controls="p-${t[0]}">${t[1]}</button>`).join('')}</div><button id="imgX" aria-label="Fermer les options">Terminé</button></header><p id="appli" role="status">Application…</p>
-      <section id="p-gra" role="tabpanel" aria-labelledby="t-gra"><div class="o" id="niv" role="group" aria-label="Qualité"><b>Qualité</b><div class="seg">${PRE.map((p) => `<button data-n="${p[0]}">${p[1]}</button>`).join('')}</div><p class="hint" id="nivT"></p></div>
-        <div class="o oui"><button id="o-autoq" role="switch"><span>Qualité automatique</span><i></i></button><p class="hint" id="autoT"></p></div>${GRA.map(ligne).join('')}<button class="defaut" data-d="gra">Remettre Graphismes par défaut</button></section>
+      <section id="p-gra" role="tabpanel" aria-labelledby="t-gra"><div class="o" id="niv" role="group" aria-label="Qualité"><b>Qualité</b><div class="seg">${PRE.map((p) => `<button data-n="${p[0]}">${p[1]}</button>`).join('')}</div><p class="hint" id="nivT"></p><p class="hint alerte" id="memT" hidden></p><p class="hint alerte" id="ecoT" hidden>Mode économie d’énergie de l’appareil : 30 images par seconde au plus.</p></div>
+        <div class="o oui"><button id="o-autoq" role="switch"><span>Qualité automatique</span><i></i></button><p class="hint" id="autoT"></p></div>
+        <div class="o"><button id="testB">Tester mon appareil</button><p class="hint" id="testT"></p></div>${GRA.map(ligne).join('')}<button class="defaut" data-d="gra">Remettre Graphismes par défaut</button></section>
       <section id="p-img" role="tabpanel" aria-labelledby="t-img">${x.looks.html}<button class="defaut" data-d="img">Remettre Image par défaut</button></section>
       <section id="p-son" role="tabpanel" aria-labelledby="t-son"><div class="o oui"><button id="o-muet" role="switch"><span>Son</span><i></i></button><p class="hint">${x.APP.tel ? 'Aussi par le bouton haut-parleur, en haut de l’écran.' : 'Aussi par la touche M.'}</p></div>${SONS.map((s) => `<div class="o"><div class="sl"><label for="v-${s[0]}">${s[1]}</label><output></output><input id="v-${s[0]}" type="range" min="0" max="1" step="0.05"></div><p class="hint">${s[2]}</p></div>`).join('')}<button class="defaut" data-d="son">Remettre Son par défaut</button></section>
       <section id="p-jeu" role="tabpanel" aria-labelledby="t-jeu">${JEU.map(ligne).join('')}<button class="defaut" data-d="jeu">Remettre Jeu par défaut</button></section>`;
@@ -59,14 +60,18 @@
     // Au-delà, « Frapper » toucherait le joystick ou la barre de pouvoirs ; écran couché, « Monter » toucherait la petite carte
     const plafondB = () => { const w = innerWidth, h = innerHeight; return h > w ? (w < 340 ? 1 : w < 380 ? 1.12 : 1.25) : h > 480 ? 1.25 : Math.min(w >= 740 ? 1.25 : w < 660 ? 1.05 : 1.12, Math.floor((h - 158) / ((h > 390 ? 199 : 185) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0)) * 100) / 100); }, tailleB = () => { const m = plafondB(); document.body.style.setProperty('--tb', Math.min(O.boutons, m)); dit($('tailleT'), O.boutons > m ? `Sur cet écran, ils s’arrêtent à ${pc(m)}.` : ''); };
     addEventListener('resize', tailleB);
+    // 100 % = la finesse de l'écran, quand l'appareil peut la tenir
+    const finesse = (n) => `${n.w} × ${n.h} pixels${n.part > 1.01 ? ' : plus fin que l’écran, puis réduit' : n.part > 0.985 ? ' : toute la finesse de ton écran' : ` : ${pc(n.part)} de la finesse de ton écran`}${n.borne || (n.q >= 1 && n.max < 0.985) ? ', le plus que cet appareil puisse tenir' : ''}.`;
     function paint() {
       const c = HO.crans(x.tier(), O.g, x.APP), perso = Object.keys(O.g).length > 0, n = x.infos(), base = nom(x.save.gfx), ici = nom(x.tier());
       for (const b of $('niv').querySelectorAll('button')) { const k = b.dataset.n; press(b, k === (perso ? 'perso' : x.save.gfx)); if (k === 'perso') b.hidden = !perso && !O.perso; }
-      dit($('nivT'), (perso ? `Tes choix, par-dessus ${base === 'Auto' ? `Auto (${ici} en ce moment)` : base}.` : x.save.gfx === 'auto' ? `Choisi pour ton appareil : ${ici} en ce moment.` : { low: 'Pour un appareil modeste ou pour ménager la batterie.', mid: 'Bon équilibre pour un téléphone récent ou un ordinateur portable.', high: x.APP.tel ? 'Demande un téléphone très puissant.' : 'Demande une bonne carte graphique.' }[x.save.gfx]) + (x.bati() && x.bati() !== x.tier() ? ' Les façades et les matières fines du sol suivront au retour au menu.' : ''));
+      dit($('nivT'), (perso ? `Tes choix, par-dessus ${base === 'Auto' ? `Auto (${ici} en ce moment)` : base}.` : x.save.gfx === 'auto' ? `Choisi pour ton appareil : ${ici} en ce moment.` : { low: 'Pour un appareil modeste ou pour ménager la batterie.', mid: 'Bon équilibre pour un téléphone récent ou un ordinateur portable.', high: x.APP.fort ? 'Tout au plus beau, à la finesse de ton écran.' : x.APP.tel ? 'Demande un téléphone très puissant.' : 'Demande une bonne carte graphique.' }[x.save.gfx]) + (n.chute ? ' La mémoire avait manqué : touche Auto pour réessayer au-dessus.' : '') + (x.bati() && x.bati() !== x.tier() ? ' Les façades et les matières fines du sol suivront au retour au menu.' : ''));
       bascule('o-autoq', O.autoq); dit($('autoT'), !O.autoq ? 'Rien ne baisse tout seul, même si l’image ralentit.' : O.g.res ? `Ta résolution est gardée. ${x.save.gfx === 'auto' ? 'Si l’image ralentit, seul le niveau peut baisser.' : 'Rien d’autre ne peut baisser.'}` : `Si l’image ralentit, la résolution baisse${x.save.gfx === 'auto' ? ', puis le niveau. Tes propres choix sont gardés' : ', jamais le niveau'}.`);
+      const gros = x.APP.tel && n.mem > (x.APP.fort ? x.APP.budget * 1.15 : 800), eco = $('ecoT'); $('testB').hidden = false; // un mot plutôt qu'une interdiction
+      dit($('testT'), `${x.APP.classe < 0 ? 'Puissance non mesurée.' : `Appareil ${HO.nomClasse(x.APP.classe)}, d’après sa mesure au chargement.`} Une quinzaine de secondes, à tes réglages actuels.`); eco.hidden = !n.eco; $('memT').hidden = !gros; if (gros) dit($('memT'), `Environ ${(n.mem / 1000).toFixed(1).replace('.', ',')} Go de mémoire graphique : si la page se relance toute seule, baisse les textures.`);
       for (const r of GRA.concat(JEU)) {
         if (r.h) continue; if (r.oui) { bascule(id(r), r.o === 'calme' ? x.calme() : O[r.o]); continue; }
-        if (r.curseur) { const v = r.k ? n.q : O[r.o]; glisse(id(r), v, r.o === 'fov' ? `${n.fov + v}°` : r.o === 'secousse' && !v ? 'Non' : pc(v)); if (r.k) dit($(id(r)).closest('.o').lastElementChild, `${n.w} × ${n.h} pixels.${n.q < 1 ? '' : n.q > 1 ? ' Plus fin que l’écran, puis réduit.' : ' Toute la finesse prévue.'}`); continue; }
+        if (r.curseur) { const v = r.k ? n.q : O[r.o]; glisse(id(r), v, r.o === 'fov' ? `${n.fov + v}°` : r.o === 'secousse' && !v ? 'Non' : pc(v)); if (r.k) dit($(id(r)).closest('.o').lastElementChild, finesse(n)); continue; }
         const e = $(id(r)), max = r.k ? HO.plafondCran(r.k, x.APP) : 9, i = r.k ? c[r.k] : r.v.reduce((a, v, j) => (Math.abs(v - O[r.o]) < Math.abs(r.v[a] - O[r.o]) ? j : a), 0); [...e.querySelectorAll('button')].forEach((b, j) => { press(b, j === i); b.disabled = j > max; });
         dit(e.lastElementChild, (r.k === 'veg' ? plantes(n.g.veg) : typeof r.d === 'string' ? r.d : r.d[i]) + (max < r.ch.length - 1 && r.k ? ` ${r.ch[r.ch.length - 1]} : trop lourd pour cet appareil.` : ''));
       }
@@ -85,12 +90,12 @@
 
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button'); if (!b || b.disabled) return; const o = b.closest('.o'), r = o && GRA.concat(JEU).find((q) => !q.h && id(q) === (o.id || b.id)); if (!b.closest('#looks,#aas')) x.click();
-      if (b.dataset.t) return aller(b.dataset.t); if (b.id === 'imgX') return ferme(); if (b.dataset.n) return niveau(b.dataset.n); if (b.id === 'o-autoq') return option('autoq', !O.autoq); if (b.id === 'o-muet') { x.muet(); return paint(); }
+      if (b.dataset.t) return aller(b.dataset.t); if (b.id === 'imgX') return ferme(); if (b.id === 'testB') return tester(); if (b.dataset.n) return niveau(b.dataset.n); if (b.id === 'o-autoq') return option('autoq', !O.autoq); if (b.id === 'o-muet') { x.muet(); return paint(); }
       if (b.dataset.d) return defaut(b.dataset.d); if (!r) return; if (r.oui) return option(r.o, r.o === 'calme' ? !x.calme() : !O[r.o]); const i = +b.dataset.i; if (r.k) { if (b.getAttribute('aria-pressed') !== 'true') graphe(r.k, i); } else option(r.o, r.v[i]);
     });
     el.addEventListener('input', (e) => {
       const i = e.target.id, v = +e.target.value; if (i.startsWith('v-')) { O.son[i.slice(2)] = v; paint(); clearTimeout(tard); tard = setTimeout(() => { x.sauve(); x.click(); }, 180); return; }
-      if (i === 'o-res') { O.g = HO.choisir(x.tier(), O.g, 'res', v, x.APP); O.perso = { b: x.save.gfx, g: O.g }; const n = x.infos(v); glisse(i, v, pc(v)); dit($(i).closest('.o').lastElementChild, `${n.w} × ${n.h} pixels.`); clearTimeout(tard); tard = setTimeout(() => { x.regler('res'); x.sauve(); paint(); vif(); }, 160); return; } // les tampons ne sont refaits qu'une fois le doigt posé
+      if (i === 'o-res') { O.g = HO.choisir(x.tier(), O.g, 'res', v, x.APP); O.perso = { b: x.save.gfx, g: O.g }; const n = x.infos(v); glisse(i, v, pc(v)); dit($(i).closest('.o').lastElementChild, finesse(n)); clearTimeout(tard); tard = setTimeout(() => { x.regler('res'); x.sauve(); paint(); vif(); }, 160); return; } // les tampons ne sont refaits qu'une fois le doigt posé
       if (i.startsWith('o-')) option(i.slice(2), v);
     });
     // Faire défiler en posant le doigt sur un curseur ne doit pas le régler : quand le navigateur prend le geste pour lui, la valeur d'avant revient
@@ -98,8 +103,12 @@
     const rend = () => { const q = pris; pris = null; if (q && q.e.value !== q.v) { q.e.value = q.v; q.e.dispatchEvent(new Event('input', { bubbles: true })); } }; el.addEventListener('pointercancel', rend, true); el.addEventListener('pointerup', () => { pris = null; }, true);
     function defaut(t) { if (t === 'gra') { HO.defautOptions('g', 'perso', 'autoq', 'cadence', 'compteur', 'foule'); x.jeu('cadence'); return niveau('auto'); } if (t === 'img') x.looks.defaut(); if (t === 'son') HO.defautOptions('son'); if (t === 'jeu') { const f = O.fov; HO.defautOptions('sens', 'inverse', 'verrou', 'boutons', 'fov', 'secousse', 'calme'); x.jeu('fov', f); x.jeu('calme'); } x.sauve(); paint(); vif(); }
 
+    // ---- Test de l'appareil (js/essai.js). Un seul geste applique les réglages conseillés, puis le panneau se ferme
+    function tester() { clearTimeout(tard); x.sauve(); if (from === 'pause') shift(false); x.essai(from, (r) => { x.show('image'); if (r) { for (const k in r) if (k === 'gfx') { x.niveau(r.gfx, {}); } else if (k === 'foule') O.foule = r.foule; else { O.g = HO.choisir(x.tier(), O.g, k, r[k], x.APP); O.perso = { b: x.save.gfx, g: O.g }; x.regler(k); } x.sauve(); return ferme(); } aller('gra'); vif(); $('testB').focus({ preventScroll: true }); }); }
+    const infosEssai = () => { const c = HO.crans(x.tier(), O.g, x.APP), l = GRA.filter((r) => r.k && r.ch).map((r) => `${r.t.split(' ')[0].toLowerCase()} ${r.ch[c[r.k]].toLowerCase()}`); return Object.assign(x.infos(), { crans: l.join(', '), vue: c.vue }); };
+
     // ---- Clavier et manette : haut et bas d'un réglage à l'autre, gauche et droite dans le réglage
-    const rangs = () => [[...$('onglets').children], ...[...$('p-' + tab).querySelectorAll('#looks,.seg,input,[role=switch],.defaut')].filter((e) => e.getClientRects().length).map((e) => (e.matches('input,button') ? [e] : [...e.querySelectorAll('button')].filter((b) => !b.hidden && !b.disabled))), [$('imgX')]];
+    const rangs = () => [[...$('onglets').children], ...[...$('p-' + tab).querySelectorAll('#looks,.seg,input,[role=switch],#testB,.defaut')].filter((e) => e.getClientRects().length).map((e) => (e.matches('input,button') ? [e] : [...e.querySelectorAll('button')].filter((b) => !b.hidden && !b.disabled))), [$('imgX')]];
     const vise = (e) => { e.focus({ preventScroll: true }); const p = el.getBoundingClientRect(), q = (e.closest('.o') || e).getBoundingClientRect(), t = el.querySelector('header').getBoundingClientRect().bottom + 6; if (el.contains(e) && !e.closest('header')) { if (q.top < t) el.scrollTop += q.top - t; else if (q.bottom > p.bottom - 8) el.scrollTop += Math.min(q.bottom - p.bottom + 8, q.top - t); } if (e.closest('#looks')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
     function va(dx, dy) {
       const l = rangs(), a = document.activeElement, i = l.findIndex((r) => r.includes(a)); if (i < 0) return vise(l[0].find((b) => b.dataset.t === tab)); const r = l[i];
@@ -127,7 +136,7 @@
     function ferme() { if (x.screen() !== 'image') return; clearTimeout(tard); x.sauve(); if (from === 'pause') { shift(false); x.reveil(false); } x.ferme(from).then(() => { if (x.screen() === from) (from === 'pause' ? $('imgP') : $('imgB')).focus({ preventScroll: true }); }); }
     for (const b of ['imgB', 'imgP']) $(b).addEventListener('click', () => { x.click(); open(); });
     paint();
-    return { paint, open, ferme, pad, aller, get tab() { return tab; }, get paused() { return from === 'pause'; }, vif,
+    return { paint, open, ferme, pad, infosEssai, aller, get tab() { return tab; }, get paused() { return from === 'pause'; }, vif,
       // En pause, on ne redessine que si un réglage vient de changer : quelques images de plus pour ce qui s'accumule (ray tracing, TAA)
       redraw(lent) { if (fresh <= 0) return false; fresh -= lent ? 1 : 10; shift(true); return true; } };
   };

@@ -18,6 +18,7 @@
 <main id="menu">
   <h1>Hors Orbite</h1>
   <p id="pitch">Ton vaisseau s’est écrasé sur un continent suspendu entre les nuages. Trouve trois cœurs d’étoile, rallume le Phare et rentre chez toi. En chemin : une armure de nanites qui double ta force, <span class="nc">Port-Altaïr</span> et ses navettes, des villages et vingt-sept espèces d’animaux.</p>
+  <p id="avis" role="status" hidden></p>
   <button id="go" class="main">Partir à l’aventure</button>
   <button id="sandB"><b>Bac à sable</b><span>12 armes, 24 pouvoirs. Casse tout, même la ville</span></button>
   <button id="imgB"><svg class="roue" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M9.8 4.2L10.1 1.2L13.9 1.2L14.2 4.2L16.0 5.0L18.4 3.0L21.0 5.6L19.0 8.0L19.8 9.8L22.8 10.1L22.8 13.9L19.8 14.2L19.0 16.0L21.0 18.4L18.4 21.0L16.0 19.0L14.2 19.8L13.9 22.8L10.1 22.8L9.8 19.8L8.0 19.0L5.6 21.0L3.0 18.4L5.0 16.0L4.2 14.2L1.2 13.9L1.2 10.1L4.2 9.8L5.0 8.0L3.0 5.6L5.6 3.0L8.0 5.0zM12 8.400a3.600 3.600 0 1 0 0 7.200 3.600 3.600 0 0 0 0-7.200z"/></svg><b>Options</b><em id="imgN"></em><span>Graphismes, son, commandes</span></button>
@@ -52,6 +53,7 @@
 <div id="veil"></div>
 <div id="pause" class="sheet"><h2>Pause</h2><div id="log"></div><button id="resume" class="main">Reprendre</button><button id="imgP"><svg class="roue" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M9.8 4.2L10.1 1.2L13.9 1.2L14.2 4.2L16.0 5.0L18.4 3.0L21.0 5.6L19.0 8.0L19.8 9.8L22.8 10.1L22.8 13.9L19.8 14.2L19.0 16.0L21.0 18.4L18.4 21.0L16.0 19.0L14.2 19.8L13.9 22.8L10.1 22.8L9.8 19.8L8.0 19.0L5.6 21.0L3.0 18.4L5.0 16.0L4.2 14.2L1.2 13.9L1.2 10.1L4.2 9.8L5.0 8.0L3.0 5.6L5.6 3.0L8.0 5.0zM12 8.400a3.600 3.600 0 1 0 0 7.200 3.600 3.600 0 0 0 0-7.200z"/></svg><b>Options</b><span>Graphismes, son, commandes</span></button><button id="redo" class="s">Rebâtir le monde</button><button id="mob" class="s">Envoyer des sentinelles</button><button id="bossB" class="s">Appeler le Gardien</button><button id="quit">Revenir au menu</button><p class="hint pc"><b>Armure.</b> N pour la mettre ou la retirer, X pour le rayon de poitrine. Teintes dans l’Arsenal (Tab).</p><p class="hint tel"><b>Armure.</b> Icône du plastron, en bas ; le rayon de poitrine apparaît à côté. Teintes dans l’Arsenal.</p></div>
 <div id="image" role="dialog" aria-label="Options"></div>
+<div id="essai" role="dialog" aria-label="Test de l’appareil"></div>
 <div id="ips" aria-hidden="true" hidden></div>
 <div id="arms" class="big"><header><div><h2>Arsenal</h2><p id="armsN"></p></div><button id="toMap">Carte</button><button id="armsX" class="x">Fermer</button></header><h3>Armure</h3><p id="aTxt" class="hint"></p><div id="aList" role="group" aria-label="Teinte de l’armure"></div><h3>Armes</h3><div id="wList" class="cards"></div><div id="pList"></div></div>
 <div id="world" class="big"><header><div><h2>Le continent</h2></div><button id="worldX" class="x">Fermer</button></header><div id="wBox"><canvas id="wmap" width="700" height="700" aria-label="Carte du monde"></canvas><div id="wInfo"><h3 id="wName"></h3><p id="wTxt"></p><button id="wGo" class="main">Y aller</button><ul id="legend"><li class="a">Objectif</li><li class="b">Quête d’habitant</li><li class="c">Découvert</li><li class="d">Inexploré</li></ul></div></div></div>
@@ -67,6 +69,7 @@
 </script>
 <script src="vendor/three.min.js"></script>
 <script src="js/options.js"></script>
+<script src="js/puissance.js"></script>
 <script src="js/land.js"></script>
 <script src="js/cite.js"></script>
 <script src="js/arsenal.js"></script>
@@ -105,6 +108,7 @@
 <script src="js/postfx.js"></script>
 <script src="js/looks.js"></script>
 <script src="js/reglages.js"></script>
+<script src="js/essai.js"></script>
 <script src="js/parure.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/bruitages.js"></script>
