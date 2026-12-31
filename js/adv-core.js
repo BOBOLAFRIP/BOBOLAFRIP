@@ -1,6 +1,6 @@
 // Règles de l'aventure, sans affichage : île, collisions, ennemis, quête. Testé par tests/adv.js.
 (function (HO) {
-  const { clamp } = HO, { ease, mix, rng, vn, fbm } = HO.maths, hyp = Math.hypot, WATER = 1.2;
+  const { clamp } = HO, { ease, mix, rng, vn, fbm } = HO.maths, hyp = HO.hyp, WATER = 1.2;
 
   // ---- Lieux et chemins [x, z, hauteur, rayon plat]
   const PLACE = HO.PLACES = { camp: [0, 62, 4.5, 13], ruines: [-60, 6, 7, 15], poste: [62, 2, 8, 15], temple: [0, -66, 14, 21], dock: [64, 56, 5.5, 7] };
@@ -11,17 +11,17 @@
   const edge = (x, z) => { const a = Math.atan2(z, x); return 106 + 7 * Math.sin(a * 3 + 1) + 4 * Math.sin(a * 7) + 2 * Math.sin(a * 13 + 2); };
   function onRoad(x, z) { // distance au chemin le plus proche, et sa hauteur
     let best = 1e9, h = 0;
-    for (const r of ROADS) for (let i = 0; i < r.length - 1; i++) {
+    for (let i_0 = 0, l_1 = ROADS; i_0 < l_1.length; i_0++) { const r = l_1[i_0]; for (let i = 0; i < r.length - 1; i++) {
       const a = r[i], b = r[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), d = hyp(x - a[0] - dx * t, z - a[1] - dz * t);
       if (d < best) { best = d; h = mix(a[2], b[2], t); }
-    }
+    } }
     return [best, h];
   }
   function shape(x, z) {
     let h = 3.6 + 6 * (fbm(x * 0.02 + 5, z * 0.02 + 9) - 0.3) + 0.8 * fbm(x * 0.12, z * 0.12);
-    for (const [bx, bz, r, k] of [[-50, -58, 24, 27], [48, -58, 21, 19], [-76, 52, 17, 11], [30, 86, 11, 6], [-88, -18, 13, 10], [92, -26, 12, 9]]) { const d = hyp(x - bx, z - bz) / r; h += k * Math.exp(-d * d) * (0.75 + 0.5 * fbm(x * 0.09, z * 0.09)); }
+    for (let i_2 = 0, l_3 = [[-50, -58, 24, 27], [48, -58, 21, 19], [-76, 52, 17, 11], [30, 86, 11, 6], [-88, -18, 13, 10], [92, -26, 12, 9]]; i_2 < l_3.length; i_2++) { const vi_2 = l_3[i_2], bx = vi_2[0], bz = vi_2[1], r = vi_2[2], k = vi_2[3]; const d = hyp(x - bx, z - bz) / r; h += k * Math.exp(-d * d) * (0.75 + 0.5 * fbm(x * 0.09, z * 0.09)); }
     h = mix(-3.2, h, ease(11, 27, hyp(x - 3, (z - 14) * 1.05) + 4 * (vn(x * 0.09, z * 0.09) - 0.5)));
-    const [d, rh] = onRoad(x, z); h = mix(rh + 0.18 * vn(x * 0.3, z * 0.3), h, ease(3, 10, d));
+    const q_4 = onRoad(x, z), d = q_4[0], rh = q_4[1]; h = mix(rh + 0.18 * vn(x * 0.3, z * 0.3), h, ease(3, 10, d));
     for (const k in PLACE) { const p = PLACE[k]; h = mix(p[2], h, ease(p[3], p[3] + 9, hyp(x - p[0], z - p[1]))); }
     return h;
   }
@@ -60,7 +60,7 @@
     const top = isles[isles.length - 1];
 
     // ---- Végétation et rochers, à l'écart des chemins et des lieux
-    const freeAt = (x, z, r) => { if (!inside(x * 1.05, z * 1.05) || onRoad(x, z)[0] < 3 + r) return false; for (const k in PLACE) if (hyp(x - PLACE[k][0], z - PLACE[k][1]) < PLACE[k][3] + 3 + r) return false; for (const s of solids) if (hyp(x - s.x, z - s.z) < (s.r || 2) + r + 1.2) return false; return true; };
+    const freeAt = (x, z, r) => { if (!inside(x * 1.05, z * 1.05) || onRoad(x, z)[0] < 3 + r) return false; for (const k in PLACE) if (hyp(x - PLACE[k][0], z - PLACE[k][1]) < PLACE[k][3] + 3 + r) return false; for (let i_5 = 0, l_6 = solids; i_5 < l_6.length; i_5++) { const s = l_6[i_5]; if (hyp(x - s.x, z - s.z) < (s.r || 2) + r + 1.2) return false; } return true; };
     const scatter = (count, r, ok, make) => { for (let i = 0, k = 0; k < count && i < count * 60; i++) { const x = (rnd() - 0.5) * 216, z = (rnd() - 0.5) * 216, y = height(x, z); if (y > -100 && freeAt(x, z, r) && ok(y, slope(x, z))) { make(x, z, y); k++; } } };
     scatter(95, 1.6, (y, s) => y > WATER + 0.9 && s < 0.75, (x, z, y) => { const k = 0.8 + rnd() * 0.7, warm = rnd(), c = cyl('tree', x, z, 0.38 * k, y - 0.5, y + 5.2 * k, [0.2, 0.13, 0.1], NONE, { k, turn: rnd() * 6.28, warm }); put({ t: 'sph', kind: 'leaves', x, z, y: y + 5.9 * k, r: 2.5 * k, col: warm < 0.72 ? [0.75, 0.16, 0.08] : [0.8, 0.42, 0.08], emi: NONE, of: c }); });
     scatter(34, 1, (y, s) => y > WATER + 0.15 && y < 5.5 && s < 0.8, (x, z, y) => { const k = 0.6 + rnd() * 1.5, c = cyl('shroom', x, z, 0.22 * k, y - 0.3, y + 1.9 * k, [0.5, 0.6, 0.6], NONE, { k, turn: rnd() * 6.28 }); put({ t: 'sph', kind: 'cap', x, z, y: y + 1.75 * k, r: 0.8 * k, col: [0.1, 0.4, 0.45], emi: [0.15, 1.5, 1.4], of: c }); });
@@ -117,7 +117,7 @@
   const BAND = { city: 3, fort: 6, citadel: 3, forge: 3, bones: 4, sunken: 4, watch: 3, blades: 5, obelisks: 4, garden: 3, cloister: 3, arena: 7, dome: 3, altar: 2, marsh: 2, tree: 3, village: 0 };
   function camps(G, dt) {
     const p = G.p, I = G.I; if ((G.campT -= dt) > 0) return; G.campT = 0.4; let here = null; if (Math.abs(p.x) + Math.abs(p.z) < 150) { G.here = null; return; }
-    for (const s of I.sites) { const d = hyp(s.x - p.x, s.z - p.z), c = G.camps.get(s.id); if (d < s.R + 12) here = s;
+    for (let i_7 = 0, l_8 = I.sites; i_7 < l_8.length; i_7++) { const s = l_8[i_7]; const d = hyp(s.x - p.x, s.z - p.z), c = G.camps.get(s.id); if (d < s.R + 12) here = s;
       if (!c && d < 110 && !G.clear.has(s.id)) { const n = HO.QUIET && HO.QUIET.has(s.id) ? 0 : BAND[s.type] || 0, l = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + s.id, R = CALM.has(s.type) ? s.R + 22 : s.R * 0.42 + 2, x = s.x + Math.cos(a) * R, z = s.z + Math.sin(a) * R; if (CALM.has(s.type) && I.rim(x, z) < 6) continue; const f = foe(x, Math.max(I.height(x, z), I.WATER) + 1.5, z, 'drone'); if (i === 0 && n > 3) { f.big = true; f.hp = f.max = 9; f.r = 1; } l.push(f); G.foes.push(f); } G.camps.set(s.id, l); }
       if (c && d > 200) { if (c.length && !c.some((f) => f.hp > 0)) G.clear.add(s.id); G.foes = G.foes.filter((f) => !c.includes(f)); G.camps.delete(s.id); }
       const q = s.stele; if (!G.found.has(s.id) && hyp(q.x - p.x, q.z - p.z) < 3.4 && Math.abs(p.y - s.y) < 4) { G.found.add(s.id); if (!G.sand) { G.check = s.id; p.hp = p.max; } G.ev.push(['gift', s, HO.GIFTS && HO.GIFTS[s.id]], ['save']); } }
@@ -126,7 +126,7 @@
   function land(G) { const p = G.p, x = p.x, z = p.z; for (let i = 0; i < 900; i++) { const a = i * 2.4, r = 0.6 * Math.sqrt(i) * 2; p.x = x + Math.cos(a) * r; p.z = z + Math.sin(a) * r; if (G.I.rim(p.x, p.z) > 4) { p.y = floor(G, p.x, p.z, 60)[0]; if (p.y > -9 && (i > 400 || p.y < G.I.height(p.x, p.z) + 4)) return; /* pas sur un toit */ } } p.x = x; p.z = z; p.y = 30; } // sol encore debout le plus proche
   function floor(G, x, z, y) { // sol le plus haut sous les pieds
     let g = G.I.height(x, z), on = null;
-    for (const s of G.I.touch(x, z)) {
+    for (let i_9 = 0, l_a = G.I.touch(x, z); i_9 < l_a.length; i_9++) { const s = l_a[i_9];
       if (s.dead || s.t === 'sph' || s.y1 > y + 0.55 || s.y1 <= g) continue;
       if (s.t === 'cyl') { if (hyp(x - s.x, z - s.z) > s.r + (s.gone ? 0.7 : 0.12) || (s.gone && s.gone.has(G.I.tile(s, x, z)))) continue; } else { const c = Math.cos(s.yaw), q = Math.sin(s.yaw), dx = x - s.x, dz = z - s.z; if (Math.abs(dx * c - dz * q) > s.hx + 0.12 || Math.abs(dx * q + dz * c) > s.hz + 0.12) continue; }
       g = s.y1; on = s;
@@ -136,7 +136,7 @@
   HO.floorAt = floor;
   function push(G, p, r, tall) { // écarte des murs, troncs et rochers ; renvoie l'obstacle touché
     let touch = null;
-    for (const s of G.I.touch(p.x, p.z)) {
+    for (let i_b = 0, l_c = G.I.touch(p.x, p.z); i_b < l_c.length; i_b++) { const s = l_c[i_b];
       if (s.dead || s.t === 'sph' || s.gone || p.y + tall < s.y0 || p.y + 0.5 > s.y1) continue;
       const dx = p.x - s.x, dz = p.z - s.z;
       if (s.t === 'cyl') { const d = hyp(dx, dz), m = s.r + r; if (d < m) { if (p.verrou && s.y0 > p.y + 0.9) { p.y = s.y0 - tall - 0.01; if (p.vy > 0) p.vy = 0; continue; } const k = d > 1e-4 ? m / d : 0; p.x = s.x + (k ? dx * k : m); p.z = s.z + dz * k; touch = s; } continue; }
@@ -231,7 +231,7 @@
     const p = G.p, I = G.I, P = G.puzzle, MOVES = moves(p), W = HO.WEAPONS ? HO.WEAPONS[p.wep] : { reach: 2.5 }; G.t += dt; if (HO.GIFTS) camps(G, dt); p.safe = Math.max(0, p.safe - dt); if (HO.stepArmure) HO.stepArmure(G, inp, dt);
     if (HO.stepVerrou) HO.stepVerrou(G, inp, dt); // vol bloqué : js/verrou.js
     const F = HO.force(G);
-    for (const s of I.isles) if (s.mv) { const a = Math.sin(G.t * 0.7 + s.ph) * s.mv, nx = s.bx + a, nz = s.bz + a * 0.5; s.vx = (nx - s.x) / dt; s.vz = (nz - s.z) / dt; s.x = nx; s.z = nz; }
+    for (let i_d = 0, l_e = I.isles; i_d < l_e.length; i_d++) { const s = l_e[i_d]; if (s.mv) { const a = Math.sin(G.t * 0.7 + s.ph) * s.mv, nx = s.bx + a, nz = s.bz + a * 0.5; s.vx = (nx - s.x) / dt; s.vz = (nz - s.z) / dt; s.x = nx; s.z = nz; } }
     if (p.dead) { p.dead -= dt; if (p.dead <= 0) { spawn(G); if (G.q.placed && !G.q.boss) callBoss(G); G.ev.push(['spawn']); } }
 
     // Déplacement. mx, mz = direction voulue ; un geste (roulade, frappe, sort) peut prendre la main
@@ -265,7 +265,7 @@
       if (h1 > p.y && h1 - h0 > run * 1.35 && run > 1e-5 && h0 > -100) { const e = 0.6, gx = I.hAt(ox + e, oz) - I.hAt(ox - e, oz), gz = I.hAt(ox, oz + e) - I.hAt(ox, oz - e), g = hyp(gx, gz) || 1, up = ((p.x - ox) * gx + (p.z - oz) * gz) / g; if (up > 0) { p.x -= gx / g * up; p.z -= gz / g * up; steep = true; } }
       // Rebord à portée de main : on s'y hisse
       if (!p.ground && !p.swim && (!p.verrou || p.vol.vide) && L > 0.3 && p.vy < 5 && !p.dead && !mv && (wall || steep)) { const ux = inp.mx / L, uz = inp.mz / L; let tx, tz, ty = -1e3; if (wall && wall.kind !== 'npc' && (wall.t === 'box' || wall.r > 0.45) && (wall.x - p.x) * ux + (wall.z - p.z) * uz > 0) { tx = p.x + ux * 0.75; tz = p.z + uz * 0.75; ty = wall.y1; } else if (steep) { tx = p.x + ux * 0.9; tz = p.z + uz * 0.9; ty = I.height(tx, tz); } if (ty - p.y > 0.4 && ty - p.y < 1.75) { p.climb = { t: 0, T: 0.3 + (ty - p.y) * 0.16, x0: p.x, y0: p.y, z0: p.z, x1: tx, y1: ty, z1: tz }; p.face = Math.atan2(ux, uz); p.roll = null; G.ev.push(['climb']); } }
-      const [g, on] = floor(G, p.x, p.z, Math.max(p.y, wasY)); const was = p.ground, fall = p.vy;
+      const q_f = floor(G, p.x, p.z, Math.max(p.y, wasY)), g = q_f[0], on = q_f[1]; const was = p.ground, fall = p.vy;
       if (p.y <= g || (was && p.vy <= 0 && p.y - g < 0.35)) { p.y = g; p.vy = 0; p.ground = true; p.on = on; if (!was && fall < -7) { G.ev.push(['land', -fall]); if (F > 0.5) HO.atterrit(G, -fall, on); } if (mv && p.mv === 5 && p.mt < 9) { p.mt = 9; p.atk = 0.42; if (HO.blast) { const [a, R1, n, dig] = mv.hit || [0.7, 3.6, 4, 0.9]; HO.blast(G, p.x + Math.sin(p.face) * a, p.y, p.z + Math.cos(p.face) * a, R1, n, { dig, mine: true, k: 40 + p.wep }); } } } else { p.ground = false; p.on = null; }
       p.swim = false; if (I.wet(p.x, p.z) && g < I.WATER - 1.05 && p.y < I.WATER - 1.0 && I.inside(p.x, p.z)) { p.swim = true; p.y += (I.WATER - 1.05 - p.y) * Math.min(1, dt * 9); p.vy = Math.max(p.vy, 0); }
       p.speed = hyp(p.vx, p.vz);
@@ -303,7 +303,7 @@
     foes(G, G.slow > 0 ? dt * 0.12 : dt); if (HO.stepRuin) HO.stepRuin(G, inp, dt);
 
     // Ramassage et points de passage
-    for (const s of I.shards) if (Math.abs(s.x - p.x) < 1.4 && !G.shards.has(s.id) && hyp(s.x - p.x, s.z - p.z) < 1.4 && Math.abs(s.y - p.y - 0.9) < 1.8) { G.shards.add(s.id); G.ev.push(['shard', s], ['save']); }
+    for (let i_g = 0, l_h = I.shards; i_g < l_h.length; i_g++) { const s = l_h[i_g]; if (Math.abs(s.x - p.x) < 1.4 && !G.shards.has(s.id) && hyp(s.x - p.x, s.z - p.z) < 1.4 && Math.abs(s.y - p.y - 0.9) < 1.8) { G.shards.add(s.id); G.ev.push(['shard', s], ['save']); } }
     for (const id in HO.PLACES) { const c = HO.PLACES[id]; if (G.check !== id && p.ground && !p.dead && hyp(p.x - c[0], p.z - c[1]) < c[3]) { G.check = id; G.ev.push(['place', id], ['save']); } }
   };
 
@@ -324,7 +324,7 @@
 
   function foes(G, dt) {
     const p = G.p, I = G.I, low = (x, z) => { const h = I.height(x, z); return h < -100 ? 4 : I.wet(x, z) ? Math.max(h, I.WATER) : h; };
-    for (const f of G.foes) {
+    for (let i_i = 0, l_j = G.foes; i_i < l_j.length; i_i++) { const f = l_j[i_i];
       if (f.hp <= 0) continue;
       f.flash = Math.max(0, f.flash - dt); f.t += dt; const dx = p.x - f.x, dz = p.z - f.z, d = hyp(dx, dz) || 1, boss = f.kind === 'boss', see = !p.dead && d < (boss ? 40 : f.aware ? 24 : 14) && Math.abs(p.y - f.y) < 9;
       if (see) f.aware = true; else if (d > 26) f.aware = false;
@@ -346,15 +346,15 @@
       else { const t = { x: f.x, y: f.y - 0.5, z: f.z }; push(G, t, f.r, 1); f.x = t.x; f.z = t.z; const h = hyp(f.x - f.hx, f.z - f.hz); if (h > 18) { f.x = f.hx + (f.x - f.hx) / h * 18; f.z = f.hz + (f.z - f.hz) / h * 18; } }
       if (d < f.r + R + 0.1 && Math.abs(f.y - p.y - 0.9) < f.r + 0.9 && (boss ? f.st !== 'rest' : true)) hurt(G, f.x, f.z, 1);
     }
-    for (const s of G.shots) {
+    for (let i_m = 0, l_n = G.shots; i_m < l_n.length; i_m++) { const s = l_n[i_m];
       s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; if (s.t > 3.2 || s.y < I.height(s.x, s.z)) s.gone = true;
       if (s.mine) { for (const f of G.foes) if (f.hp > 0 && !s.gone && hyp(f.x - s.x, f.z - s.z) < f.r + 0.5) { s.gone = true; HO.hitFoe(G, f, f.kind === 'boss' && !G.sand ? clamp(f.hp - 1, 0, 1) : 1, 0, 0, 0); } }
       else if (hyp(s.x - p.x, s.z - p.z) < 0.62 && Math.abs(s.y - p.y - 0.9) < 1.1) { hurt(G, s.x - s.vx, s.z - s.vz, 1); s.gone = true; }
-      if (!s.gone) for (const w of I.touch(s.x, s.z)) if (!w.dead && w.t === 'cyl' && s.y > w.y0 && s.y < w.y1 && hyp(s.x - w.x, s.z - w.z) < w.r) s.gone = true;
+      if (!s.gone) for (let i_k = 0, l_l = I.touch(s.x, s.z); i_k < l_l.length; i_k++) { const w = l_l[i_k]; if (!w.dead && w.t === 'cyl' && s.y > w.y0 && s.y < w.y1 && hyp(s.x - w.x, s.z - w.z) < w.r) s.gone = true; }
       if (s.gone) G.ev.push(['pop', s]);
     }
     if (G.shots.some((s) => s.gone)) G.shots = G.shots.filter((s) => !s.gone);
-    for (const w of G.waves) { w.r += 11 * dt; const d = hyp(p.x - w.x, p.z - w.z); if (!w.hit && Math.abs(d - w.r) < 0.6 && p.y < w.y + 0.55) { w.hit = true; hurt(G, w.x, w.z, 1); } }
+    for (let i_o = 0, l_p = G.waves; i_o < l_p.length; i_o++) { const w = l_p[i_o]; w.r += 11 * dt; const d = hyp(p.x - w.x, p.z - w.z); if (!w.hit && Math.abs(d - w.r) < 0.6 && p.y < w.y + 0.55) { w.hit = true; hurt(G, w.x, w.z, 1); } }
     G.waves = G.waves.filter((w) => w.r < 17);
   }
 })(typeof window !== 'undefined' ? (window.HO = window.HO || {}) : (globalThis.HO = globalThis.HO || {}));

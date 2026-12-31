@@ -191,6 +191,8 @@
     { const L = []; for (let i = 0; i < out.i.length; i += 3) { const f = out.i.slice(i, i + 3), k = Math.floor(Math.min(...f.map((q) => out.t[q])) * RANGS); (L[k] || (L[k] = [])).push(...f); } let n = 0; out.rang = []; for (let k = 0; k < RANGS; k++) { n += L[k] ? L[k].length : 0; out.rang.push(n); } out.i = L.flat(); }
     return out;
   }
+  // Une fois forgée, l'armure est serrée dans des tableaux typés que la carte graphique reprend tels quels : 6,5 Mo de listes en moins
+  const tasse = (M) => { for (const k of ['p', 'n', 'o', 'uv', 'w', 'r', 't', 'ao', 'sw']) M[k] = new Float32Array(M[k]); M.si = new Uint8Array(M.si); M.i = new (M.t.length > 65535 ? Uint32Array : Uint16Array)(M.i); return M; };
   HO.armureForge = forge; let moule = null; // la forge ne sert qu'une fois : les tableaux survivent aux changements de qualité
 
   // ---------------------------------------------------------------- Shaders
@@ -325,8 +327,8 @@
   // ---------------------------------------------------------------- Montage sur le pilote
   // b : corps (makeBody) ; o.fx : groupe en repère monde ; o.absorbe : pièces rigides avalées [{ o, t }]
   HO.makeArmure = function (b, o) {
-    const { rest, sk, root, B } = b, noms = HO.CAST.pilote.bones.map((x) => x[0]), M = moule || (moule = forge(rest, noms)), u = { uF: { value: -1 }, uH: { value: 2 }, uT: { value: 0 }, uE: { value: 1 }, uLum: { value: 1 }, uRay: { value: 0 }, uCo: { value: 0 }, uV: { value: 0 }, uHt: { value: new T3.Vector4(0, 0, 0, 0) }, uA: { value: new T3.Color() }, uB: { value: new T3.Color() }, uC: { value: new T3.Color() }, uL: { value: new T3.Color() }, uG: { value: new T3.Vector4() }, uD: { value: 10 } };
-    const geo = new T3.BufferGeometry(), at = (n, a, k, K, nm) => geo.setAttribute(n, new T3.BufferAttribute(new (K || Float32Array)(a), k, !!nm)); at('position', M.p, 3); at('normal', M.n, 3); at('uv', M.uv, 2); at('aW', M.w, 2); at('aP', M.o, 3); at('aR', M.r, 4); at('aT', M.t, 1); at('aO', M.ao, 1); at('skinIndex', M.si, 4, Uint8Array); at('skinWeight', M.sw, 4); geo.setIndex(M.i);
+    const { rest, sk, root, B } = b, noms = HO.CAST.pilote.bones.map((x) => x[0]), M = moule || (moule = tasse(forge(rest, noms))), u = { uF: { value: -1 }, uH: { value: 2 }, uT: { value: 0 }, uE: { value: 1 }, uLum: { value: 1 }, uRay: { value: 0 }, uCo: { value: 0 }, uV: { value: 0 }, uHt: { value: new T3.Vector4(0, 0, 0, 0) }, uA: { value: new T3.Color() }, uB: { value: new T3.Color() }, uC: { value: new T3.Color() }, uL: { value: new T3.Color() }, uG: { value: new T3.Vector4() }, uD: { value: 10 } };
+    const geo = new T3.BufferGeometry(), at = (n, a, k, nm) => geo.setAttribute(n, new T3.BufferAttribute(a, k, !!nm)); at('position', M.p, 3); at('normal', M.n, 3); at('uv', M.uv, 2); at('aW', M.w, 2); at('aP', M.o, 3); at('aR', M.r, 4); at('aT', M.t, 1); at('aO', M.ao, 1); at('skinIndex', M.si, 4); at('skinWeight', M.sw, 4); geo.setIndex(new T3.BufferAttribute(M.i, 1));
     const coque = new T3.SkinnedMesh(geo, matiere(u)); coque.name = 'armure'; coque.frustumCulled = false; coque.castShadow = coque.receiveShadow = true; coque.customDepthMaterial = ombre(u, false); coque.visible = false; root.add(coque); coque.bind(sk, new T3.Matrix4());
     const feu = souffles(M, noms, u), vols = essaim(M, u), jet = faisceau(u), anneau = onde(u), CW = V(0, 0, 0), VW = V(0, 0, 0), ZZ = V(0, 0, 1); for (const m of [feu, vols]) { m.frustumCulled = false; m.visible = false; root.add(m); m.bind(sk, new T3.Matrix4()); } o.fx.add(jet, anneau); const coeur = V(...CORE).setZ(CORE[2] + 0.02).sub(rest.chest);
     // Habits : même champ d'arrivée, calculé sur leur propre forme

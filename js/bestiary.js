@@ -1,7 +1,7 @@
 // Animaux à l'écran : gestes calculés à partir des règles (js/fauna.js), peau, pelage, plumes, insectes, voix.
 // 1) GESTES : squelette, pas posés au sol et cinématique inverse. N'utilise pas Three.js, donc vérifiable sans écran.
 (function (HO) {
-  const { clamp } = HO, hyp = Math.hypot, TAU = 6.2832, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, fr = (x) => x - Math.floor(x), wrap = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+  const { clamp } = HO, hyp = HO.hyp, TAU = 6.2832, mix = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, fr = (x) => x - Math.floor(x), wrap = (d) => Math.atan2(Math.sin(d), Math.cos(d));
   const NB = 32, NL = 4, PARENT = { spine: 'pelvis', chest: 'spine', neck1: 'chest', neck2: 'neck1', head: 'neck2', jaw: 'head', earL: 'head', earR: 'head', horn: 'head', lids: 'head', tail1: 'pelvis', tail2: 'tail1', tail3: 'tail2' }, BPAR = Object.assign({}, PARENT, { neck1: 'pelvis', neck3: 'neck2', head: 'neck3', crest: 'head', foldL: 'pelvis', foldR: 'pelvis', WLa: 'pelvis', WLb: 'WLa', WLc: 'WLb', WRa: 'pelvis', WRb: 'WRa', WRc: 'WRb' });
   // Caractère de chaque corps : lie (façon de se coucher), flex (souplesse du dos au galop), queue [port, balancement], ailes…
   const LOOK = { cerf: { lie: 'sabot', flex: 0.16, tail: [0, 0.5], fold: 1.2, lift: 1.15 }, loup: { lie: 'patte', flex: 0.3, tail: [0, 0.25], fold: 0.8 }, renard: { lie: 'patte', flex: 0.34, tail: [0, 0.3], fold: 0.8 }, fennec: { lie: 'patte', flex: 0.34, tail: [0, 0.3], fold: 0.8, ears: 1.3 }, ours: { lie: 'patte', flex: 0.22, tail: [0, 0], fold: 0.55, sway: 1.8 }, sanglier: { lie: 'sabot', flex: 0.14, tail: [0, 0.6], fold: 0.9 }, bouquetin: { lie: 'sabot', flex: 0.16, tail: [0, 0.4], fold: 1.1 }, dromadaire: { lie: 'sabot', flex: 0.06, tail: [0, 0.35], fold: 0.8, amble: 1, nod: 2 }, lapin: { lie: 'bas', flex: 0.55, tail: [0, 0.1], fold: 0.5, ears: 1 }, chien: { lie: 'patte', couche: -1.45, flex: 0.3, tail: [0, 0.5], fold: 0.8, ears: 0.5 }, chat: { lie: 'patte', couche: -1.35, flex: 0.34, tail: [0, 0.35], fold: 0.7, lift: 0.8 }, chevre: { lie: 'sabot', flex: 0.16, tail: [0, 0.7], fold: 1.1 }, prisme: { lie: 'patte', flex: 0.12, tail: [0, 0.3], fold: 0.6 },
@@ -137,7 +137,7 @@
 
 // 2) PEAU : un seul programme de rendu pour toutes les espèces. Les os sont lus dans une texture, le pelage est fait de couches fines.
 (function (HO) {
-  const T3 = window.THREE; if (!T3 || !HO.BEASTS) return; const { clamp } = HO, hyp = Math.hypot, NB = 32, WD = 100;
+  const T3 = window.THREE; if (!T3 || !HO.BEASTS) return; const { clamp } = HO, hyp = HO.hyp, NB = 32, WD = 100;
   // Bruit en volume : R grain, G bord des cellules (écailles), B numéro de cellule, A nuages
   let noiseData = null; function noise3() {
     if (noiseData) return noiseData; const N = 32, C = 4, d = new Uint8Array(N * N * N * 4); let s = 99; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, pts = Array.from({ length: C * C * C }, () => [rnd(), rnd(), rnd(), rnd()]), L = Array.from({ length: 512 }, rnd), at = (x, y, z) => L[(x & 7) + (y & 7) * 8 + (z & 7) * 64];

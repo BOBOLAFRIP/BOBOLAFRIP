@@ -1,6 +1,6 @@
 // Vol bloqué : le pilote reste en l'air sans garder Sauter. Règles seules, testées par tests/verrou.js ; boutons et jauge dans js/cadenas.js.
 (function (HO) {
-  const { clamp } = HO, { mix } = HO.maths, hyp = Math.hypot;
+  const { clamp } = HO, { mix } = HO.maths, hyp = HO.hyp;
   // Carburant par seconde en aventure, sans armure puis en armure (Sauter gardé coûte 1) : surplace, vol à plat à pleine vitesse, montée.
   // Bloquer sert à voyager sans rien garder : 20 s de surplace, 8 s d'allure sans armure. Monter reste cher, sinon les îlots du quai et les toits se gagneraient sans sauter
   const VERROU = HO.VERROU = { place: [0.075, 0.12], plat: [0.185, 0.33], monte: [1, 0.85], coup: 0.25, alerte: 0.25, haut: 2.6 };
@@ -42,8 +42,8 @@
     else {
       if (!v.tient) { v.tient = true; v.y = p.y + p.vy * 0.1; v.marge = clamp(h, 0.4, 1.2); }
       let y = v.y, w1 = Math.max(6, monte); v.pente = 0;
-      if (vite > 1) for (const t of [0.15, 0.45, 0.8]) { const a = G.I.height(p.x + p.vx * t, p.z + p.vz * t) + Math.max(0.8, v.marge); if (a > y) { y = a; v.pente = Math.max(v.pente, (a - p.y) / t); } } if (v.pente > 15) { const k = Math.exp(-dt * Math.min(6, (v.pente - 15) * 0.8)); p.vx *= k; p.vz *= k; } w1 = Math.max(w1, Math.min(16, v.pente)); // un flanc de montagne : il monte aussi vite que la pente le demande, au lieu de s'y poser, et ralentit si elle est trop raide
-      if (vite > 1) for (const t of [0.12, 0.4]) { const a = sol(G, p.x + p.vx * t, p.z + p.vz * t, p.y + 1.2); if (a - p.y < 2.6) y = Math.max(y, a + v.marge); } // une butte devant : on passe au-dessus, puis on reprend l'altitude choisie
+      if (vite > 1) for (let i_0 = 0, l_1 = [0.15, 0.45, 0.8]; i_0 < l_1.length; i_0++) { const t = l_1[i_0]; const a = G.I.height(p.x + p.vx * t, p.z + p.vz * t) + Math.max(0.8, v.marge); if (a > y) { y = a; v.pente = Math.max(v.pente, (a - p.y) / t); } } if (v.pente > 15) { const k = Math.exp(-dt * Math.min(6, (v.pente - 15) * 0.8)); p.vx *= k; p.vz *= k; } w1 = Math.max(w1, Math.min(16, v.pente)); // un flanc de montagne : il monte aussi vite que la pente le demande, au lieu de s'y poser, et ralentit si elle est trop raide
+      if (vite > 1) for (let i_2 = 0, l_3 = [0.12, 0.4]; i_2 < l_3.length; i_2++) { const t = l_3[i_2]; const a = sol(G, p.x + p.vx * t, p.z + p.vz * t, p.y + 1.2); if (a - p.y < 2.6) y = Math.max(y, a + v.marge); } // une butte devant : on passe au-dessus, puis on reprend l'altitude choisie
       v.v = clamp((y - p.y) * 4.5, -5, w1); }
     v.vide = vide; v.use = G.sand || vide ? 0 : Math.max(mix(cout('place', F), cout('monte', F), v.v > 0.8 ? Math.min(4, v.v / monte) : 0), mix(cout('place', F), cout('plat', F), clamp(vite / (9.7 * (1 + 0.8 * F)), 0, 1)));
     if (!G.sand && !v.alerte && p.fuel < max * VERROU.alerte) { v.alerte = true; G.ev.push(['sec'], ['say', 'Réservoir presque vide']); }

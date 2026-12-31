@@ -16,10 +16,11 @@
   const hors = (s, x, z) => { const dx = x - s.x, dz = z - s.z; if (s.t === 'cyl') return Math.max(0, Math.hypot(dx, dz) - s.r); const c = K(s.yaw), q = S(s.yaw); return Math.hypot(Math.max(0, Math.abs(dx * c - dz * q) - s.hx), Math.max(0, Math.abs(dx * q + dz * c) - s.hz)); };
   HO.prise = (s, x, z) => Math.hypot(s.x - x, s.z - z) - hors(s, x, z);
   HO.dansMur = (s, x, z) => hors(s, x, z) === 0;
+  let va = 0, vb = 0; const bute = (p, v, l, h) => { if (Math.abs(v) < 1e-6) { if (p < l || p > h) vb = -1e9; return; } const t = (l - p) / v, u = (h - p) / v; va = Math.max(va, Math.min(t, u)); vb = Math.min(vb, Math.max(t, u)); }; // une seule fois : tenue par visée, elle coûtait un objet par immeuble et par image
   HO.viser = function (s, o, d, from, best) { // entrée du rayon o + t.d dans le volume, si elle est entre from et best
-    let a = -1e9, b = 1e9; const ox = o.x - s.x, oz = o.z - s.z, bute = (p, v, l, h) => { if (Math.abs(v) < 1e-6) { if (p < l || p > h) b = -1e9; return; } const t = (l - p) / v, u = (h - p) / v; a = Math.max(a, Math.min(t, u)); b = Math.min(b, Math.max(t, u)); };
-    bute(o.y, d.y, s.y0, s.y1); if (s.t === 'cyl') { const A = d.x * d.x + d.z * d.z || 1e-9, B = ox * d.x + oz * d.z, q = B * B - A * (ox * ox + oz * oz - s.r * s.r); if (q < 0) return best; const e = Math.sqrt(q); a = Math.max(a, (-B - e) / A); b = Math.min(b, (-B + e) / A); } else { const c = K(s.yaw), n = S(s.yaw); bute(ox * c - oz * n, d.x * c - d.z * n, -s.hx, s.hx); bute(ox * n + oz * c, d.x * n + d.z * c, -s.hz, s.hz); }
-    return a < b && a > from && a < best ? a : best;
+    va = -1e9; vb = 1e9; const ox = o.x - s.x, oz = o.z - s.z;
+    bute(o.y, d.y, s.y0, s.y1); if (s.t === 'cyl') { const A = d.x * d.x + d.z * d.z || 1e-9, B = ox * d.x + oz * d.z, q = B * B - A * (ox * ox + oz * oz - s.r * s.r); if (q < 0) return best; const e = Math.sqrt(q); va = Math.max(va, (-B - e) / A); vb = Math.min(vb, (-B + e) / A); } else { const c = K(s.yaw), n = S(s.yaw); bute(ox * c - oz * n, d.x * c - d.z * n, -s.hx, s.hx); bute(ox * n + oz * c, d.x * n + d.z * c, -s.hz, s.hz); }
+    return va < vb && va > from && va < best ? va : best;
   };
 
   HO.batirVille = function (ctx) {
