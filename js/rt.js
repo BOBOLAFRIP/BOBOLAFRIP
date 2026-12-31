@@ -79,7 +79,7 @@
       uniforms: U, defines: { RT_STEPS: 90, RT_GROUND: 26 }, get on() { return on; }, get texture() { return C2 && C2.texture; },
       size(w, h, scale) {
         const k = [w, h, scale].join(); if (k === cle) return; cle = k;
-        for (const x of [A, B, C1, C2]) if (x) x.dispose(); A = B = C1 = C2 = null; on = scale > 0; U.rtOn.value = on ? 1 : 0; cu.fresh.value = 1; if (!on) return;
+        for (const x of [A, B, C1, C2]) if (x) x.dispose(); A = B = C1 = C2 = null; on = scale > 0; scale = Math.min(scale, Math.sqrt(HO.BUDGET / (w * h))); U.rtOn.value = on ? 1 : 0; cu.fresh.value = 1; if (!on) return;
         const mk = () => new T3.WebGLRenderTarget(Math.max(4, Math.round(w * scale)), Math.max(4, Math.round(h * scale)), { type: T3.HalfFloatType, depthBuffer: false }); A = mk(); B = mk(); C1 = mk(); C2 = mk();
       },
       // prims : { t, c: centre, h: demi-tailles, yaw, col, emi }

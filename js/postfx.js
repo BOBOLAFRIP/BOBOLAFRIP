@@ -34,7 +34,7 @@
     const mats = (n) => Array.from({ length: n }, () => new T3.Matrix4()), cols = (n) => Array.from({ length: n }, () => new T3.Color(0, 0, 0));
     const vol = mat({ z: { value: null }, sh: { value: null }, shM: { value: new T3.Matrix4() }, shOn: { value: 0 }, inv: { value: new T3.Matrix4() }, eye: { value: new T3.Vector3() }, sunD: { value: new T3.Vector3() }, sunC: { value: new T3.Color() },
       hp: { value: new T3.Vector3() }, hd: { value: new T3.Vector3(0, 0, -1) }, arch: { value: mats(3) }, archC: { value: cols(3) }, t: { value: 0 } }, `#include <packing>
-      varying vec2 q;uniform sampler2D z,sh;uniform mat4 shM,inv,arch[3];uniform vec3 archC[3],eye,sunD,sunC,hp,hd;uniform float shOn,t;
+      varying vec2 q;uniform sampler2D z;uniform highp sampler2DShadow sh;uniform mat4 shM,inv,arch[3];uniform vec3 archC[3],eye,sunD,sunC,hp,hd;uniform float shOn,t;
       float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
       float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
         return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -44,7 +44,7 @@
         for(int i=0;i<STEPS;i++){vec3 p=eye+ray*dt*(float(i)+jit);
           float dens=.45+1.1*n3(p*.055+vec3(t*.12,0.,t*.05));float T=exp(-od);od+=dens*dt*.0022;
           vec4 s=shM*vec4(p,1.);vec3 c=s.xyz/s.w;float edge=smoothstep(0.,.08,min(min(c.x,1.-c.x),min(c.y,1.-c.y)));
-          float lit=c.z<1.&&edge>0.?step(c.z-.0008,unpackRGBAToDepth(texture2D(sh,c.xy))):.22;lit=mix(.22,lit,edge*shOn);
+          float lit=c.z<1.&&edge>0.?textureLod(sh,vec3(c.xy,c.z-.0008),0.):.22;lit=mix(.22,lit,edge*shOn);
           vec3 add=sunC*lit*phase*.0009;
           vec3 v=p-hp;float vl=length(v),cone=smoothstep(.9,.985,dot(v,hd)/max(vl,.01));add+=vec3(.75,.86,1.)*cone*.011/(1.+vl*vl*.006);
           for(int k=0;k<3;k++){vec3 a=(arch[k]*vec4(p,1.)).xyz;float r=length(vec2(length(a.xy)-12.6,a.z))+max(0.,-a.y-1.);add+=archC[k]*.085/(1.+r*r*1.4);}
@@ -60,8 +60,8 @@
     // ---- Assemblage dans la lumière d'origine : occlusion, lumière indirecte tracée, brume. Partagé avec l'étalonnage final
     const com = { s: U(null), z: Z, nf, gi: U(null), giOn: U(0), gpx: V2(), ao: U(null), aoK: U(0), apx: V2(), v: U(null), vOn: U(0) };
     const COMP = `uniform sampler2D s,gi,ao,v;uniform float giOn,aoK,vOn;uniform vec2 gpx,apx;${LIN}${OK}${LU}
-      // Lumière indirecte tracée : agrandie en respectant les contours
-      vec3 bounce(vec2 u,float l){vec3 a=vec3(0.);float w=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec4 t=texture2D(gi,u+vec2(float(x),float(y))*gpx*.8);float k=1./(.02+abs(t.a-l)/l);a+=t.rgb*k;w+=k;}return a/w;}
+      // Lumière indirecte tracée : déjà lissée, agrandie en respectant les contours : quatre points suffisent
+      vec3 bounce(vec2 u,float l){vec2 f=u/gpx-.5,i=floor(f);f-=i;vec3 a=vec3(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 o=vec2(float(x),float(y)),m=mix(1.-f,f,o);vec4 t=texture2D(gi,(i+o+.5)*gpx);float k=(m.x*m.y+.02)/(.02+abs(t.a-l)/l);a+=t.rgb*k;w+=k;}return a/w;}
       float shade(vec2 u,float l){vec2 f=u/apx-.5,i=floor(f);f-=i;float a=0.,w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 o=vec2(float(x),float(y)),t=texture2D(ao,(i+o+.5)*apx).rg,m=mix(1.-f,f,o);float k=(m.x*m.y+.02)/(.01+abs(t.g-l)/l);a+=t.r*k;w+=k;}return a/w;}
       vec3 comp(vec3 c,vec2 u){if(giOn+aoK>0.){float d=texture2D(z,u).r;if(d<1.){float l=lin(d),o=1.;vec3 g=vec3(1.);if(giOn>.5)g=mix(g,bounce(u,l),.85);
             if(aoK>0.){o=shade(u,l);o=mix(o,1.,smoothstep(.9,4.,lu(c))*.8);o=giOn>.5?mix(1.,o,aoK*.75*smoothstep(.25,.8,lu(g))):mix(1.,o,aoK);}c*=g*mix(vec3(o),vec3(1.),(1.-o)*o*vec3(.45,.3,.2));}}
@@ -109,28 +109,32 @@
           float n=max(a.x+a.y-2.*max(min(a.x,a.y),0.),g.x+g.y-2.*max(min(g.x,g.y),0.))/m;c*=1.-ink.x*smoothstep(.05,.16,n)*mix(1.,.45,smoothstep(25.,220.,l))*smoothstep(4.,1.2,lu(c));}
         c=texture(lut,log2(1.+max(c,0.)*100.)/11.2294*(32./33.)+.5/33.).rgb;c*=fade;
         if(toLdr>.5){c+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*.005;gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114)));}else gl_FragColor=vec4(last(c),1.);}`);
-    const smE = mat({ s: U(null), px }, AA.edges), smW = mat({ s: U(null), px }, AA.weights, { defines: { SEEK: 8 } }), smB = mat(Object.assign({ s: U(null), w: U(null), px }, g0), AA.blend(LAST)), fx = mat(Object.assign({ s: U(null), px }, g0), AA.fxaa(LAST));
+    const smE = mat({ s: U(null), px }, AA.edges), smW = mat({ s: U(null), px }, AA.weights, { defines: { SEEK: 8 } }), smB = mat(Object.assign({ s: U(null), w: U(null), px }, g0), AA.blend(LAST)), fx = mat(Object.assign({ s: U(null), px }, g0), AA.fxaa(LAST)), BRUT = 'vec3 last(vec3 c){return c;}', smB2 = mat({ s: U(null), w: U(null), px }, AA.blend(BRUT)), fx2 = mat({ s: U(null), px }, AA.fxaa(BRUT)), agr = mat(Object.assign({ s: U(null), px, vif: U(0) }, g0), AA.agrandir(LAST)); // suivis d'un agrandissement : la dernière touche attend la taille de l'écran
     const taa = mat({ s: U(null), h: U(null), z: Z, inv: U(new T3.Matrix4()), prev: U(new T3.Matrix4()), corps: U(new T3.Matrix4()), moi: U(new T3.Vector4(0, -1e4, 0, 0)), px, jit: V2(), frais: U(1), mvA: U(Array.from({ length: AA.VIVANTS }, () => new T3.Vector4())), mvB: U(Array.from({ length: AA.VIVANTS }, () => new T3.Vector4())) }, AA.taa);
     // Habitants, animaux et ennemis proches : l'accumulation suit leur pas au lieu de les laisser baver
     const was = new WeakMap(), near = Array.from({ length: AA.VIVANTS }, () => ({ d: 1e9, o: null, dx: 0, dy: 0, dz: 0, r: 0, h: 0, b: 0 })); let nears = 0;
 
     // ---- Tampons, créés à la première utilisation
-    let w = 0, h = 0, key = '', main, B = {}, lv = [], hist = 0, n = 0, mode = 'fxaa', auto = true, last = null; const HF = T3.HalfFloatType, D3 = new T3.Vector3(), E3 = new T3.Vector3(), M = new T3.Matrix4(), M2 = new T3.Matrix4(), vp = new T3.Matrix4(), body = { now: new T3.Matrix4(), was: new T3.Matrix4(), root: null }, talk = { k: 0, on: false };
-    const buf = (id, k, type, near) => B[id] || (B[id] = new T3.WebGLRenderTarget(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), Object.assign({ type: type || HF, depthBuffer: false }, near ? { minFilter: T3.NearestFilter, magFilter: T3.NearestFilter } : 0)));
+    let w = 0, h = 0, oW = 0, oH = 0, key = '', main, B = {}, lv = [], hist = 0, n = 0, mode = 'fxaa', auto = true, last = null; const HF = T3.HalfFloatType, LUM = HO.lumiere(renderer), RG = LUM.format ? { type: HF, format: T3.RGFormat } : { type: HF }, D3 = new T3.Vector3(), E3 = new T3.Vector3(), M = new T3.Matrix4(), M2 = new T3.Matrix4(), vp = new T3.Matrix4(), body = { now: new T3.Matrix4(), was: new T3.Matrix4(), root: null }, talk = { k: 0, on: false };
+    const U8 = { type: T3.UnsignedByteType }, petit = (k, m) => Math.min(k, Math.sqrt(m / (w * h))); // part de l'image, sans dépasser m points : au-delà, un écran très fin ne montre plus la différence
+    const buf = (id, k, type, near) => B[id] || (B[id] = new T3.WebGLRenderTarget(Math.max(2, Math.round(w * k)), Math.max(2, Math.round(h * k)), Object.assign({ type: HF, depthBuffer: false }, type || 0, near ? { minFilter: T3.NearestFilter, magFilter: T3.NearestFilter } : 0)));
     const pass = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(sc, cam); count++; }; let count = 0;
+    const BUDGET = HO.BUDGET;
     const P = { net: 0.35, clar: 0.2, ao: 0.8, flou: 0, gros: 1, grain: 0, halo: 0.5, vig: 0.7, bandes: 0, ca: 0, rayons: 1, ink: 0, pose: 0, trame: 0, seuil: 0.95, teinte: [1, 1, 1], sale: 0, calme: false };
     const api = {
       fin: F, vol: vol.uniforms, P, get mode() { return mode; }, get passes() { return count; }, aa: 'auto', petit: false, leger: false,
       lut(t) { F.lut.value = t; },
       // Anticrénelage retenu : choix du joueur, ou selon le niveau. TAA se passe de multi-échantillonnage
-      size(W, H, samples, steps, volScale) {
+      sortie: (W, H, r, echelle, max) => (api.leger ? [W, H].map((x) => Math.max(2, Math.round(x * r))) : HO.sortie(W, H, r, window.devicePixelRatio, echelle, max)), // js/gpu.js ; à passer à size() en dernier
+      size(W, H, samples, steps, volScale, oW2, oH2) {
+        oW = oW2 || W; oH = oH2 || H;
         mode = api.aa !== 'auto' ? api.aa : api.petit || api.leger ? 'fxaa' : 'smaa'; if (mode === 'taa' || mode === 'aucun') samples = 0;
         const k = [W, H, samples, steps, volScale, mode].join(); if (k === key) return; key = k; w = W; h = H; if (main) main.dispose(); for (const i in B) B[i].dispose(); B = {}; lv.forEach((x) => x.dispose()); Z.value = com.gi.value = null; // sinon l'ancien tampon serait recréé
         if (vol.defines.STEPS !== steps && steps) { vol.defines.STEPS = steps; vol.needsUpdate = true; } const seek = samples > 2 ? 12 : 8; if (smW.defines.SEEK !== seek) { smW.defines.SEEK = seek; smW.needsUpdate = true; }
         api.steps = steps; api.vs = volScale; api.samples = samples; px.value.set(1 / W, 1 / H); taa.uniforms.frais.value = 1;
-        main = new T3.WebGLRenderTarget(W, H, { type: HF, samples, depthTexture: new T3.DepthTexture(W, H, T3.UnsignedIntType) });
+        main = new T3.WebGLRenderTarget(W, H, Object.assign({ samples, depthTexture: new T3.DepthTexture(W, H, T3.UnsignedIntType) }, LUM));
         lv = []; for (let i = 0; i < 5; i++) { W = Math.max(2, W >> 1); H = Math.max(2, H >> 1); lv.push(new T3.WebGLRenderTarget(W, H, { type: HF, depthBuffer: false })); }
-        for (const m of [occ, occB, fin].concat(mode === 'smaa' ? [smE, smW, smB] : mode === 'fxaa' ? [fx] : mode === 'taa' ? [cmp, taa] : [])) { quad.material = m; renderer.compile(sc, cam); } // prêts avant la première image
+        for (const m of [occ, occB, fin].concat(mode === 'smaa' ? [smE, smW, smB, smB2] : mode === 'fxaa' ? [fx, fx2] : mode === 'taa' ? [cmp, taa] : [], [agr])) { quad.material = m; renderer.compile(sc, cam); } // prêts avant la première image
       },
       cut() { taa.uniforms.frais.value = 1; }, // téléportation, changement de plan
       // Pilote (pour l'accumulation) et conversation en cours (gros plan)
@@ -148,13 +152,13 @@
         const pm = camera.projectionMatrix, e = pm.elements, isT = mode === 'taa', tu = taa.uniforms; count = 0; n = (n + 1) % 4096; nf.value.set(camera.near, camera.far); pj.value.set(e[0], e[5], e[8], e[9]);
         // Décalage d'une fraction de pixel, retiré aussitôt : le reste du jeu ne le voit jamais
         renderer.autoClear = true; renderer.setRenderTarget(main); HO.couverture = main.samples > 0; const e8 = e[8], e9 = e[9]; if (isT) { const j = AA.jitter[n % 16]; tu.jit.value.set(j[0], j[1]); e[8] -= 2 * j[0] / w; e[9] -= 2 * j[1] / h; M.copy(camera.projectionMatrixInverse); camera.projectionMatrixInverse.copy(pm).invert(); }
-        renderer.render(scene, camera); HO.couverture = false; if (isT) { e[8] = e8; e[9] = e9; camera.projectionMatrixInverse.copy(M); }
+        renderer.render(scene, camera); if (main.samples) HO.jette(renderer, main, true); HO.couverture = false; if (isT) { e[8] = e8; e[9] = e9; camera.projectionMatrixInverse.copy(M); }
         Z.value = main.depthTexture; let src = main.texture;
         const g = rt && rt.run(main.depthTexture, camera); com.giOn.value = g ? 1 : 0; if (g) { com.gi.value = g; com.gpx.value.set(1 / g.image.width, 1 / g.image.height); }
-        com.aoK.value = P.ao; if (P.ao > 0) { const a = buf('aoA', 0.5, HF, true), b = buf('aoB', 0.5, HF, true); com.apx.value.set(1 / a.width, 1 / a.height); occ.uniforms.px.value.copy(com.apx.value); occB.uniforms.px.value.copy(com.apx.value); occ.uniforms.R.value = g ? 0.7 : 1.4; occ.uniforms.fr.value = isT ? n % 16 : 0; pass(occ, a); occB.uniforms.s.value = a.texture; pass(occB, b); com.ao.value = b.texture; }
+        com.aoK.value = P.ao; if (P.ao > 0) { const q = petit(0.5, BUDGET), a = buf('aoA', q, RG, true), b = buf('aoB', q, RG, true); com.apx.value.set(1 / a.width, 1 / a.height); occ.uniforms.px.value.copy(com.apx.value); occB.uniforms.px.value.copy(com.apx.value); occ.uniforms.R.value = g ? 0.7 : 1.4; occ.uniforms.fr.value = isT ? n % 16 : 0; pass(occ, a); occB.uniforms.s.value = a.texture; pass(occB, b); com.ao.value = b.texture; }
         const eye = E3.setFromMatrixPosition(camera.matrixWorld); com.vOn.value = 0;
         if (api.steps) {
-          const u = vol.uniforms, map = sun.castShadow && sun.shadow.map; u.z.value = main.depthTexture; u.sh.value = map ? map.texture : null; u.shOn.value = map ? 1 : 0; u.shM.value.copy(sun.shadow.matrix); const a = buf('vA', api.vs), b = buf('vB', api.vs);
+          const u = vol.uniforms, map = sun.castShadow && sun.shadow.map; u.z.value = main.depthTexture; u.sh.value = map ? map.texture : null; u.shOn.value = map ? 1 : 0; u.shM.value.copy(sun.shadow.matrix); const q = petit(api.vs, BUDGET), a = buf('vA', q), b = buf('vB', q);
           u.inv.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); u.eye.value.copy(eye); pass(vol, a); soft.uniforms.s.value = a.texture; soft.uniforms.px.value.set(1 / a.width, 1 / a.height); pass(soft, b); com.v.value = b.texture; com.vOn.value = 1;
         } else if (P.rayons > 0) {
           D3.copy(vol.uniforms.sunD.value).multiplyScalar(1000).add(eye).applyMatrix4(camera.matrixWorldInverse); const front = D3.z < 0; D3.applyMatrix4(pm); const edge = Math.max(Math.abs(D3.x), Math.abs(D3.y)), k = front ? Math.max(0, Math.min(1, (1.7 - edge) / 0.7)) : 0;
@@ -162,7 +166,7 @@
         }
         // Le flou lointain et l'accumulation ont besoin de l'image assemblée ; sinon l'étalonnage s'en charge
         const fo = foc.value, amount = Math.max(P.flou, talk.k * 0.9 * P.gros), dof = amount > 0.01; D3.setFromMatrixPosition(body.root ? body.root.matrixWorld : camera.matrixWorld); const net = Math.max(7, D3.distanceTo(eye) + 2.4); fo.set(P.flou > 0 ? 34 + (net - 34) * talk.k : net, dof ? Math.min(1, P.flou + talk.k * 0.9 * P.gros) : 0, 0.013 * (0.5 + amount));
-        F.comp.value = 1; com.s.value = src; if (isT || dof) { const a = buf('hdr', 1); pass(cmp, a); src = a.texture; F.comp.value = 0; }
+        F.comp.value = 1; com.s.value = src; if (isT || dof) { const a = buf('hdr', 1, LUM); pass(cmp, a); src = a.texture; F.comp.value = 0; }
         const lit = src; // le halo part de l'image non accumulée : une lame qui bouge garde son éclat
         if (isT) {
           // Tout est compté depuis l'oeil : à 2 km de l'origine, la carte graphique arrondit au centième de pixel et l'image accumulée glisse
@@ -177,12 +181,14 @@
           renderer.autoClear = false; for (let i = lv.length - 1; i > 0; i--) { up.uniforms.s.value = lv[i].texture; up.uniforms.px.value.set(1 / lv[i].width, 1 / lv[i].height); up.uniforms.k.value = 0.85; pass(up, lv[i - 1]); } renderer.autoClear = true; F.b.value = lv[0].texture;
         }
         if (dof) { const a = buf('dA', 0.5), b = buf('dB', 0.5); dA.uniforms.s.value = src; pass(dA, a); dB.uniforms.s.value = a.texture; dB.uniforms.asp.value = h / w; pass(dB, b); F.df.value = b.texture; }
-        F.s.value = src; F.net.value = Math.min(1, P.net * (isT ? 1.7 : 1)); F.clar.value = P.clar; F.halo.value.set(P.teinte[0], P.teinte[1], P.teinte[2], P.sale).multiplyScalar(P.halo); F.halo.value.w = P.sale; F.vig.value = P.vig; F.ca.value = P.ca * 0.05; F.ink.value.set(P.ink, P.pose, P.trame, 240 / h); g0.bar.value = P.bandes * 0.13 * Math.min(1, w / h / 1.6); const t = P.calme ? 0 : n; g0.gr.value.set((t * 0.7548) % 1, (t * 0.5698) % 1, P.grain * 0.28, Math.max(1, h / 1000));
+        F.s.value = src; F.net.value = Math.min(1, P.net * (isT ? 1.7 : 1)); F.clar.value = P.clar; F.halo.value.set(P.teinte[0], P.teinte[1], P.teinte[2], P.sale).multiplyScalar(P.halo); F.halo.value.w = P.sale; F.vig.value = P.vig; F.ca.value = P.ca * 0.05; F.ink.value.set(P.ink, P.pose, P.trame, 240 / h); g0.bar.value = P.bandes * 0.13 * Math.min(1, w / h / 1.6); const t = P.calme ? 0 : n; g0.gr.value.set((t * 0.7548) % 1, (t * 0.5698) % 1, P.grain * 0.28, Math.max(1, oH / 1000)); const plus = oW !== w || oH !== h; agr.uniforms.vif.value = 0.35 + 0.8 * P.net;
         if (mode === 'smaa' || mode === 'fxaa') {
-          const a = buf('ldr', 1, T3.UnsignedByteType); F.toLdr.value = 1; pass(fin, a);
-          if (mode === 'fxaa') { fx.uniforms.s.value = a.texture; pass(fx, null); }
-          else { const x = buf('eA', 1, T3.UnsignedByteType), y = buf('eB', 1, T3.UnsignedByteType); smE.uniforms.s.value = a.texture; pass(smE, x); smW.uniforms.s.value = x.texture; pass(smW, y); smB.uniforms.s.value = a.texture; smB.uniforms.w.value = y.texture; pass(smB, null); }
-        } else { F.toLdr.value = 0; pass(fin, null); }
+          const a = buf('ldr', 1, U8); F.toLdr.value = 1; pass(fin, a);
+          const fini = plus ? buf('fini', 1, U8) : null; agr.uniforms.s.value = plus ? fini.texture : null;
+          if (mode === 'fxaa') { const m = plus ? fx2 : fx; m.uniforms.s.value = a.texture; pass(m, fini); }
+          else { const x = buf('eA', 1, U8), y = buf('eB', 1, U8); smE.uniforms.s.value = a.texture; pass(smE, x); smW.uniforms.s.value = x.texture; pass(smW, y); const m = plus ? smB2 : smB; m.uniforms.s.value = a.texture; m.uniforms.w.value = y.texture; pass(m, fini); }
+        } else { const a = plus ? buf('ldr', 1, U8) : null; F.toLdr.value = plus ? 1 : 0; agr.uniforms.s.value = plus ? a.texture : null; pass(fin, a); }
+        if (plus) pass(agr, null);
       },
     };
     return api;

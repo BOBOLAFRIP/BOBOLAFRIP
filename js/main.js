@@ -17,7 +17,7 @@
   if (save.gfx !== 'auto' && !GFX[save.gfx]) save.gfx = 'auto';
   let renderer; T3.ColorManagement.legacyMode = false;
   const fail = (t) => { fini = true; marque(false); body.dataset.screen = 'load'; $('loadMsg').textContent = t; };
-  try { renderer = new T3.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); if (!renderer.capabilities.isWebGL2) throw 0; } catch (e) { return fail('Ce jeu a besoin de WebGL 2. Essaie un navigateur récent, ou active l’accélération graphique.'); }
+  try { renderer = HO.makeRenderer($('view')); } catch (e) { return fail('Ce jeu a besoin de WebGL 2. Essaie un navigateur récent, ou active l’accélération graphique.'); }
   // Contexte perdu. En arrière-plan, le système a repris la mémoire : on relance tel quel. En jeu, elle a manqué : on relance un niveau plus bas
   let perdu = false; $('view').addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); if (perdu) return; perdu = true; ready = false; const fond = document.hidden || performance.now() - vu < 2500, p = $('loadMsg'); let seul = true;
@@ -70,7 +70,7 @@
     eff = HO.effectif(GFX[tier], tier, OPT.g, APP); cadre(); post.petit = TEL && !APP.fort; post.leger = tier === 'low'; if (looks) looks.apply();
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), g = eff, r = finesse(quality), // au-delà de 6 millions de pixels, un écran 4K coûterait plus d'un gigaoctet
       ms = HO.echantillons(APP, w * h * r * r, devicePixelRatio || 1, g.msaa, maxMsaa), W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
-    renderer.setPixelRatio(1); renderer.setSize(W, H, false); post.size(W, H, ms, g.vol, g.brume); mirror.size(W * g.eau, H * g.eau); avait = false; rt.size(W, H, g.rt); camera.aspect = w / h; camera.updateProjectionMatrix(); redraw = true; poids = lourd(tier, quality, g); baseQ = TEL ? HO.base(APP, ...dedans()) : 0;
+    const [oW, oH] = post.sortie(w, h, r); renderer.setPixelRatio(1); renderer.setSize(oW, oH, false); post.size(W, H, ms, g.vol, g.brume, oW, oH); mirror.size(W * g.eau, H * g.eau); avait = false; rt.size(W, H, g.rt); camera.aspect = w / h; camera.updateProjectionMatrix(); redraw = true; poids = lourd(tier, quality, g); baseQ = TEL ? HO.base(APP, ...dedans()) : 0;
     if (world) { world.regle(g); world.shadows(g.ombres, g.demi); if (!sparks) sparks = HO.makeParticles(world.scene, HO.CRANS.parts[2].parts); sparks.taille(g.parts); if (ruin) ruin.use(sparks); }
   }
 
@@ -369,12 +369,14 @@
     mv.sort((a, b) => Math.hypot(a[0] - me.x, a[2] - me.z) - Math.hypot(b[0] - me.x, b[2] - me.z)); rt.moving(ruin.moving.concat(mv).slice(0, 14));
     world.stream(camera.position, me.x, me.z, calmLoad ? 3 : 2.2); world.aim(me.x, me.y, me.z); ambience(gdt); sparks.update(gdt); camera.updateMatrixWorld(); world.update(gdt, camera, G); if (playing()) hud(dt); draw(gdt);
   }
+  let heureR = 0; // heure du dernier reflet et de la dernière ombre : un écran à 120 images par seconde ne les refait que 60 fois (heure réelle : les ralentis du combat ne comptent pas)
   function draw(dt) {
     chrono.d = performance.now();
+    const top = performance.now(), refait = !ready || top - heureR > 11.8; if (refait) heureR = top;
     post.track(hero && hero.root, talk.on, dt);
     post.vivants(camera.position, G.folk && G.folk.active, G.fauna && G.fauna.list, G.foes);
     const v = post.vol, nearLake = camera.position.y > I.WATER && camera.position.y < 45 && world.land.wetNear(camera.position.x, camera.position.z, 85) && world.land.eauVue(camera) && !(HO.CITE && camera.position.y < HO.CITE.y + 14 && Math.max(Math.abs(camera.position.x - HO.CITE.x), Math.abs(camera.position.z - HO.CITE.z)) < HO.CITE.demi - 10); /* des rues, les immeubles cachent les lacs ; */ /* le reflet redessine tout le paysage : inutile quand aucune eau n'est à l'écran */ v.hp.value.set(0, -9999, 0); v.sunD.value.copy(world.sunDir); v.sunC.value.copy(world.sun.color).multiplyScalar(2.2); v.t.value += dt || 0;
-    mirror.uniforms.mirrorOn.value = eff.eau && nearLake ? 1 : 0; const eau = !!mirror.uniforms.mirrorOn.value; if (ready) world.voir(camera, eau); if (eau && (eff.eauTous || !avait || (paire = !paire) || camera.position.distanceToSquared(mirP) > 9 || Math.abs(camera.quaternion.dot(mirQ)) < 0.98)) { mirror.render(world.scene, camera, [0, I.WATER, 0], [0, 1, 0]); mirP.copy(camera.position); mirQ.copy(camera.quaternion); } avait = eau; /* reflet filmé une image sur deux en Moyen */ renderer.shadowMap.needsUpdate = !ready || !world.sun.shadow.map || (eff.pasO > 0 && nOmbre++ % eff.pasO === 0); post.fin.speed.value = 0; post.fin.hit.value = calm ? 0 : clamp(cam.shake - 0.5, 0, 1) * OPT.secousse; post.render(world.scene, camera, world.sun, rt);
+    mirror.uniforms.mirrorOn.value = eff.eau && nearLake ? 1 : 0; const eau = !!mirror.uniforms.mirrorOn.value; if (ready) world.voir(camera, eau); if (eau && ((eff.eauTous ? refait : (paire = !paire)) || !avait || camera.position.distanceToSquared(mirP) > 9 || Math.abs(camera.quaternion.dot(mirQ)) < 0.98)) { mirror.render(world.scene, camera, [0, I.WATER, 0], [0, 1, 0]); mirP.copy(camera.position); mirQ.copy(camera.quaternion); } avait = eau; /* reflet filmé une image sur deux en Moyen */ renderer.shadowMap.needsUpdate = !ready || !world.sun.shadow.map || (eff.pasO > 0 && refait && nOmbre++ % eff.pasO === 0); post.fin.speed.value = 0; post.fin.hit.value = calm ? 0 : clamp(cam.shake - 0.5, 0, 1) * OPT.secousse; post.render(world.scene, camera, world.sun, rt);
   }
   function frame(now) {
     requestAnimationFrame(frame); if (!cadence(now, OPT.cadence)) return; const raw = (now - last) / 1000; last = now; if (!ready) return; if (screen === 'essai') { if (!essai.on) manette(); return essai.image(raw); } if (screen !== 'play') manette(); compte(raw); if (screen === 'image' && options.paused) { if (flux) { flux = !world.stream(camera.position, G.p.x, G.p.z, 14); redraw = true; } if (options.redraw(rt.on || post.mode === 'taa') || redraw) { redraw = false; draw(0); } return; } if (screen === 'pause' || screen === 'arms' || screen === 'world') { if (screen === 'world' && paintAtlas(7)) drawWorld(); if (redraw) { redraw = false; draw(0); } return; }
