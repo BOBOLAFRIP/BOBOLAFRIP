@@ -17,6 +17,7 @@
   if (save.gfx !== 'auto' && !GFX[save.gfx]) save.gfx = 'auto';
   let renderer; T3.ColorManagement.legacyMode = false;
   const fail = (t) => { fini = true; marque(false); body.dataset.screen = 'load'; $('loadMsg').textContent = t; };
+  if (!save.secours && /^ho:/.test(window.name)) try { save.secours = JSON.parse(window.name.slice(3)); } catch (e) { /* illisible */ }
   try { renderer = HO.makeRenderer($('view'), save); } catch (e) { return fail('Ce jeu a besoin de WebGL 2. Essaie un navigateur récent, ou active l’accélération graphique.'); }
   // Contexte perdu. En arrière-plan, le système a repris la mémoire : on relance tel quel. En jeu, elle a manqué : on relance un niveau plus bas
   let perdu = false; $('view').addEventListener('webglcontextlost', (e) => {
@@ -29,7 +30,10 @@
   let vu = -1e9; document.addEventListener('visibilitychange', () => { if (!document.hidden) vu = performance.now(); });
   // La profondeur et les hauteurs se lisent en pleine précision : par défaut, un téléphone les arrondit à 16 bits (bandes, halos)
   // Image noire ou shaders refusés malgré l'essai de js/gpu.js : une relance, avec les méthodes éprouvées. Le choix est gardé pour cette carte graphique et cette version du jeu
-  const secours = () => { if (perdu || !HO.enSecours(save)) return false; store(); try { if (JSON.parse(localStorage.getItem(KEY)).secours.n !== save.secours.n) return false; } catch (e) { return false; } perdu = true; ready = false; fail('L’image ne s’affiche pas correctement sur cet appareil. Le jeu redémarre avec une méthode plus simple.'); setTimeout(() => location.reload(), 1200); return true; };
+  const garde = () => { // sans stockage (page intégrée ailleurs), le nom de la fenêtre survit à une relance ; si lui non plus n'est pas revenu, on ne relance pas en boucle
+    try { if (JSON.parse(localStorage.getItem(KEY)).secours.n === save.secours.n) return true; } catch (e) { /* autre moyen */ } const v = performance.getEntriesByType && performance.getEntriesByType('navigation')[0]; if (v && v.type === 'reload' && save.secours.n < 2) return false; window.name = 'ho:' + JSON.stringify(save.secours); return true;
+  };
+  const secours = () => { if (perdu || !HO.enSecours(save)) return false; store(); if (!garde()) return false; perdu = true; ready = false; fail('L’image ne s’affiche pas correctement sur cet appareil. Le jeu redémarre avec une méthode plus simple.'); setTimeout(() => location.reload(), 1200); return true; };
   let vue = 0; const controle = () => { if (!vue || --vue) return; const t = HO.regarde(renderer, post.cible); if (t) { HO.panne(t); secours(); } }; // vue : images à dessiner avant de regarder celle du menu
   const gl = renderer.getContext(); { const f = gl.shaderSource; gl.shaderSource = (s, t) => f.call(gl, s, t.replace(/uniform sampler2D (?=(\w+,)*(z|gH|rtH|H)[,;])/g, 'uniform highp sampler2D ')); }
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) { // rare : l'appareil ne sait pas dessiner en demi-flottant. Les cibles passent en octets : moins d'éclat, mais pas d'écran noir
