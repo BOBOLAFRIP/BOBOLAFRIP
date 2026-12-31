@@ -54,7 +54,7 @@
     x.looks.monte();
 
     // ---- Affichage de l'état
-    const press = (b, on) => b.setAttribute('aria-pressed', !!on), dit = (e, t) => { if (e.textContent !== t) e.textContent = t; }, bascule = (i, on) => $(i).setAttribute('aria-checked', !!on);
+    const press = (b, on) => b.setAttribute('aria-pressed', !!on), dit = (e, t) => { t = t.replace(/ ([:?!])/g, '\u00a0$1'); /* jamais un deux-points seul en tête de ligne */ if (e.textContent !== t) e.textContent = t; }, bascule = (i, on) => $(i).setAttribute('aria-checked', !!on);
     const glisse = (i, v, t) => { const e = $(i); if (+e.value !== v) e.value = v; e.style.setProperty('--v', (v - e.min) / (e.max - e.min) * 100 + '%'); e.setAttribute('aria-valuetext', t); dit(e.previousElementSibling, t); };
     const plantes = (v) => (v[0] ? `${espace(v[0])} touffes autour de toi, jusqu’à ${v[1] / 2} m.` : 'Sol nu : ni herbe, ni fleurs, ni petites plantes.');
     // Au-delà, « Frapper » toucherait le joystick ou la barre de pouvoirs ; écran couché, « Monter » toucherait la petite carte
