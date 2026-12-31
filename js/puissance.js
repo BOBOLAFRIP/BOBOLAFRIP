@@ -51,7 +51,7 @@
   // Part de 100 % par où commencer. Un pixel en Moyen coûte 0,7 à 0,8 fois un pixel en Maximum (rendu logiciel, forêt, ville et lac ; pas mesuré sur un vrai appareil)
   const COUT = { low: 0.4, mid: 0.7, high: 1 };
   HO.depart = (app, gfx, tier, w, h, dpr, o) => {
-    if (!app.tel) return 1; const b = HO.base(app, w, h, dpr), plein = w * h * b * b, part = (px) => clamp(Math.sqrt(px / plein), 0.3, 1), k = o && o.chute === 1 ? 0.7 : 1; if (o && o.tenu > 0) return part(o.tenu); // tenue depuis la dernière chute, qui l'efface : déjà allégée
+    const b = HO.base(app, w, h, dpr), plein = w * h * b * b, part = (px) => clamp(Math.sqrt(px / plein), 0.3, 1), k = o && o.chute === 1 ? 0.7 : 1; if (o && o.tenu > 0) return part(o.tenu); if (!app.tel) return 1; // tenue depuis la dernière chute, qui l'efface : déjà allégée
     if (app.classe < 2) return 0.85 * Math.sqrt(k); if (gfx === 'high' && app.fort) return 1; // « Maximum » demandé à la main : on part de la finesse de l'écran, la qualité automatique redescend si besoin
     return part(clamp(app.score * 2100, app.fort ? (app.classe > 3 ? 4.4e6 : 2.2e6) : 0.8e6, 6e6) / COUT[tier] * k);
   };
@@ -94,7 +94,7 @@
   HO.makeEcran = () => {
     let l = [], eco = false, vus = 0, hz = 0; return { get eco() { return eco; }, get hz() { return hz; }, neuf() { l = []; vus = 0; eco = false; },
       image(dt, travail, cap) { // travail = secondes de calcul et de dessin d'une image, 0 si inconnu ; cap = limite choisie par le joueur
-        if (!(dt < 0.2) || cap > 0.02) { l = []; return; } l.push(dt); if (l.length < 40) return; const m = med(l), pres = l.filter((x) => Math.abs(x - m) < 0.004).length / l.length, v = pres > 0.85 && Math.abs(m - 1 / 30) < 0.0015 && travail > 0 && travail < 0.018; l.sort((a, b) => a - b); const bas = 1 / l[4]; hz = [30, 60, 90, 120, 144, 240].reduce((a, b) => (Math.abs(b - bas) < Math.abs(a - bas) ? b : a)); vus = v ? vus + 1 : 0; eco = vus > 1; l = [];
+        if (!(dt < 0.2) || cap > 0.02) { l = []; return; } l.push(dt); if (l.length < 40) return; const m = med(l), pres = l.filter((x) => Math.abs(x - m) < 0.004).length / l.length, v = pres > 0.85 && Math.abs(m - 1 / 30) < 0.0015 && travail > 0 && travail < 0.0165; l.sort((a, b) => a - b); const bas = 1 / l[4]; hz = [30, 60, 90, 120, 144, 240].reduce((a, b) => (Math.abs(b - bas) < Math.abs(a - bas) ? b : a)); vus = v ? vus + 1 : 0; eco = vus > 1; l = [];
       } };
   };
   // Travail d'une image : du début du calcul à la fin du dessin, vu par une barrière que l'on interroge entre deux tâches. Une image sur quelques-unes suffit
@@ -108,7 +108,7 @@
   HO.verdict = (m) => {
     const P = 1000 / 60, plus = Math.max(m.js, m.gpu), i = m.image, res = (x) => clamp(Math.round(x * 20) / 20, 0.5, 1), pc = (x) => `${Math.round(x * 100)}\u00a0%`, dessous = { high: 'mid', mid: 'low' }[m.tier], NOM = { low: 'Léger', mid: 'Moyen', high: 'Maximum' };
     if (m.eco && plus < 18) return { limite: 'économie d’énergie', txt: 'Coupe le mode économie d’énergie de ton appareil (Réglages, Batterie), puis refais le test.', regl: null };
-    if (i < P * 1.2 || (m.cap && i < 1000 / m.cap * 1.15)) {
+    if (i < P * 1.1 || (m.cap && i < 1000 / m.cap * 1.15)) {
       const k = P * 0.8 / Math.max(m.gpu, 0.5), limite = m.cap && i > 900 / m.cap ? `limite choisie (${m.cap} images/s)` : 'limite de l’écran';
       if (m.js < P * 0.7) { if (m.tier !== 'high' && !m.modeste && k > (m.fort === false ? 2.4 : 1.8)) { const t = m.tier === 'low' ? 'mid' : 'high', r = res(m.q * Math.sqrt(k / 1.7)); return r > 0.96 ? { limite, txt: `Il reste de la marge : passe en ${NOM[t]}.`, regl: { gfx: t } } : { limite, txt: `Il reste de la marge : passe en ${NOM[t]}, à ${pc(r)} de résolution.`, regl: { gfx: t, res: r } }; } const r = res(Math.min(1, m.q * Math.sqrt(k))); if (m.q < 0.97 && r > m.q + 0.04) return { limite, txt: `Il reste de la marge : monte la résolution à ${pc(r)}.`, regl: { res: r } }; }
       return { limite, txt: 'Rien à changer : c’est le bon réglage pour ton appareil.', regl: null };

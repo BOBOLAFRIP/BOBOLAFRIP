@@ -86,5 +86,7 @@ function fluide(o) { const R = HO.makeRegie(), s = { tier: 'high', q: o.q || 1, 
 for (const auto of [true, false]) for (const hz of [0, 120]) for (const sourd of [false, true]) { const z = fluide({ js: 4, pix: 18, auto, hz, sourd }); assert(z.w < 17 && z.q > 0.72 && z.chg < 6 && z.tard === 0, '45 images/s : monte à 60 sans gâcher ni osciller ' + JSON.stringify([auto, hz, sourd, z])); }
 { const z = fluide({ js: 20, pix: 2 }); assert(z.q === 1 && z.chg <= 6, 'freiné par le calcul : la netteté est rendue ' + JSON.stringify(z)); }
 assert.strictEqual(fluide({ js: 4, pix: 18, fixe: true }).chg, 0, 'résolution choisie à la main : gardée'); assert.strictEqual(fluide({ js: 4, pix: 18, cap: 1 / 30 }).chg, 0, 'limite de 30 choisie : rien à gagner'); assert.strictEqual(fluide({ js: 4, pix: 9 }).q, 1);
+{ const app = HO.appareil({ tel: false, mem: 8, maxTex: 16384, score: 3000, ecran: [1512, 982] }), d = (o) => HO.depart(app, 'high', 'high', 1512, 982, 2, o); assert(d({}) === 1 && Math.abs(d({ tenu: 3.5e6 }) - 0.768) < 0.01 && d({ tenu: 9e9 }) === 1, 'un Mac retrouve la définition qui tenait'); }
+{ const v = HO.verdict({ image: 21.5, js: 5, gpu: 19, q: 1, tier: 'high', gfx: 'high', cap: 0 }); assert(v.limite === 'carte graphique' && v.regl && v.regl.res < 1, '45 images/s : le test conseille quelque chose ' + JSON.stringify(v)); }
 console.log('OK', JSON.stringify(lent));
 })().catch((e) => { console.error(e); process.exit(1); });
