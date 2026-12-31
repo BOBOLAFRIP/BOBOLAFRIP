@@ -56,8 +56,8 @@
     const press = (b, on) => b.setAttribute('aria-pressed', !!on), dit = (e, t) => { if (e.textContent !== t) e.textContent = t; }, bascule = (i, on) => $(i).setAttribute('aria-checked', !!on);
     const glisse = (i, v, t) => { const e = $(i); if (+e.value !== v) e.value = v; e.style.setProperty('--v', (v - e.min) / (e.max - e.min) * 100 + '%'); e.setAttribute('aria-valuetext', t); dit(e.previousElementSibling, t); };
     const plantes = (v) => (v[0] ? `${espace(v[0])} touffes autour de toi, jusqu’à ${v[1] / 2} m.` : 'Sol nu : ni herbe, ni fleurs, ni petites plantes.');
-    // Au-delà, « Frapper » toucherait le joystick ou la barre de pouvoirs
-    const plafondB = () => { const w = innerWidth, h = innerHeight; return h > w ? (w < 380 ? 1.12 : 1.25) : h > 480 || w >= 740 ? 1.25 : w < 660 ? 1.05 : 1.12; }, tailleB = () => { const m = plafondB(); document.body.style.setProperty('--tb', Math.min(O.boutons, m)); dit($('tailleT'), O.boutons > m ? `Sur cet écran, ils s’arrêtent à ${pc(m)}.` : ''); };
+    // Au-delà, « Frapper » toucherait le joystick ou la barre de pouvoirs ; écran couché, « Monter » toucherait la petite carte
+    const plafondB = () => { const w = innerWidth, h = innerHeight; return h > w ? (w < 380 ? 1.12 : 1.25) : h > 480 ? 1.25 : Math.min(w >= 740 ? 1.25 : w < 660 ? 1.05 : 1.12, Math.floor((h - 158) / ((h > 390 ? 199 : 185) + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sb')) || 0)) * 100) / 100); }, tailleB = () => { const m = plafondB(); document.body.style.setProperty('--tb', Math.min(O.boutons, m)); dit($('tailleT'), O.boutons > m ? `Sur cet écran, ils s’arrêtent à ${pc(m)}.` : ''); };
     addEventListener('resize', tailleB);
     function paint() {
       const c = HO.crans(x.tier(), O.g, x.APP), perso = Object.keys(O.g).length > 0, n = x.infos(), base = nom(x.save.gfx), ici = nom(x.tier());
