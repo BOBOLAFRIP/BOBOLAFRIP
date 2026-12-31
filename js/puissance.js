@@ -1,7 +1,7 @@
 // Puissance de l'appareil : mesure de la carte graphique, définition et niveau qui en découlent, mémoire estimée, garde contre les pages relancées faute de mémoire, cadence de l'écran, verdict de l'essai.
 // Aucun affichage : tests/regie.js et tests/options.js essaient tout cela dans Node, devant des appareils simulés.
 (function (HO) {
-  HO.VERSION = '6.0';
+  HO.VERSION = '6.1';
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), JOUR = 864e5, RANG = ['low', 'mid', 'high'], med = (l) => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[s.length >> 1] : 0; };
 
   // ---- Mesure. Un shader lourd dans une cible en demi-flottant ; la note est un nombre de milliards d'opérations par seconde vraiment obtenues.

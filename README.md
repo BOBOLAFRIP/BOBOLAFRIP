@@ -185,7 +185,7 @@ Quatre onglets, Graphismes, Image, Son et Jeu, ouverts depuis le menu ou la paus
 | Particules | 900 à 4 500 | 15 000 triangles au plus |
 | Foule | Peu, Normal, Beaucoup, Énormément | en Léger, une vingtaine de dessins et 65 000 triangles de Peu à Énormément |
 
-Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, pas les images par seconde d'un vrai appareil. Sur un téléphone ordinaire, les textures Hautes et la distance Extrême sont refusées ; sur un appareil puissant, une phrase prévient quand la mémoire devient juste. La taille des boutons tactiles (80 à 125 %) s'arrête plus tôt quand l'écran est trop petit pour que rien ne se touche. La qualité automatique ne touche jamais à un réglage choisi à la main et ne prend pas une limite à 30 images par seconde pour de la lenteur. `HO.OPT` contient les options en vigueur, lisibles en direct par tous les fichiers.
+Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, pas les images par seconde d'un vrai appareil. Aucun choix n'est grisé, sur aucun appareil : une phrase prévient quand un réglage est lourd ou que la mémoire devient juste, et si la page se relance faute de mémoire, le jeu repart plus léger. La taille des boutons tactiles (80 à 125 %) s'arrête plus tôt quand l'écran est trop petit pour que rien ne se touche. La qualité automatique ne touche jamais à un réglage choisi à la main et ne prend pas une limite à 30 images par seconde pour de la lenteur. `HO.OPT` contient les options en vigueur, lisibles en direct par tous les fichiers.
 
 ## Fichiers
 

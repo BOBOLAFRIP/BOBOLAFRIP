@@ -36,7 +36,7 @@ const AVANT = 548 * 1188; // pixels de la version d'avant sur l'iPhone 15 Pro Ma
 { const r = vie(AP.iphone, { gfx: 'high' }); assert(r.q0 === 1 && r.tier === 'high' && r.ms < 24, 'Maximum à la main : part de la finesse de l’écran ' + JSON.stringify(r.traces)); }
 { const r = vie({ ...AP.iphone, score: 400 }, { gfx: 'auto' }); assert(r.app.fort && r.ms < 24, 'mesuré au ralenti, et vraiment lent : redescend ' + JSON.stringify([r.ms, r.traces])); }
 { const r = vie(AP.iphone, { gfx: 'auto', plafond: { t: 'mid', d: 1e12 - 1e6 } }); assert(r.tier0 === 'mid'); } // js/main.js efface une fois ce plafond des anciennes règles
-for (const n of ['vieux', 'android']) { const r = vie(AP[n], { gfx: 'auto' }), l = n === 'android'; assert(!r.app.fort && r.tier0 === (l ? 'low' : 'mid') && r.px0 <= w0(AP[n]) * 1.01, n + ' : la prudence d’avant ' + JSON.stringify([r.tier0, r.px0])); assert(HO.crans('high', { tex: 2, vue: 3 }, r.app).tex === 1 && HO.crans('high', { vue: 3 }, r.app).vue === 2); }
+for (const n of ['vieux', 'android']) { const r = vie(AP[n], { gfx: 'auto' }), l = n === 'android'; assert(!r.app.fort && r.tier0 === (l ? 'low' : 'mid') && r.px0 <= w0(AP[n]) * 1.01, n + ' : la prudence d’avant ' + JSON.stringify([r.tier0, r.px0])); assert(HO.crans('high', {}, r.app).tex <= 1 && HO.crans('high', { tex: 2, vue: 3 }, r.app).tex === 2 && HO.crans('high', { vue: 3 }, r.app).vue === 3); }
 function w0(a) { return a.ecran[0] * a.ecran[1] * (Math.min(a.dpr, 1.5) * 0.85) ** 2; }
 { const r = vie(AP.pc, { gfx: 'auto' }); assert(r.tier0 === 'high' && r.q0 === 1 && r.chg === 0, 'PC : rien ne change'); }
 // Chaleur : la puce perd 45 % pendant deux minutes, puis les retrouve. On descend, on remonte, sans va-et-vient

@@ -31,10 +31,10 @@
   const NIVEAUX = { low: { tex: 0, ombres: 2, vue: 0, veg: 1, reflets: 0, rt: 0, brume: 1, parts: 0 }, mid: { tex: 1, ombres: 2, vue: 1, veg: 2, reflets: 1, rt: 1, brume: 2, parts: 1 }, high: { tex: 2, ombres: 3, vue: 2, veg: 3, reflets: 2, rt: 2, brume: 3, parts: 2 } };
 
   // app = { tel: téléphone ou tablette, mem: gigaoctets, maxTex, fort: téléphone ou tablette assez puissant pour tout (js/puissance.js), texA: textures qu'Auto s'autorise }
-  // Cran le plus haut permis : au-delà, un téléphone manquerait de mémoire et le navigateur fermerait la page. Un appareil fort a droit à tout, le panneau l'avertit
-  const plafond = HO.plafondCran = (k, app) => { const n = CRANS[k].length - 1; if (k === 'tex') return Math.min(app.fort ? 2 : app.tel ? (app.mem <= 2 ? 0 : 1) : app.mem <= 2 ? 1 : 2, app.maxTex < 1024 ? 0 : app.maxTex < 2048 ? 1 : 2); return k === 'vue' && app.tel && !app.fort ? n - 1 : n; };
+  // Cran le plus haut qu'un niveau tout fait prend de lui-même : au-delà, un téléphone ordinaire risque de manquer de mémoire. À la main, tout est permis sur tous les appareils : le panneau avertit, et la garde de js/puissance.js relance plus bas si la page tombe
+  const prudent = HO.prudent = (k, app) => { const n = CRANS[k].length - 1; if (k === 'tex') return app.fort ? 2 : app.tel ? (app.mem <= 2 ? 0 : 1) : app.mem <= 2 ? 1 : 2; return k === 'vue' && app.tel && !app.fort ? n - 1 : n; };
   // Cran de chaque réglage : choix du joueur, sinon celui du niveau
-  const crans = HO.crans = (tier, g, app) => { const o = {}, base = NIVEAUX[tier] || NIVEAUX.mid; for (const k in CRANS) { const b = k === 'brume' && tier === 'low' && app.tel ? 0 : k === 'tex' && app.texA !== undefined ? Math.min(base[k], app.texA) : base[k]; o[k] = Math.min(g && g[k] !== undefined ? g[k] : b, plafond(k, app)); } return o; };
+  const crans = HO.crans = (tier, g, app) => { const o = {}, base = NIVEAUX[tier] || NIVEAUX.mid; for (const k in CRANS) { const b = k === 'brume' && tier === 'low' && app.tel ? 0 : k === 'tex' && app.texA !== undefined ? Math.min(base[k], app.texA) : base[k]; o[k] = g && g[k] !== undefined ? g[k] : Math.min(b, prudent(k, app)); } return o; };
   // Réglages en vigueur : la ligne du niveau (js/main.js), complétée et corrigée par les crans
   HO.effectif = (ligne, tier, g, app) => { const c = crans(tier, g, app), o = Object.assign({}, ligne); for (const k in c) Object.assign(o, CRANS[k][c[k]]); if (app.tel && !app.fort && TELV[c.veg]) o.veg = TELV[c.veg]; return o; };
   // Un cran choisi. Revenir à celui du niveau efface le choix ; la définition, elle, reste imposée tant qu'on ne rechoisit pas un niveau

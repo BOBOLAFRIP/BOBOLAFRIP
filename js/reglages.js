@@ -72,8 +72,8 @@
       for (const r of GRA.concat(JEU)) {
         if (r.h) continue; if (r.oui) { bascule(id(r), r.o === 'calme' ? x.calme() : O[r.o]); continue; }
         if (r.curseur) { const v = r.k ? n.q : O[r.o]; glisse(id(r), v, r.o === 'fov' ? `${n.fov + v}°` : r.o === 'secousse' && !v ? 'Non' : pc(v)); if (r.k) dit($(id(r)).closest('.o').lastElementChild, finesse(n)); continue; }
-        const e = $(id(r)), max = r.k ? HO.plafondCran(r.k, x.APP) : 9, i = r.k ? c[r.k] : r.v.reduce((a, v, j) => (Math.abs(v - O[r.o]) < Math.abs(r.v[a] - O[r.o]) ? j : a), 0); [...e.querySelectorAll('button')].forEach((b, j) => { press(b, j === i); b.disabled = j > max; });
-        dit(e.lastElementChild, (r.k === 'veg' ? plantes(n.g.veg) : typeof r.d === 'string' ? r.d : r.d[i]) + (max < r.ch.length - 1 && r.k ? ` ${r.ch[r.ch.length - 1]} : trop lourd pour cet appareil.` : ''));
+        const e = $(id(r)), i = r.k ? c[r.k] : r.v.reduce((a, v, j) => (Math.abs(v - O[r.o]) < Math.abs(r.v[a] - O[r.o]) ? j : a), 0); [...e.querySelectorAll('button')].forEach((b, j) => { press(b, j === i); });
+        dit(e.lastElementChild, (r.k === 'veg' ? plantes(n.g.veg) : typeof r.d === 'string' ? r.d : r.d[i]) + (r.k && i > HO.prudent(r.k, x.APP) ? ' Lourd pour cet appareil : si la page se relance, le jeu repartira plus léger.' : ''));
       }
       tailleB(); bascule('o-muet', x.save.sound); for (const s of SONS) glisse('v-' + s[0], O.son[s[0]], O.son[s[0]] ? pc(O.son[s[0]]) : 'Muet');
       for (const t of TABS) { $('t-' + t[0]).setAttribute('aria-selected', t[0] === tab); $('t-' + t[0]).tabIndex = t[0] === tab ? 0 : -1; $('p-' + t[0]).hidden = t[0] !== tab; }
@@ -89,7 +89,7 @@
     function aller(t, focus) { tab = t; el.scrollTop = 0; paint(); if (from === 'pause') x.reveil(t === 'son'); if (focus) $('t-' + t).focus({ preventScroll: true }); }
 
     el.addEventListener('click', (e) => {
-      const b = e.target.closest('button'); if (!b || b.disabled) return; const o = b.closest('.o'), r = o && GRA.concat(JEU).find((q) => !q.h && id(q) === (o.id || b.id)); if (!b.closest('#looks,#aas')) x.click();
+      const b = e.target.closest('button'); if (!b) return; const o = b.closest('.o'), r = o && GRA.concat(JEU).find((q) => !q.h && id(q) === (o.id || b.id)); if (!b.closest('#looks,#aas')) x.click();
       if (b.dataset.t) return aller(b.dataset.t); if (b.id === 'imgX') return ferme(); if (b.id === 'testB') return tester(); if (b.dataset.n) return niveau(b.dataset.n); if (b.id === 'o-autoq') return option('autoq', !O.autoq); if (b.id === 'o-muet') { x.muet(); return paint(); }
       if (b.dataset.d) return defaut(b.dataset.d); if (!r) return; if (r.oui) return option(r.o, r.o === 'calme' ? !x.calme() : !O[r.o]); const i = +b.dataset.i; if (r.k) { if (b.getAttribute('aria-pressed') !== 'true') graphe(r.k, i); } else option(r.o, r.v[i]);
     });
@@ -108,7 +108,7 @@
     const infosEssai = () => { const c = HO.crans(x.tier(), O.g, x.APP), l = GRA.filter((r) => r.k && r.ch).map((r) => `${r.t.split(' ')[0].toLowerCase()} ${r.ch[c[r.k]].toLowerCase()}`); return Object.assign(x.infos(), { crans: l.join(', '), vue: c.vue }); };
 
     // ---- Clavier et manette : haut et bas d'un réglage à l'autre, gauche et droite dans le réglage
-    const rangs = () => [[...$('onglets').children], ...[...$('p-' + tab).querySelectorAll('#looks,.seg,input,[role=switch],#testB,.defaut')].filter((e) => e.getClientRects().length).map((e) => (e.matches('input,button') ? [e] : [...e.querySelectorAll('button')].filter((b) => !b.hidden && !b.disabled))), [$('imgX')]];
+    const rangs = () => [[...$('onglets').children], ...[...$('p-' + tab).querySelectorAll('#looks,.seg,input,[role=switch],#testB,.defaut')].filter((e) => e.getClientRects().length).map((e) => (e.matches('input,button') ? [e] : [...e.querySelectorAll('button')].filter((b) => !b.hidden))), [$('imgX')]];
     const vise = (e) => { e.focus({ preventScroll: true }); const p = el.getBoundingClientRect(), q = (e.closest('.o') || e).getBoundingClientRect(), t = el.querySelector('header').getBoundingClientRect().bottom + 6; if (el.contains(e) && !e.closest('header')) { if (q.top < t) el.scrollTop += q.top - t; else if (q.bottom > p.bottom - 8) el.scrollTop += Math.min(q.bottom - p.bottom + 8, q.top - t); } if (e.closest('#looks')) e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
     function va(dx, dy) {
       const l = rangs(), a = document.activeElement, i = l.findIndex((r) => r.includes(a)); if (i < 0) return vise(l[0].find((b) => b.dataset.t === tab)); const r = l[i];
