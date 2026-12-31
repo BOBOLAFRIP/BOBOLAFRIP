@@ -18,7 +18,7 @@
     { k: 'vue', t: 'Distance de vue', c: 3, ch: ['Courte', 'Moyenne', 'Longue', 'Extrême'], d: ['Décor jusqu’à 300 m, relief jusqu’à 900 m.', 'Décor jusqu’à 460 m, relief jusqu’à 1,5 km.', 'Décor jusqu’à 680 m, relief jusqu’à 2,4 km.', 'Décor jusqu’à 900 m, relief jusqu’à 3,4 km.'] },
     { k: 'veg', t: 'Herbe et plantes', c: 3, ch: ['Non', 'Légères', 'Normales', 'Denses'] },
     { k: 'parts', t: 'Particules', c: 1, ch: ['Peu', 'Normal', 'Beaucoup'], d: ['Braises, poussière et neige réduites au tiers.', 'Braises, poussière et neige presque complètes.', 'Explosions et tempêtes les plus fournies.'] },
-    { o: 'foule', t: 'Foule', ch: ['Peu', 'Normal', 'Beaucoup', 'Énormément'], v: [0, 1, 1.5, 2], d: 'Passants et voyageurs, surtout en ville : plus ils sont nombreux, plus l’appareil travaille. Change quand tu reprends la partie.' },
+    { o: 'foule', t: 'Foule', c: 2, ch: ['Peu', 'Normal', 'Beaucoup', 'Énormément'], v: [0, 1, 1.5, 2], d: 'Passants et voyageurs, surtout en ville : plus ils sont nombreux, plus l’appareil travaille. Change quand tu reprends la partie.' },
     { h: 'Fluidité' },
     { o: 'cadence', t: 'Images par seconde', ch: ['30', '60', 'Sans limite'], v: [30, 60, 0], d: ['Ménage la batterie et chauffe moins.', 'Suffit à un écran ordinaire.', 'Autant que l’écran et l’appareil le permettent.'] },
     { o: 'compteur', t: 'Afficher les images par seconde', oui: 1, d: 'Images par seconde, durée d’une image et résolution réelle, sous la petite carte.' },

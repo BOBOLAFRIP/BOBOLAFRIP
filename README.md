@@ -130,7 +130,7 @@ Voitures, taxis, camionnettes, trams, scooters et robots livreurs roulent à dro
 
 ## La foule
 
-Autour des habitants vit une foule d'inconnus : en ville, ils marchent seuls ou à deux, s'assoient sur les bancs, aux terrasses et au bord de la fontaine, attendent le tram, regardent les vitrines, bavardent en cercle, balaient, entrent dans les immeubles et en sortent. Chaque village a ses voisins, ses clients aux étals, ses jardiniers, ses pêcheurs et ses enfants qui jouent. Sur les routes, on croise voyageurs, pèlerins, porteurs, patrouilles et marchands derrière leur charrette ; plus loin, des cueilleurs et des bivouacs. Ils s'écartent, regardent passer l'armure, saluent ; « Agir » près de l'un d'eux échange quelques mots. Un souffle les renverse ou les fait fuir. L'option `HO.OPT.foule` (0 à 2) règle leur nombre en direct.
+Autour des habitants vit une foule d'inconnus : en ville, ils marchent seuls ou à deux, s'assoient sur les bancs, aux terrasses et au bord de la fontaine, attendent le tram, regardent les vitrines, bavardent en cercle, balaient, entrent dans les immeubles et en sortent, tiennent les boutiques ou s'y attablent. La foule se rassemble dans la rue que l'on regarde : les gens naissent et disparaissent derrière les immeubles, ou se fondent au bout de la rue. Chaque village a ses voisins, ses clients aux étals, ses jardiniers, ses pêcheurs et ses enfants qui jouent. Sur les routes, on croise voyageurs, pèlerins, porteurs, patrouilles et marchands derrière leur charrette ; plus loin, des cueilleurs et des bivouacs. Ils s'écartent, regardent passer l'armure, saluent ; « Agir » près de l'un d'eux échange quelques mots. Un souffle les renverse ou les fait fuir, et ils tombent quand le sol s'effondre. L'option `HO.OPT.foule` (0 à 2) règle leur nombre en direct.
 
 ## Habitants et quêtes
 
@@ -258,7 +258,7 @@ Aucun son n'est synthétisé par le jeu : tous sont des enregistrements libres, 
 - `node tests/verrou.js` : vol bloqué depuis le sol, l'air et l'eau, altitude tenue, carburant, fins automatiques, plafonds de la ville, gestes en vol, anciennes parties.
 - `node tests/folk.js` : fait vivre et parler les habitants, puis accomplit les douze quêtes avec sauvegardes.
 - `node tests/trafic.js` : fait rouler la ville : à droite, sans collision, arrêt devant le joueur, épaves, rue détruite, départ et retour.
-- `node tests/foule.js` : compte la foule de chaque lieu, vérifie places, murs, chaussée, eau, saluts, souffle, densité et coût.
+- `node tests/foule.js` : compte la foule de chaque lieu, vérifie places, murs, chaussée, eau, saluts, souffle, ville rasée puis rebâtie, densité, coût, et ce que montre la caméra du jeu : gens à l'écran, naissances et disparitions sous les yeux.
 - `node tests/chaos.js` : malmène la ville assemblée : tours abattues sous le pilote, rayon et débris contre les engins, ville rebâtie, fuite des habitants.
 - `node tests/sand.js` : essaie les 24 pouvoirs et les 12 armes, écroule une tour, perce le sol, rase tout autour du camp, puis vérifie que la quête reste possible.
 - `node tests/armure-image.js` : la coque de l'armure est saine : poids, instants d'arrivée, symétrie, budget de triangles.
