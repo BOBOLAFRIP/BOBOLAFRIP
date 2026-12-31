@@ -60,8 +60,8 @@
     // ---- Assemblage dans la lumière d'origine : occlusion, lumière indirecte tracée, brume. Partagé avec l'étalonnage final
     const com = { s: U(null), z: Z, nf, gi: U(null), giOn: U(0), gpx: V2(), ao: U(null), aoK: U(0), apx: V2(), v: U(null), vOn: U(0) };
     const COMP = `uniform sampler2D s,gi,ao,v;uniform float giOn,aoK,vOn;uniform vec2 gpx,apx;${LIN}${OK}${LU}
-      // Lumière indirecte tracée : agrandie en respectant les contours
-      vec3 bounce(vec2 u,float l){vec3 a=vec3(0.);float w=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec4 t=texture2D(gi,u+vec2(float(x),float(y))*gpx*.8);float k=1./(.02+abs(t.a-l)/l);a+=t.rgb*k;w+=k;}return a/w;}
+      // Lumière indirecte tracée : déjà lissée, agrandie en respectant les contours : quatre points suffisent
+      vec3 bounce(vec2 u,float l){vec2 f=u/gpx-.5,i=floor(f);f-=i;vec3 a=vec3(0.);float w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 o=vec2(float(x),float(y)),m=mix(1.-f,f,o);vec4 t=texture2D(gi,(i+o+.5)*gpx);float k=(m.x*m.y+.02)/(.02+abs(t.a-l)/l);a+=t.rgb*k;w+=k;}return a/w;}
       float shade(vec2 u,float l){vec2 f=u/apx-.5,i=floor(f);f-=i;float a=0.,w=0.;for(int y=0;y<2;y++)for(int x=0;x<2;x++){vec2 o=vec2(float(x),float(y)),t=texture2D(ao,(i+o+.5)*apx).rg,m=mix(1.-f,f,o);float k=(m.x*m.y+.02)/(.01+abs(t.g-l)/l);a+=t.r*k;w+=k;}return a/w;}
       vec3 comp(vec3 c,vec2 u){if(giOn+aoK>0.){float d=texture2D(z,u).r;if(d<1.){float l=lin(d),o=1.;vec3 g=vec3(1.);if(giOn>.5)g=mix(g,bounce(u,l),.85);
             if(aoK>0.){o=shade(u,l);o=mix(o,1.,smoothstep(.9,4.,lu(c))*.8);o=giOn>.5?mix(1.,o,aoK*.75*smoothstep(.25,.8,lu(g))):mix(1.,o,aoK);}c*=g*mix(vec3(o),vec3(1.),(1.-o)*o*vec3(.45,.3,.2));}}
@@ -125,9 +125,7 @@
       fin: F, vol: vol.uniforms, P, get mode() { return mode; }, get passes() { return count; }, aa: 'auto', petit: false, leger: false,
       lut(t) { F.lut.value = t; },
       // Anticrénelage retenu : choix du joueur, ou selon le niveau. TAA se passe de multi-échantillonnage
-      // Définition affichée pour une image calculée à r pixels par point de la page : au-delà de la définition de calcul, l'agrandissement rend un écran très fin sans le prix du plein calcul.
-      // Renvoie la largeur et la hauteur du canevas ; à passer ensuite à size() en dernier. echelle = part minimale calculée, max = pixels affichés au plus
-      sortie(W, H, r, echelle, max) { const k = Math.min(devicePixelRatio || 1, r / (echelle || 0.6), Math.sqrt((max || 6e6) / (W * H))), o = api.leger || k < r * 1.08 ? r : k; return [Math.max(2, Math.round(W * o)), Math.max(2, Math.round(H * o))]; },
+      sortie: (W, H, r, echelle, max) => (api.leger ? [W, H].map((x) => Math.max(2, Math.round(x * r))) : HO.sortie(W, H, r, window.devicePixelRatio, echelle, max)), // js/gpu.js ; à passer à size() en dernier
       size(W, H, samples, steps, volScale, oW2, oH2) {
         oW = oW2 || W; oH = oH2 || H;
         mode = api.aa !== 'auto' ? api.aa : api.petit || api.leger ? 'fxaa' : 'smaa'; if (mode === 'taa' || mode === 'aucun') samples = 0;
@@ -183,7 +181,7 @@
           renderer.autoClear = false; for (let i = lv.length - 1; i > 0; i--) { up.uniforms.s.value = lv[i].texture; up.uniforms.px.value.set(1 / lv[i].width, 1 / lv[i].height); up.uniforms.k.value = 0.85; pass(up, lv[i - 1]); } renderer.autoClear = true; F.b.value = lv[0].texture;
         }
         if (dof) { const a = buf('dA', 0.5), b = buf('dB', 0.5); dA.uniforms.s.value = src; pass(dA, a); dB.uniforms.s.value = a.texture; dB.uniforms.asp.value = h / w; pass(dB, b); F.df.value = b.texture; }
-        F.s.value = src; F.net.value = Math.min(1, P.net * (isT ? 1.7 : 1)); F.clar.value = P.clar; F.halo.value.set(P.teinte[0], P.teinte[1], P.teinte[2], P.sale).multiplyScalar(P.halo); F.halo.value.w = P.sale; F.vig.value = P.vig; F.ca.value = P.ca * 0.05; F.ink.value.set(P.ink, P.pose, P.trame, 240 / h); g0.bar.value = P.bandes * 0.13 * Math.min(1, w / h / 1.6); const t = P.calme ? 0 : n; g0.gr.value.set((t * 0.7548) % 1, (t * 0.5698) % 1, P.grain * 0.28, Math.max(1, oH / 1000)); const plus = oW !== w || oH !== h; agr.uniforms.vif.value = 0.25 + 0.5 * P.net;
+        F.s.value = src; F.net.value = Math.min(1, P.net * (isT ? 1.7 : 1)); F.clar.value = P.clar; F.halo.value.set(P.teinte[0], P.teinte[1], P.teinte[2], P.sale).multiplyScalar(P.halo); F.halo.value.w = P.sale; F.vig.value = P.vig; F.ca.value = P.ca * 0.05; F.ink.value.set(P.ink, P.pose, P.trame, 240 / h); g0.bar.value = P.bandes * 0.13 * Math.min(1, w / h / 1.6); const t = P.calme ? 0 : n; g0.gr.value.set((t * 0.7548) % 1, (t * 0.5698) % 1, P.grain * 0.28, Math.max(1, oH / 1000)); const plus = oW !== w || oH !== h; agr.uniforms.vif.value = 0.35 + 0.8 * P.net;
         if (mode === 'smaa' || mode === 'fxaa') {
           const a = buf('ldr', 1, U8); F.toLdr.value = 1; pass(fin, a);
           const fini = plus ? buf('fini', 1, U8) : null; agr.uniforms.s.value = plus ? fini.texture : null;

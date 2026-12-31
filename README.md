@@ -208,6 +208,7 @@ Ces mesures viennent d'un rendu logiciel : elles comptent le travail demandé, p
 - `js/cast.js` : corps, vêtements et textures des personnages (7 Mo, produit par `tools/build-cast.py`)
 - `js/hero.js` : matières et animation des personnages, sentinelles
 - `js/armure.js` : armure de nanites, modelée en code : plaques, casque, marée qui la forme, souffles et rayon
+- `js/gpu.js` : économies pour les puces des téléphones et tablettes : ombres comparées par le matériel, tampons plus petits et jetés dès qu'ils ne servent plus, définition affichée séparée de la définition calculée
 - `js/postfx.js`, `js/aa.js`, `js/looks.js` : effets d'image, anticrénelage, et ambiances
 - `js/options.js` : crans, bornes et sauvegarde des options (aucun affichage) ; `js/reglages.js` : leur panneau
 - `js/mirror.js`, `js/particles.js`, `js/textures.js`, `js/geo.js` : outils de rendu
@@ -267,6 +268,7 @@ Aucun son n'est synthétisé par le jeu : tous sont des fichiers libres, presque
 - `node tests/decor.js` : chaque pièce a son dessin, les routes sont dégagées, aucun toit ne reste suspendu.
 - `node tests/ville.js` : rues libres, immeubles bien posés, portes et escaliers praticables, écroulement d'une tour, temps de calcul, et le reste du monde inchangé.
 - `node tests/rues.js` : chaussées, trottoirs et accès de la place dégagés, tout le mobilier dessiné et cassable, chaussée creusable.
+- `node tests/gpu.js` : le filtre d'ombre rapide donne le même calcul que l'ancien en quatre lectures au lieu de seize, les définitions calculées et affichées restent dans leurs bornes.
 - `node tests/options.js` : niveaux et choix du joueur, bornes, sauvegardes vieilles ou abîmées, limite d'images par seconde, qualité automatique avec cette limite.
 - `node tests/regie.js` : qualité automatique devant des appareils simulés, du plus rapide à moins d'une image par seconde.
 - `node tests/sons.js` : chaque son demandé existe, poids, en-têtes MP3, boucles, licences et crédits complets, moteur essayé sur un faux contexte audio ; armes prises et rangées, vol bloqué, foule, cycle de la musique.

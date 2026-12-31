@@ -145,7 +145,7 @@
   const mipBytes = (n) => { let b = 0; for (let s = n; ; s >>= 1) { b += s * s * 4; if (s <= 1) return b; } };
   // size = qualité demandée, relief = idem pour les normales ; peint case par case, pour ne jamais bloquer la carte graphique
   HO.paint4k = async function (renderer, size, relief, progress) {
-    const gl = renderer.getContext(), fit = (n) => Math.min(MAX, n >> 1, renderer.capabilities.maxTextureSize), nA = fit(size), nB = fit(relief), an = Math.min(size > 2048 ? 8 : 4, /* au-delà, le sol vu en biais coûte un tiers de l’image pour une différence invisible */ renderer.capabilities.getMaxAnisotropy());
+    const gl = renderer.getContext(), fit = (n) => Math.min(MAX, n >> 1, renderer.capabilities.maxTextureSize), nA = fit(size), nB = fit(relief), an = Math.min(size > 2048 ? 8 : 4, /* 16 : jusqu’à un quart de l’image en plus dans le sol vu en biais, pour une différence que l’œil ne trouve pas */ renderer.capabilities.getMaxAnisotropy());
     if (cache && cache.size === nA && cache.reliefSize === nB && cache.an >= an) return cache;
     if (cache) cache.dispose();
     const cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1), sc = new T3.Scene(), quad = new T3.Mesh(new T3.PlaneGeometry(2, 2)), near = { minFilter: T3.NearestFilter, magFilter: T3.NearestFilter, depthBuffer: false, generateMipmaps: false }; quad.frustumCulled = false; sc.add(quad);

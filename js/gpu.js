@@ -35,6 +35,10 @@
 
   HO.BUDGET = 5.2e5; // points au plus pour l'occlusion, les faisceaux et la lumière indirecte : la demi-définition d'un écran de 1920 × 1080
 
+  // ---- Définition affichée [largeur, hauteur] pour une page de W × H points calculée à r pixels par point. Un écran très fin reçoit plus de pixels que le jeu n'en calcule :
+  // la dernière passe (AA.agrandir) les invente le long des contours, pour une fraction du prix. echelle = part calculée au moins (0,6), max = pixels affichés au plus
+  HO.sortie = (W, H, r, dpr, echelle, max) => { const k = Math.min(dpr || 1, r / (echelle || 0.6), Math.sqrt((max || 6e6) / (W * H))), o = k < r * 1.08 ? r : k; return [Math.max(2, Math.round(W * o)), Math.max(2, Math.round(H * o))]; };
+
   // ---- Tampons jetés : sans cet avis, une puce à tuiles écrit en mémoire tout ce qu'elle vient de calculer, même ce que personne ne relira
   HO.jette = (renderer, t, couleur) => {
     const gl = renderer.getContext(), p = renderer.properties.get(t), f = p.__webglMultisampledFramebuffer || p.__webglFramebuffer; if (!f) return;
