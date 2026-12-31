@@ -36,8 +36,8 @@
     for (const y of [0.22, 0.36, 0.5, 0.64, 0.78]) { gl.readPixels(0, Math.floor(h * y), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, a); if (gl.getError()) return ''; for (let i = 0; i < a.length; i += 4) for (let k = 0; k < 3; k++) { const v = a[i + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; } }
     if (err && err !== gl.CONTEXT_LOST_WEBGL) HO.panne('erreur WebGL ' + err);
     const f = scene && renderer.properties.get(scene).__webglFramebuffer; if (f) {
-      const l = scene.width, b = new Float32Array(l * 4); let n = 0, noir = 0, faux = 0; renderer.state.bindFramebuffer(gl.FRAMEBUFFER, f); for (const y of [0.22, 0.5, 0.78]) { gl.readPixels(0, Math.floor(scene.height * y), l, 1, gl.RGBA, gl.FLOAT, b); if (gl.getError()) { n = 0; break; } for (let i = 0; i < b.length; i += 4) { const v = b[i] + b[i + 1] + b[i + 2]; n++; if (!Number.isFinite(v)) faux++; else if (v < 1e-4) noir++; } }
-      renderer.state.bindFramebuffer(gl.FRAMEBUFFER, null); if (n && faux > n / 3) return 'décor non fini'; if (n && noir + faux > n * 0.97) return 'décor noir'; if (n && faux > n / 200) HO.panne(`pixels non finis : ${(100 * faux / n).toFixed(1)} %`); }
+      const l = scene.width, b = new Float32Array(l * 4); let n = 0, noir = 0, faux = 0, bas = 1e9, haut = 0; renderer.state.bindFramebuffer(gl.FRAMEBUFFER, f); for (const y of [0.22, 0.5, 0.78]) { gl.readPixels(0, Math.floor(scene.height * y), l, 1, gl.RGBA, gl.FLOAT, b); if (gl.getError()) { n = 0; break; } for (let i = 0; i < b.length; i += 4) { const v = b[i] + b[i + 1] + b[i + 2]; n++; if (!Number.isFinite(v)) { faux++; continue; } if (v < 1e-4) noir++; if (v < bas) bas = v; if (v > haut) haut = v; } }
+      renderer.state.bindFramebuffer(gl.FRAMEBUFFER, null); if (n && faux > n / 3) return 'décor non fini'; if (n && noir + faux > n * 0.97) return 'décor noir'; if (n && haut - bas < haut * 0.02) return 'décor uni'; if (n && faux > n / 200) HO.panne(`pixels non finis : ${(100 * faux / n).toFixed(1)} %`); }
     return Math.max(...hi) < 6 ? 'image noire' : Math.max(...hi.map((v, k) => v - lo[k])) < 4 ? 'image unie' : '';
   };
 
