@@ -1,7 +1,7 @@
 // Panneau d'options : Graphismes, Image, Son, Jeu. S'ouvre depuis le menu et depuis la pause, le jeu reste visible à côté et change aussitôt.
 // La logique (crans, bornes, sauvegarde) vit dans js/options.js, les ambiances et l'anticrénelage dans js/looks.js.
 (function (HO) {
-  const $ = (i) => document.getElementById(i), pc = (v) => Math.round(v * 100) + ' %', espace = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+  const $ = (i) => document.getElementById(i), pc = (v) => Math.round(v * 100) + '\u00a0%', espace = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
   const TABS = [['gra', 'Graphismes'], ['img', 'Image'], ['son', 'Son'], ['jeu', 'Jeu']], COUT = ['', 'Léger', 'Coût moyen', 'Coûte cher', 'Prend de la mémoire'];
   // Coûts mesurés en Moyen, en ville et au bord d'un lac, du cran le plus bas au plus haut : ombres 258 à 368 dessins et 1,1 à 1,7 M de triangles ; distance de vue 339 à 412 dessins et 1,4 à 2,1 M ;
   // herbe 1,5 à 2,1 M de triangles ; miroir d'un lac 275 à 370 dessins (Léger) ; ray tracing 3 passes et 2 Mo ; brume 2 passes ; particules 15 000 triangles au plus ; à 50 %, l'image se calcule en deux fois moins de temps
@@ -105,7 +105,7 @@
 
     // ---- Test de l'appareil (js/essai.js). Un seul geste applique les réglages conseillés, puis le panneau se ferme
     function tester() { clearTimeout(tard); x.sauve(); if (from === 'pause') shift(false); x.essai(from, (r) => { x.show('image'); if (r) { for (const k in r) if (k === 'gfx') { x.niveau(r.gfx, {}); } else if (k === 'foule') O.foule = r.foule; else { O.g = HO.choisir(x.tier(), O.g, k, r[k], x.APP); O.perso = { b: x.save.gfx, g: O.g }; x.regler(k); } x.sauve(); return ferme(); } aller('gra'); vif(); $('testB').focus({ preventScroll: true }); }); }
-    const infosEssai = () => { const c = HO.crans(x.tier(), O.g, x.APP), l = GRA.filter((r) => r.k && r.ch).map((r) => `${r.t.split(' ')[0].toLowerCase()} ${r.ch[c[r.k]].toLowerCase()}`); return Object.assign(x.infos(), { crans: l.join(', '), vue: c.vue }); };
+    const infosEssai = () => { const c = HO.crans(x.tier(), O.g, x.APP), l = GRA.filter((r) => r.k && r.ch).map((r) => `${r.k === 'rt' ? 'ray tracing' : r.t.split(' ')[0].toLowerCase()} ${r.ch[c[r.k]].toLowerCase()}`); return Object.assign(x.infos(), { crans: l.join(', '), vue: c.vue }); };
 
     // ---- Clavier et manette : haut et bas d'un réglage à l'autre, gauche et droite dans le réglage
     const rangs = () => [[...$('onglets').children], ...[...$('p-' + tab).querySelectorAll('#looks,.seg,input,[role=switch],#testB,.defaut')].filter((e) => e.getClientRects().length).map((e) => (e.matches('input,button') ? [e] : [...e.querySelectorAll('button')].filter((b) => !b.hidden))), [$('imgX')]];

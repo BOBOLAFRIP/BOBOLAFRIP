@@ -8,7 +8,7 @@
   try { Object.assign(save, JSON.parse(lis(KEY) || '{}')); } catch (e) { /* sauvegarde abîmée */ }
   const store = () => ecris(KEY, JSON.stringify(save));
   // Marque tenue à jour tant que le jeu est à l'écran : si elle est encore là au démarrage, la page est morte sans prévenir, faute de mémoire (js/puissance.js)
-  let vif = null, phase = 'charge'; const marque = (on) => ecris(KEY + '-vif', on && !fini && !document.hidden ? JSON.stringify({ d: Date.now(), p: phase, t: built, m: poids }) : null); { const propre = window.name === KEY + '-fin'; if (propre) window.name = ''; vif = propre ? null : HO.lireGarde(lis(KEY + '-vif'), Date.now()); } let poids = 0; // Mo de mémoire graphique estimés
+  let vif = null, phase = 'charge'; const marque = (on) => ecris(KEY + '-vif', on && !fini && !document.hidden ? JSON.stringify({ d: Date.now(), p: phase, t: built, m: poids }) : null); { const propre = window.name === KEY + '-fin'; if (propre) window.name = ''; vif = propre ? null : HO.lireGarde(lis(KEY + '-vif'), Date.now()); if (vif && hist(KEY + '-vif')) { const t = +hist(KEY + '-doute') || 0; hist(KEY + '-doute', Date.now()); if (Date.now() - t > 18e4) vif = null; } /* sans stockage, un simple rechargement laisse parfois la même marque qu'un arrêt : on n'allège qu'à la deuxième fois en trois minutes */ } let poids = 0; // Mo de mémoire graphique estimés
   addEventListener('pagehide', () => { if (hist(KEY + '-vif')) window.name = KEY + '-fin'; marque(false); /* l'historique ne se corrige plus en quittant la page : le nom de l'onglet dit que la sortie était normale */ }); addEventListener('pageshow', (e) => { if (e.persisted) marque(true); }); document.addEventListener('visibilitychange', () => marque(true)); setInterval(() => marque(true), 5000); let fini = false;
   const OPT = HO.lireOptions(save), sauve = () => { save.opt = HO.ecrireOptions(); store(); }; let calm = OPT.calme === null ? calmeSys : OPT.calme; // js/options.js
 
@@ -57,9 +57,9 @@
   // Mémoire graphique d'un niveau à une définition donnée, en Mo
   const lourd = (t, q, g) => HO.lourdeur(APP, t, q, g || HO.effectif(GFX[t], t, OPT.g, APP), dedans(), maxMsaa);
   // La mémoire a manqué : retour en Auto, un cran plus bas que ce qui est tombé. Le mélange du joueur reste sous « Personnalisé », il peut réessayer
-  const auBout = () => !!save.chute && save.chute.n >= 3 && Date.now() - save.chute.d < 6048e5, BOUT = 'La mémoire manque encore, même avec l’image la plus légère. Ferme d’autres pages ou applications, puis relance le jeu.'; // après trois crans, ou quand le dernier n'allège plus rien, aucune relance sans un geste du joueur
+  const auBout = () => !!save.chute && save.chute.n >= 3 && Date.now() - save.chute.d < 6048e5, BOUT = 'La mémoire manque encore, même avec l’image la plus légère. Ferme d’autres pages ou applications, puis relance le jeu.'; // quand un cran de plus n'allège plus rien (au pire après trois), aucune relance sans un geste du joueur
   function tombe(v) { // vrai quand il ne reste rien à alléger
-    const b = auBout(); if (Object.keys(OPT.g).length) OPT.perso = { b: save.gfx, g: OPT.g }; OPT.g = {}; HO.tomber(save, v, Date.now(), () => { etalonne(); return lourd(tier, q0()); }); save.opt = HO.ecrireOptions(); return b || (v.m > 0 && lourd(tier, q0()) > v.m * 0.88);
+    const b = auBout(); if (Object.keys(OPT.g).length) OPT.perso = { b: save.gfx, g: OPT.g }; OPT.g = {}; HO.tomber(save, v, Date.now(), () => { etalonne(); return lourd(tier, q0()); }); save.opt = HO.ecrireOptions(); return v.m > 0 ? lourd(tier, q0()) > v.m * 0.88 : b;
   }
   const regie = HO.makeRegie(); let last = performance.now(), eff, peint = 0, options = null, flux = false; // eff = réglages en vigueur : le niveau, corrigé par les choix du joueur
   const sonde = HO.makeSonde(gl), ecran = HO.makeEcran(), chrono = { d: 0 }; let essai = null, avis = '', ecoVu = false; addEventListener('pointerdown', () => ecran.neuf(), { once: true, capture: true }); /* une page intégrée ailleurs tourne à 30 images/s tant qu'on ne l'a pas touchée */ // travail d'une image, cadence de l'écran, test de l'appareil, phrase du menu

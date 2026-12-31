@@ -106,7 +106,7 @@
 
   // ---- Verdict de l'essai. m = { ips, image: durée médiane, js, gpu (ms), hz, eco, cap, q, tier, gfx, fort, foule, vue } ; renvoie ce qui limite, une phrase, et les réglages à appliquer (ou null)
   HO.verdict = (m) => {
-    const P = 1000 / 60, plus = Math.max(m.js, m.gpu), i = m.image, res = (x) => clamp(Math.round(x * 20) / 20, 0.5, 1), pc = (x) => `${Math.round(x * 100)} %`, dessous = { high: 'mid', mid: 'low' }[m.tier], NOM = { low: 'Léger', mid: 'Moyen', high: 'Maximum' };
+    const P = 1000 / 60, plus = Math.max(m.js, m.gpu), i = m.image, res = (x) => clamp(Math.round(x * 20) / 20, 0.5, 1), pc = (x) => `${Math.round(x * 100)}\u00a0%`, dessous = { high: 'mid', mid: 'low' }[m.tier], NOM = { low: 'Léger', mid: 'Moyen', high: 'Maximum' };
     if (m.eco && plus < 18) return { limite: 'économie d’énergie', txt: 'Coupe le mode économie d’énergie de ton appareil (Réglages, Batterie), puis refais le test.', regl: null };
     if (i < P * 1.2 || (m.cap && i < 1000 / m.cap * 1.15)) {
       const k = P * 0.8 / Math.max(m.gpu, 0.5), limite = m.cap && i > 900 / m.cap ? `limite choisie (${m.cap} images/s)` : 'limite de l’écran';
@@ -116,6 +116,6 @@
     if (m.js > m.gpu) { if (m.foule > 0) return { limite: 'processeur', txt: 'Le calcul prend trop de temps : réduis la foule.', regl: { foule: m.foule > 1 ? 1 : 0 } }; if (m.vue > 0) return { limite: 'processeur', txt: 'Le calcul prend trop de temps : raccourcis la distance de vue.', regl: { vue: m.vue - 1 } }; return { limite: 'processeur', txt: 'Tout est déjà au plus léger pour le processeur.', regl: null }; }
     const k = P * 0.88 / m.gpu, r = m.q * Math.sqrt(k); if (r >= 0.5 && r < m.q - 0.03) return { limite: 'carte graphique', txt: `Le dessin prend trop de temps : baisse la résolution à ${pc(Math.floor(r * 20) / 20)}.`, regl: { res: Math.floor(r * 20) / 20 } };
     if (r >= m.q - 0.03) return { limite: 'carte graphique', txt: 'À la limite, mais jouable : rien à changer.', regl: null };
-    return dessous ? { limite: 'carte graphique', txt: `Le dessin prend trop de temps : passe en ${NOM[dessous]}, à ${pc(res(r / 0.77))} de résolution.`, regl: { gfx: dessous, res: res(r / 0.77) } } : { limite: 'carte graphique', txt: 'Le dessin prend trop de temps : baisse la résolution à 50 %.', regl: m.q > 0.52 ? { res: 0.5 } : null };
+    return dessous ? { limite: 'carte graphique', txt: `Le dessin prend trop de temps : passe en ${NOM[dessous]}, à ${pc(res(r / 0.77))} de résolution.`, regl: { gfx: dessous, res: res(r / 0.77) } } : { limite: 'carte graphique', txt: 'Le dessin prend trop de temps : baisse la résolution à 50\u00a0%.', regl: m.q > 0.52 ? { res: 0.5 } : null };
   };
 })(typeof window === 'undefined' ? (globalThis.HO = globalThis.HO || {}) : (window.HO = window.HO || {}));
