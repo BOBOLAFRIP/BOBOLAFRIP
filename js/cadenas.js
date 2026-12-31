@@ -13,7 +13,7 @@
     const actif = () => o.playing() && !o.talk.on, permis = () => HO.OPT.verrou !== false; let doigt = null, x0 = 0, y0 = 0, dep = 0, etat = -1, plein = -1, vole = 0, lu = '';
 
     // Sauter : un appui saute, garder vole, glisser jusqu'au cadenas bloque ; bloqué, un appui rend la main
-    const tient = (on) => { T.classList.toggle('tient', on); cad.style.transform = ''; };
+    const tient = (on) => { T.classList.toggle('tient', on); cad.style.transform = ''; if (on) T.classList.toggle('neuf', save.saut !== 9); }; // tant qu'il n'a jamais servi, le cadenas clignote
     const verrouille = () => { hit.bloque = 'oui'; held.fly = false; tient(false); vib(22); };
     const lache = (e) => { if (e && e.pointerId !== doigt) return; doigt = null; held.fly = false; saut.classList.remove('on'); tient(false); };
     saut.addEventListener('pointerdown', (e) => {

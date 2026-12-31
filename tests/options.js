@@ -39,4 +39,6 @@ r = essai({ fixeMs: 20, pix: 100, fixe: true, q: 1 }); assert(r.q === 1 && r.tie
 
 // ---- Le panneau : chaque réglage déclaré existe, chaque cran a son nom
 { const p = src('js/reglages.js'); for (const k in HO.CRANS) { const m = new RegExp(`k: '${k}'[^\\n]*?ch: \\[([^\\]]*)\\]`).exec(p); assert(m && m[1].split(',').length === HO.CRANS[k].length, 'crans nommés : ' + k); } for (const m of p.matchAll(/\{ o: '(\w+)'/g)) assert(m[1] in O, 'option connue : ' + m[1]); assert(!/—/.test(p)); }
+// ---- Chaque option est lue ailleurs que dans le panneau, et la description de la page reste courte
+{ const lus = ['main', 'audio', 'bruitages', 'trafic', 'voyageurs', 'verrou', 'cadenas'].map((f) => src(`js/${f}.js`)).join('\n'), css = ['style', 'image', 'vol'].map((f) => src(`css/${f}.css`)).join('\n'); for (const k in HO.OPT) if (!['g', 'perso', 'boutons'].includes(k)) assert(new RegExp(`OPT\\.${k}\\b`).test(lus), 'option sans effet : ' + k); assert(css.split('var(--tb').length > 4, 'taille des boutons lue par les styles'); const m = /claude:search" content="([^"]*)"/.exec(src('index.html'))[1]; assert(m.length < 600, `description trop longue : ${m.length}`); }
 console.log('OK');

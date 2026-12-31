@@ -221,7 +221,7 @@
     peint = eff.tex; await HO.repeint(renderer, eff.tex, coarse ? Math.min(2048, eff.tex) : eff.tex, (k) => avance(k * 100)); last = performance.now(); regie.neuf(); redraw = true; ready = true;
   }
   // Compteur : moyenne sur une demi-seconde des images vraiment dessinées
-  let nIps = 0, tIps = 0; const cadence = HO.makeCadence(); function compte(raw) { if (!OPT.compteur || screen !== 'play') { nIps = tIps = 0; return; } nIps++; tIps += raw; if (tIps < 0.5) return; const c = $('view'), m = tIps / nIps; $('ips').innerHTML = `${Math.round(1 / m)}\u00a0images/s<s> ·</s> ${m < 0.01 ? (m * 1000).toFixed(1).replace('.', ',') : Math.round(m * 1000)}\u00a0ms<u> · ${c.width} × ${c.height}</u>`; nIps = tIps = 0; }
+  let nIps = 0, tIps = 0; const cadence = HO.makeCadence(); function compte(raw) { if (!OPT.compteur || screen !== 'play') { nIps = tIps = 0; return; } nIps++; tIps += raw; if (tIps < 0.5) return; const c = $('view'), m = tIps / nIps; $('ips').innerHTML = `${Math.round(1 / m)}\u00a0image${m < 0.67 ? 's' : ''}/s<s> ·</s> ${m < 0.01 ? (m * 1000).toFixed(1).replace('.', ',') : Math.round(m * 1000)}\u00a0ms<u> · ${c.width} × ${c.height}</u>`; nIps = tIps = 0; }
 
   const parure = HO.makeParure({ G: () => G, save, store, cam, get calme() { return calm; }, tactile: () => coarse, burst: (...a) => burst(...a) });
   cadenas = HO.makeCadenas({ G: () => G, hit, held, save, store, parure, get calme() { return calm; }, tactile: () => coarse, playing, get talk() { return talk; } });

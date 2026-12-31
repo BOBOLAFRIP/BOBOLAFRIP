@@ -9,7 +9,7 @@ body:not([data-screen=image]) #image{display:none}
 #appli{position:sticky;z-index:3;top:calc(112px + var(--st));width:max-content;height:34px;margin:0 auto -34px;padding:0 16px;border-radius:17px;background:var(--gold);color:#2a1a05;font-weight:700;line-height:34px;pointer-events:none;visibility:hidden}.appli #appli{visibility:visible}
 .o{padding:12px 0 11px;border-bottom:1px solid #fbf3e414}.o>b,.o label{display:flex;align-items:baseline;gap:10px;font-size:17px;font-weight:500;line-height:1.25;margin-bottom:8px}.o label{margin:0}
 .o em{font-style:normal;font-size:14px;font-weight:500;white-space:nowrap}.o .c1{color:#9fd8a8}.o .c2{color:var(--gold)}.o .c3{color:#ff9f78}.o .c4{color:#b9c6ff}
-#image .seg{display:flex;gap:6px}#image .seg button{flex:1 1 auto;padding:8px 5px;font-size:15px;white-space:nowrap}#image .seg button:disabled{opacity:.38;cursor:default}
+#image .seg{display:flex;gap:6px}#image .seg button{flex:1 1 auto;min-width:44px;padding:8px 5px;font-size:15px;white-space:nowrap}#image .seg button:disabled{opacity:.38;cursor:default}
 #image .hint{margin-top:7px;font-size:15px;line-height:1.3;text-wrap:pretty}
 /* Interrupteurs */
 #image [role=switch]{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:4px 0;background:none;text-align:left;font-size:17px;font-weight:500;line-height:1.25}#image .oui{padding:5px 0 11px}#image .oui .hint{margin-top:0}

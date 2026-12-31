@@ -18,7 +18,7 @@
     { k: 'vue', t: 'Distance de vue', c: 3, ch: ['Courte', 'Moyenne', 'Longue', 'Extrême'], d: ['Décor jusqu’à 300 m, relief jusqu’à 900 m.', 'Décor jusqu’à 460 m, relief jusqu’à 1,5 km.', 'Décor jusqu’à 680 m, relief jusqu’à 2,4 km.', 'Décor jusqu’à 900 m, relief jusqu’à 3,4 km.'] },
     { k: 'veg', t: 'Herbe et plantes', c: 3, ch: ['Non', 'Légères', 'Normales', 'Denses'] },
     { k: 'parts', t: 'Particules', c: 1, ch: ['Peu', 'Normal', 'Beaucoup'], d: ['Braises, poussière et neige réduites au tiers.', 'Braises, poussière et neige presque complètes.', 'Explosions et tempêtes les plus fournies.'] },
-    { o: 'foule', t: 'Foule', ch: ['Peu', 'Normal', 'Beaucoup', 'Énormément'], v: [0, 1, 1.5, 2], d: 'Passants et voyageurs, surtout en ville : plus ils sont nombreux, plus l’appareil travaille. Change quand tu reprends la partie.' },
+    { o: 'foule', t: 'Foule', c: 2, ch: ['Peu', 'Normal', 'Beaucoup', 'Énormément'], v: [0, 1, 1.5, 2], d: 'Passants et voyageurs, surtout en ville : plus ils sont nombreux, plus l’appareil travaille. Change quand tu reprends la partie.' },
     { h: 'Fluidité' },
     { o: 'cadence', t: 'Images par seconde', ch: ['30', '60', 'Sans limite'], v: [30, 60, 0], d: ['Ménage la batterie et chauffe moins.', 'Suffit à un écran ordinaire.', 'Autant que l’écran et l’appareil le permettent.'] },
     { o: 'compteur', t: 'Afficher les images par seconde', oui: 1, d: 'Images par seconde et durée d’une image, dans un coin de l’écran.' },
@@ -93,6 +93,9 @@
       if (i === 'o-res') { O.g = HO.choisir(x.tier(), O.g, 'res', v, x.APP); O.perso = { b: x.save.gfx, g: O.g }; const n = x.infos(v); glisse(i, v, pc(v)); dit($(i).closest('.o').lastElementChild, `${n.w} × ${n.h} pixels.`); clearTimeout(tard); tard = setTimeout(() => { x.regler('res'); x.sauve(); paint(); vif(); }, 160); return; } // les tampons ne sont refaits qu'une fois le doigt posé
       if (i.startsWith('o-')) option(i.slice(2), v);
     });
+    // Faire défiler en posant le doigt sur un curseur ne doit pas le régler : quand le navigateur prend le geste pour lui, la valeur d'avant revient
+    let pris = null; el.addEventListener('pointerdown', (e) => { pris = e.pointerType !== 'mouse' && e.target.type === 'range' ? { e: e.target, v: e.target.value } : null; }, true);
+    const rend = () => { const q = pris; pris = null; if (q && q.e.value !== q.v) { q.e.value = q.v; q.e.dispatchEvent(new Event('input', { bubbles: true })); } }; el.addEventListener('pointercancel', rend, true); el.addEventListener('pointerup', () => { pris = null; }, true);
     function defaut(t) { if (t === 'gra') { HO.defautOptions('g', 'perso', 'autoq', 'cadence', 'compteur', 'foule'); x.jeu('cadence'); return niveau('auto'); } if (t === 'img') x.looks.defaut(); if (t === 'son') HO.defautOptions('son'); if (t === 'jeu') { const f = O.fov; HO.defautOptions('sens', 'inverse', 'verrou', 'boutons', 'fov', 'secousse', 'calme'); x.jeu('fov', f); x.jeu('calme'); } x.sauve(); paint(); vif(); }
 
     // ---- Clavier et manette : haut et bas d'un réglage à l'autre, gauche et droite dans le réglage
