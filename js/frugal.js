@@ -24,6 +24,17 @@
     }
     const m = new THREE.Mesh(forme, l[0].material); m.layers.test = () => ombre; m.castShadow = m.receiveShadow = true; for (const o of l) o.castShadow = false; groupe.add(HO.fige(m)); return forme;
   };
+  // Images des personnages (base64) : dépliées toutes à la fois, elles prenaient 150 Mo d'un coup, au moment où un téléphone est déjà le plus chargé, puis les gardaient.
+  // Deux de front au plus, envoyées aussitôt à la carte graphique, puis oubliées : seule sa copie sert ensuite
+  HO.imprime = async function (renderer, D, an, tex) {
+    const noms = Object.keys(D), suite = async () => {
+      while (noms.length) {
+        const k = noms.shift(), i = new Image(); await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error('texture ' + k)); i.src = D[k]; }); D[k] = ''; try { await i.decode(); } catch (e) { /* l'envoi la décodera */ }
+        const c = HO.taille(i, k), t = new THREE.Texture(c); t.anisotropy = an; t.encoding = /N$/.test(k) ? THREE.LinearEncoding : THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; renderer.initTexture(t); tex[k] = t;
+        t.image = { width: c.width, height: c.height }; i.onload = i.onerror = null; i.removeAttribute('src'); if (c !== i) c.width = c.height = 0; // Safari ne rend un canevas ou une image que vidés
+      }
+    }; await Promise.all([suite(), suite()]);
+  };
   // Durée d'une image, sans le tremblement de l'horloge : Safari l'arrondit à la milliseconde, donc 8, 8, 9 ms à 120 images par seconde, et tout avance par à-coups de 12 %.
   // On retient le rythme de l'écran et on rend petit à petit l'écart : le temps total reste juste. Une vraie image longue passe telle quelle
   HO.lisseur = function () {
