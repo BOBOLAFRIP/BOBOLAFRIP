@@ -81,7 +81,7 @@
     }
 
     // ---- Changer un réglage. Ce qui peut préparer un shader prévient d'abord : l'image se fige alors un court instant
-    const LOURD = { rt: 1, brume: 1 }; const attends = (fn) => { el.classList.add('appli'); setTimeout(() => { try { fn(); } finally { setTimeout(() => el.classList.remove('appli'), 60); } }, 60); };
+    const LOURD = { rt: 1, brume: 1 }; let du = null; const attends = (fn) => { if (du) du(); const va = du = () => { if (du !== va) return; du = null; try { fn(); } finally { setTimeout(() => el.classList.remove('appli'), 60); } }; el.classList.add('appli'); setTimeout(va, 60); }; // du : le choix pas encore appliqué ; fermer le panneau l'applique d'abord
     const vif = () => { fresh = 24; x.redraw(); };
     function graphe(k, v) { const fais = () => { O.g = HO.choisir(x.tier(), O.g, k, v, x.APP); O.perso = Object.keys(O.g).length ? { b: x.save.gfx, g: O.g } : O.perso; x.regler(k); x.sauve(); paint(); vif(); }; if (LOURD[k]) attends(fais); else fais(); }
     function niveau(n) { attends(() => { const p = n === 'perso' && O.perso; x.niveau(p ? p.b : n, p ? p.g : {}); paint(); vif(); }); }
@@ -104,7 +104,7 @@
     function defaut(t) { if (t === 'gra') { HO.defautOptions('g', 'perso', 'autoq', 'cadence', 'compteur', 'foule'); x.jeu('cadence'); return niveau('auto'); } if (t === 'img') x.looks.defaut(); if (t === 'son') HO.defautOptions('son'); if (t === 'jeu') { const f = O.fov; HO.defautOptions('sens', 'inverse', 'verrou', 'boutons', 'fov', 'secousse', 'calme'); x.jeu('fov', f); x.jeu('calme'); } x.sauve(); paint(); vif(); }
 
     // ---- Test de l'appareil (js/essai.js). Un seul geste applique les réglages conseillés, puis le panneau se ferme
-    function tester() { clearTimeout(tard); x.sauve(); if (from === 'pause') shift(false); x.essai(from, (r) => { x.show('image'); if (r) { for (const k in r) if (k === 'gfx') { x.niveau(r.gfx, {}); } else if (k === 'foule') O.foule = r.foule; else { O.g = HO.choisir(x.tier(), O.g, k, r[k], x.APP); O.perso = { b: x.save.gfx, g: O.g }; x.regler(k); } x.sauve(); return ferme(); } aller('gra'); vif(); $('testB').focus({ preventScroll: true }); }); }
+    function tester() { if (du) du(); clearTimeout(tard); x.sauve(); if (from === 'pause') shift(false); x.essai(from, (r) => { x.show('image'); if (r) { for (const k in r) if (k === 'gfx') { x.niveau(r.gfx, {}); } else if (k === 'foule') O.foule = r.foule; else { O.g = HO.choisir(x.tier(), O.g, k, r[k], x.APP); O.perso = { b: x.save.gfx, g: O.g }; x.regler(k); } x.sauve(); return ferme(); } aller('gra'); vif(); $('testB').focus({ preventScroll: true }); }); }
     const infosEssai = () => { const c = HO.crans(x.tier(), O.g, x.APP), l = GRA.filter((r) => r.k && r.ch).map((r) => `${r.k === 'rt' ? 'ray tracing' : r.t.split(' ')[0].toLowerCase()} ${r.ch[c[r.k]].toLowerCase()}`); return Object.assign(x.infos(), { crans: l.join(', '), vue: c.vue }); };
 
     // ---- Clavier et manette : haut et bas d'un réglage à l'autre, gauche et droite dans le réglage
@@ -133,7 +133,7 @@
     // ---- Ouvrir, fermer. En pause, la vue se décale pour que le panneau ne cache pas le pilote
     const shift = (on) => { const c = x.camera, w = innerWidth, h = innerHeight, tall = w <= 700 && h > w; if (on) c.setViewOffset(w, h, tall ? 0 : -Math.min(200, w * 0.25), tall ? h * 0.24 : 0, w, h); else c.clearViewOffset(); c.updateProjectionMatrix(); };
     function open(t) { from = x.screen(); x.show('image'); if (t) tab = t; x.ouvre(); aller(tab); fresh = 24; $('t-' + tab).focus({ preventScroll: true }); }
-    function ferme() { if (x.screen() !== 'image') return; clearTimeout(tard); x.sauve(); if (from === 'pause') { shift(false); x.reveil(false); } x.ferme(from).then(() => { if (x.screen() === from) (from === 'pause' ? $('imgP') : $('imgB')).focus({ preventScroll: true }); }); }
+    function ferme() { if (x.screen() !== 'image') return; if (du) du(); clearTimeout(tard); x.sauve(); if (from === 'pause') { shift(false); x.reveil(false); } x.ferme(from).then(() => { if (x.screen() === from) (from === 'pause' ? $('imgP') : $('imgB')).focus({ preventScroll: true }); }); }
     for (const b of ['imgB', 'imgP']) $(b).addEventListener('click', () => { x.click(); open(); });
     paint();
     return { paint, open, ferme, pad, infosEssai, aller, get tab() { return tab; }, get paused() { return from === 'pause'; }, vif,
