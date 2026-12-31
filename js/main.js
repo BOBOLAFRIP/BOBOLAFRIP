@@ -17,7 +17,7 @@
   if (save.gfx !== 'auto' && !GFX[save.gfx]) save.gfx = 'auto';
   let renderer; T3.ColorManagement.legacyMode = false;
   const fail = (t) => { fini = true; marque(false); body.dataset.screen = 'load'; $('loadMsg').textContent = t; };
-  if (!save.secours && /^ho:/.test(window.name)) try { save.secours = JSON.parse(window.name.slice(3)); } catch (e) { /* illisible */ }
+  if (/^ho:/.test(window.name)) try { const s = JSON.parse(window.name.slice(3)); if (s && s.v === HO.VERSION && !(save.secours && save.secours.v === s.v && save.secours.g === s.g && save.secours.n >= s.n)) save.secours = s; } catch (e) { /* illisible */ }
   try { renderer = HO.makeRenderer($('view'), save); } catch (e) { return fail('Ce jeu a besoin de WebGL 2. Essaie un navigateur récent, ou active l’accélération graphique.'); }
   // Contexte perdu. En arrière-plan, le système a repris la mémoire : on relance tel quel. En jeu, elle a manqué : on relance un niveau plus bas
   let perdu = false; $('view').addEventListener('webglcontextlost', (e) => {

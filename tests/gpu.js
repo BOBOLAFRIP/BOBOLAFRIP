@@ -19,7 +19,7 @@ ok(HO.sortie(430, 932, 1.8, 3).join() === '1290,2796', 'iPhone net'); ok(HO.sort
 
 // Chemins de secours : la mémoire d'une image noire ne vaut que pour la même puce et la même version, et s'arrête après deux essais
 { const E = HO.gpuEtat, sv = {}; HO.VERSION = 'v'; ok(E.repli.length === 0 && !E.erreur, 'rien par défaut'); E.n = 0; E.puce = ''; ok(!HO.enSecours(sv) && !sv.secours, 'puce inconnue : pas de relance sans fin'); E.puce = 'P'; ok(HO.enSecours(sv) && sv.secours.n === 1 && sv.secours.g === 'P' && sv.secours.v === 'v', 'premier secours'); E.n = 1; ok(HO.enSecours(sv) && sv.secours.n === 2, 'second secours'); E.n = 2; ok(!HO.enSecours(sv), 'plus rien à tenter');
-  const c = console.error; console.error = () => {}; HO.panne('un\n  deux'); HO.panne('trois'); console.error = c; ok(E.erreur === 'un deux', 'la première erreur est gardée'); }
+  const c = console.error; console.error = () => {}; HO.panne('un\n  deux'); HO.panne('trois'); console.error = c; ok(E.erreur === 'un deux', 'la première erreur est gardée'); E.n = 0; ok(HO.enSecours(sv) && sv.secours.t === 'un deux', 'la cause survit à la relance'); }
 // Les anciennes méthodes sont toujours dans les shaders, prêtes à servir
 { const p = fs.readFileSync(path.join(R, 'js/postfx.js'), 'utf8'), g = fs.readFileSync(path.join(R, 'js/gpu.js'), 'utf8'); ok(p.includes('unpackRGBAToDepth(texture2D(sh,c.xy))') && g.includes('shadowmap_pars_fragment = OMBRE0'), 'ombre empaquetée'); }
 if (!process.exitCode) console.log('OK gpu');
