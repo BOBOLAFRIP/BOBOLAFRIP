@@ -26,12 +26,16 @@
   };
   // Images des personnages (base64) : dépliées toutes à la fois, elles prenaient 150 Mo d'un coup, au moment où un téléphone est déjà le plus chargé, puis les gardaient.
   // Deux de front au plus, envoyées aussitôt à la carte graphique, puis oubliées : seule sa copie sert ensuite
+  // Chromium garde en réserve toute balise image déjà dépliée (210 Mo ici) : il reçoit donc des calques, déjà retournés, qui se ferment aussitôt. Ailleurs, la balise vidée suffit
+  const calques = typeof createImageBitmap === 'function' && /Chrome\/\d/.test(navigator.userAgent), calque = async (s) => {
+    if (!calques) return null; try { const q = atob(s.slice(s.indexOf(',') + 1)), u = new Uint8Array(q.length); for (let i = 0; i < u.length; i++) u[i] = q.charCodeAt(i); return await createImageBitmap(new Blob([u], { type: s.slice(5, s.indexOf(';')) }), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }); } catch (e) { return null; }
+  };
   HO.imprime = async function (renderer, D, an, tex) {
     const noms = Object.keys(D), suite = async () => {
       while (noms.length) {
-        const k = noms.shift(), i = new Image(); await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error('texture ' + k)); i.src = D[k]; }); D[k] = ''; try { await i.decode(); } catch (e) { /* l'envoi la décodera */ }
-        const c = HO.taille(i, k), t = new THREE.Texture(c); t.anisotropy = an; t.encoding = /N$/.test(k) ? THREE.LinearEncoding : THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; renderer.initTexture(t); tex[k] = t;
-        t.image = { width: c.width, height: c.height }; i.onload = i.onerror = null; i.removeAttribute('src'); if (c !== i) c.width = c.height = 0; // Safari ne rend un canevas ou une image que vidés
+        const k = noms.shift(), b = await calque(D[k]), i = b || new Image(); if (!b) { await new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error('texture ' + k)); i.src = D[k]; }); try { await i.decode(); } catch (e) { /* l'envoi la décodera */ } } D[k] = '';
+        const c = HO.taille(i, k), t = new THREE.Texture(c); t.flipY = !b; t.anisotropy = an; t.encoding = /N$/.test(k) ? THREE.LinearEncoding : THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; renderer.initTexture(t); tex[k] = t;
+        t.image = { width: c.width, height: c.height }; if (b) b.close(); else { i.onload = i.onerror = null; i.removeAttribute('src'); } if (c !== i) c.width = c.height = 0; // Safari ne rend un canevas ou une image que vidés
       }
     }; await Promise.all([suite(), suite()]);
   };

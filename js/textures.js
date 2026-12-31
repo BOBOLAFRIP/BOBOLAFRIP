@@ -74,7 +74,7 @@
   // Téléphone : grandes images des personnages réduites de moitié (HO.leger 1 = seulement les plus grandes, 2 = petits appareils).
   // Cheveux et cils restent entiers : le détour par un canevas noircirait leurs bords transparents
   HO.taille = (img, nom) => {
-    const w = img.naturalWidth, h = img.naturalHeight; if (!HO.leger || w * h <= (HO.leger > 1 ? 5e5 : 2e6) || /^(h_|cheveux|barbe|sourcils|cils)/.test(nom)) return img;
+    const w = img.width, h = img.height; if (!HO.leger || w * h <= (HO.leger > 1 ? 5e5 : 2e6) || /^(h_|cheveux|barbe|sourcils|cils)/.test(nom)) return img;
     const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w >> 1; c.height = h >> 1; x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return c;
   };
 
