@@ -22,8 +22,8 @@
   const fail = (t) => { fini = true; marque(false); body.dataset.screen = 'load'; $('loadMsg').textContent = t; };
   try { renderer = HO.makeRenderer($('view')); } catch (e) { return fail('Ce jeu a besoin de WebGL 2. Essaie un navigateur récent, ou active l’accélération graphique.'); }
   // Contexte perdu. En arrière-plan, le système a repris la mémoire : on relance tel quel. En jeu, elle a manqué : on relance un niveau plus bas
-  let perdu = false; $('view').addEventListener('webglcontextlost', (e) => {
-    e.preventDefault(); if (perdu) return; perdu = true; ready = false; const fond = document.hidden || performance.now() - vu < 2500, p = $('loadMsg'); let seul = true;
+  let perdu = false, patience = false; $('view').addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); if (perdu) return; perdu = true; ready = false; if (patience) return; /* rien n'est chargé : le bouton rechargera la page */ const fond = document.hidden || performance.now() - vu < 2500, p = $('loadMsg'); let seul = true;
     const bout = !fond && tombe({ m: poids }); store(); if (HO.audio.sleep) HO.audio.sleep(true);
     try { const t = +sessionStorage.getItem(KEY + '-relance') || 0; seul = Date.now() - t > 60000; sessionStorage.setItem(KEY + '-relance', Date.now()); } catch (x) { seul = false; } if (bout) seul = false;
     fail(fond ? (seul ? 'Le jeu redémarre, ta partie est sauvegardée.' : 'Le système a repris la carte graphique. Ta partie est sauvegardée : touche Relancer.') : bout ? BOUT : seul ? 'La carte graphique a manqué de mémoire. Le jeu redémarre avec une image plus légère.' : 'La carte graphique a encore manqué de mémoire. Touche Relancer : l’image sera plus légère.'); const b = document.createElement('button'); b.className = 'main'; b.textContent = 'Relancer'; b.onclick = () => location.reload(); p.after(b);
@@ -86,7 +86,7 @@
   // Un seul chargement à la fois : un changement de qualité pendant l'attente relance à la fin
   let loading = null; function load() { if (!loading) loading = (async () => { await calibrer(); do await build(); while (vieux()); })().finally(() => { loading = null; }); return loading; }
   // Avant le premier monde : une seconde pour mesurer la carte graphique, puis le niveau et la définition qui lui vont. Mesure gardée un mois ; page cachée : on verra au retour
-  const patiente = () => new Promise((r) => { const m = $('loadMsg'), b = document.createElement('button'), t = m.textContent; fini = true; marque(false); m.textContent = BOUT; b.className = 'main'; b.textContent = 'Relancer'; b.onclick = () => { fini = false; b.remove(); m.textContent = t; r(); }; m.after(b); }); // rien n'est chargé tant que le joueur n'a pas touché le bouton
+  const patiente = () => new Promise((r) => { const m = $('loadMsg'), b = document.createElement('button'), t = m.textContent; fini = patience = true; marque(false); m.textContent = BOUT; b.className = 'main'; b.textContent = 'Relancer'; b.onclick = () => { if (perdu) return location.reload(); fini = patience = false; b.remove(); m.textContent = t; r(); }; m.after(b); }); // rien n'est chargé tant que le joueur n'a pas touché le bouton
   let calibre = false; const attend = (ms) => new Promise((r) => setTimeout(r, ms));
   async function calibrer() {
     if (calibre) return; calibre = true; const p = save.puiss, now = Date.now(), sonne = vif && vif.p === 'sonde';

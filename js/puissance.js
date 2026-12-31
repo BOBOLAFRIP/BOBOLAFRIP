@@ -51,7 +51,7 @@
   // Part de 100 % par où commencer. Un pixel en Moyen coûte 0,7 à 0,8 fois un pixel en Maximum (rendu logiciel, forêt, ville et lac ; pas mesuré sur un vrai appareil)
   const COUT = { low: 0.4, mid: 0.7, high: 1 };
   HO.depart = (app, gfx, tier, w, h, dpr, o) => {
-    if (!app.tel) return 1; const b = HO.base(app, w, h, dpr), plein = w * h * b * b, part = (px) => clamp(Math.sqrt(px / plein), 0.3, 1), k = o && o.chute === 1 ? 0.7 : 1; if (o && o.tenu > 0) return part(o.tenu * k);
+    if (!app.tel) return 1; const b = HO.base(app, w, h, dpr), plein = w * h * b * b, part = (px) => clamp(Math.sqrt(px / plein), 0.3, 1), k = o && o.chute === 1 ? 0.7 : 1; if (o && o.tenu > 0) return part(o.tenu); // tenue depuis la dernière chute, qui l'efface : déjà allégée
     if (app.classe < 2) return 0.85 * Math.sqrt(k); if (gfx === 'high' && app.fort) return 1; // « Maximum » demandé à la main : on part de la finesse de l'écran, la qualité automatique redescend si besoin
     return part(clamp(app.score * 2100, app.fort ? (app.classe > 3 ? 4.4e6 : 2.2e6) : 0.8e6, 6e6) / COUT[tier] * k);
   };
