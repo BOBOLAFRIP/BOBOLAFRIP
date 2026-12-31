@@ -3,13 +3,13 @@
   const T3 = window.THREE;
   HO.ONLY_MAIN = 1; // calque des objets absents du miroir (la route elle-même, les halos au sol)
   HO.makeMirror = function (renderer) {
-    const cam = new T3.PerspectiveCamera(), rt = new T3.WebGLRenderTarget(4, 4, { type: T3.HalfFloatType, generateMipmaps: true, minFilter: T3.LinearMipmapLinearFilter });
+    const cam = new T3.PerspectiveCamera(), rt = new T3.WebGLRenderTarget(4, 4, Object.assign({ generateMipmaps: true, minFilter: T3.LinearMipmapLinearFilter }, HO.lumiere(renderer)));
     const n = new T3.Vector3(), p = new T3.Vector3(), t = new T3.Vector3(), pl = new T3.Plane(), c4 = new T3.Vector4(), q4 = new T3.Vector4();
     const u = { mirror: { value: rt.texture }, mirrorM: { value: new T3.Matrix4() }, mirrorP: { value: p }, mirrorN: { value: n }, mirrorOn: { value: 0 } };
     const flip = (v, dir) => v.addScaledVector(n, -2 * (dir ? v.dot(n) : v.dot(n) - p.dot(n)));
     return {
       uniforms: u,
-      size(w, h) { rt.setSize(Math.max(4, Math.round(w)), Math.max(4, Math.round(h))); },
+      size(w, h) { const k = Math.min(1, Math.sqrt(HO.BUDGET / Math.max(1, w * h))); w *= k; h *= k; rt.setSize(Math.max(4, Math.round(w)), Math.max(4, Math.round(h))); },
       render(scene, camera, point, normal) {
         p.set(...point); n.set(...normal).normalize();
         cam.position.copy(camera.position); if (cam.position.dot(n) - p.dot(n) < 0.05) return; flip(cam.position);
@@ -22,7 +22,7 @@
         const e = cam.projectionMatrix.elements; q4.set((Math.sign(c4.x) + e[8]) / e[0], (Math.sign(c4.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]);
         c4.multiplyScalar(2 / c4.dot(q4)); e[2] = c4.x; e[6] = c4.y; e[10] = c4.z + 1; e[14] = c4.w;
         cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
-        renderer.setRenderTarget(rt); renderer.render(scene, cam); renderer.setRenderTarget(null);
+        renderer.setRenderTarget(rt); renderer.render(scene, cam); HO.jette(renderer, rt); renderer.setRenderTarget(null);
       },
     };
   };

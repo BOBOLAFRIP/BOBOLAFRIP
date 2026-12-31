@@ -14,7 +14,7 @@
   if (save.gfx !== 'auto' && !GFX[save.gfx]) save.gfx = 'auto';
   let renderer; T3.ColorManagement.legacyMode = false;
   const fail = (t) => { body.dataset.screen = 'load'; $('loadMsg').textContent = t; };
-  try { renderer = new T3.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); if (!renderer.capabilities.isWebGL2) throw 0; } catch (e) { return fail('Ce jeu a besoin de WebGL 2. Essaie un navigateur récent, ou active l’accélération graphique.'); }
+  try { renderer = HO.makeRenderer($('view')); } catch (e) { return fail('Ce jeu a besoin de WebGL 2. Essaie un navigateur récent, ou active l’accélération graphique.'); }
   // Contexte perdu. En arrière-plan, le système a repris la mémoire : on relance tel quel. En jeu, elle a manqué : on relance un niveau plus bas
   let perdu = false; $('view').addEventListener('webglcontextlost', (e) => {
     e.preventDefault(); if (perdu) return; perdu = true; ready = false; const fond = document.hidden || performance.now() - vu < 2500, bas = built === 'high' ? 'mid' : 'low', p = $('loadMsg'); let seul = true;
@@ -56,7 +56,7 @@
     eff = HO.effectif(GFX[tier], tier, OPT.g, APP); cadre(); post.petit = coarse; post.leger = tier === 'low'; if (looks) looks.apply();
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight), g = eff, r = finesse(quality), // au-delà de 6 millions de pixels, un écran 4K coûterait plus d'un gigaoctet
       ms = Math.min(g.msaa, maxMsaa, w * h * r * r > 3.6e6 ? 2 : 4), W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r));
-    renderer.setPixelRatio(1); renderer.setSize(W, H, false); post.size(W, H, ms, g.vol, g.brume); mirror.size(W * g.eau, H * g.eau); avait = false; rt.size(W, H, g.rt); camera.aspect = w / h; camera.updateProjectionMatrix(); redraw = true;
+    const [oW, oH] = post.sortie(w, h, r); renderer.setPixelRatio(1); renderer.setSize(oW, oH, false); post.size(W, H, ms, g.vol, g.brume, oW, oH); mirror.size(W * g.eau, H * g.eau); avait = false; rt.size(W, H, g.rt); camera.aspect = w / h; camera.updateProjectionMatrix(); redraw = true;
     if (world) { world.regle(g); world.shadows(g.ombres, g.demi); if (!sparks) sparks = HO.makeParticles(world.scene, HO.CRANS.parts[2].parts); sparks.taille(g.parts); if (ruin) ruin.use(sparks); }
   }
 

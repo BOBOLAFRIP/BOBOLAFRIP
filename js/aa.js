@@ -85,6 +85,23 @@
       float seen=step(H.a,k.w*.94-.15)*step(k.w,900.),B=mix(.07,.12,clamp(m/12.,0.,1.));B=mix(B,.4,max(seen*go,clamp((far-1.5)*.12,0.,.6)));
       if(r.y>.12&&dot(r-vec3(0.,1.1,0.),r-vec3(0.,1.1,0.))<4.4)B=max(B,.3);B=max(B,vif); // gestes et armes vont trop vite pour l'accumulation
       gl_FragColor=vec4(R(mix(x,c,B)),k.w);}`;
+  // ---- Agrandissement : l'image calculée plus petite que l'écran est posée dessus sans flou ni marches d'escalier (principe de FSR 1, AMD, licence MIT).
+  // Les quatre points voisins donnent la direction du contour, puis douze points sont pondérés le long de ce contour. Une zone unie sort après quatre lectures.
+  const agrandir = (last) => `varying vec2 q;uniform sampler2D s;uniform vec2 px;uniform float vif;${last}
+    float Y(vec3 c){return dot(c,vec3(.3,.6,.1));}
+    ivec2 I,M;vec3 T(int x,int y){return texelFetch(s,clamp(I+ivec2(x,y),ivec2(0),M),0).rgb;}
+    vec2 D=vec2(0.),A,L2;float L=0.,lob,clp,W=0.,V=0.;vec3 S=vec3(0.),B=vec3(0.);
+    // Pente et netteté du contour autour d'un point : h haut, g gauche, c centre, d droite, b bas
+    void sens(float w,float h,float g,float c,float d,float b){vec2 e=vec2(d-g,b-h),m=max(abs(vec2(d-c,b-c)),abs(vec2(c-g,c-h))),l=clamp(abs(e)/max(m,1e-4),0.,1.);D+=e*w;L+=dot(l*l,vec2(w));}
+    void pose(vec3 c,vec2 o){vec2 v=vec2(dot(o,A),dot(o,vec2(-A.y,A.x)))*L2;float d=min(dot(v,v),clp),a=.4*d-1.,b=lob*d-1.,w=(1.5625*a*a-.5625)*b*b,g=exp(-.7*dot(o,o));S+=c*w;W+=w;B+=c*g;V+=g;}
+    void main(){vec2 p=q/px-.5,b=floor(p),f=p-b;I=ivec2(b);M=textureSize(s,0)-1;vec3 e=T(0,0),g=T(1,0),j=T(0,1),k=T(1,1),lo=min(min(e,g),min(j,k)),hi=max(max(e,g),max(j,k)),c;
+      if(max(max(hi.r-lo.r,hi.g-lo.g),hi.b-lo.b)<.016)c=mix(mix(e,g,f.x),mix(j,k,f.x),f.y);
+      else{vec3 b0=T(0,-1),c0=T(1,-1),e0=T(-1,0),h0=T(2,0),i0=T(-1,1),l0=T(2,1),n0=T(0,2),o0=T(1,2);float ye=Y(e),yg=Y(g),yj=Y(j),yk=Y(k);
+        sens((1.-f.x)*(1.-f.y),Y(b0),Y(e0),ye,yg,yj);sens(f.x*(1.-f.y),Y(c0),ye,yg,Y(h0),yk);sens((1.-f.x)*f.y,ye,Y(i0),yj,yk,Y(n0));sens(f.x*f.y,yg,yj,yk,Y(l0),Y(o0));
+        float n=dot(D,D);A=n<3e-5?vec2(1.,0.):D*inversesqrt(n);L*=.5;L*=L;float et=1./max(abs(A.x),abs(A.y));L2=vec2(1.+(et-1.)*L,1.-.5*L);lob=.5-.29*L;clp=1./lob;
+        pose(b0,vec2(0.,-1.)-f);pose(c0,vec2(1.,-1.)-f);pose(e0,vec2(-1.,0.)-f);pose(e,-f);pose(g,vec2(1.,0.)-f);pose(h0,vec2(2.,0.)-f);pose(i0,vec2(-1.,1.)-f);pose(j,vec2(0.,1.)-f);pose(k,vec2(1.)-f);pose(l0,vec2(2.,1.)-f);pose(n0,vec2(0.,2.)-f);pose(o0,vec2(1.,2.)-f);
+        c=S/W;c+=(c-B/V)*vif;c=clamp(c,lo,hi);} // bornée par les quatre voisins : aucun liseré
+      gl_FragColor=vec4(last(c),1.);}`;
   const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
-  HO.AA = { VIVANTS, edges, weights, blend, fxaa, taa, jitter: Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]) };
+  HO.AA = { agrandir, VIVANTS, edges, weights, blend, fxaa, taa, jitter: Array.from({ length: 16 }, (_, i) => [halton(i + 1, 2) - 0.5, halton(i + 1, 3) - 0.5]) };
 })(window.HO);

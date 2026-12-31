@@ -19,7 +19,6 @@
     void nappe(float L,float s,float ro,out vec4 a,out vec4 b){float k=gK+L*.618,i=floor(k),g=k-i-.5;const float Z=${ql ? '.17' : '.08'};copie(L,s,ro,g<Z?i:i+1.,a,b);if(abs(g)<Z){vec4 c,d;copie(L,s,ro,i+1.,c,d);float t=smoothstep(-.45*Z,.45*Z,g+(d.a-b.a)*Z*.9);a=mix(a,c,t);b=mix(b,d,t);}}
     // Pose une matière sur les autres ; w = quantité, son relief décide du bord (creux = -1 : remplit d'abord les creux)
     void pose(float L,float s,float ro,float w,float dur,vec3 teinte,float creux){if(w<.006)return;vec4 a,b;nappe(L,s,ro,a,b);a.rgb*=teinte;float k=w>.994?1.:smoothstep(.5-dur,.5+dur,w+(creux<0.?(.5-mH)*.9+(b.a-.5)*.25:b.a-mH)*min(1.,4.2*w*(1.-w)));mA=mix(mA,a,k);mH=mix(mH,b.a,k);gT=mix(gT,b.xy,k);if(k>.5){gL=L;gS=s;}}
-    float haut(float L,float s,float ro,vec2 p,float i){vec2 o;mat2 R=tourne(L,ro,i,o);return textureGrad(mTB,vec3(R*p*s+o,L),R*gX*s,R*gY*s).a;}
     float h1(vec2 i,float k){return h3(vec3(mod(i,331.),k*7.+1.));}`;
 
   const MAIN = (WATER) => `
@@ -34,9 +33,11 @@
     #if QL>1
     // Parallaxe : on avance le long du regard dans le relief de la matière dominante
     if(gD<15.&&st0<.6){vec3 V=(cameraPosition-vWP)/gD;float q=bi.x,A=${L.sable},s=${f(1 / S.sable[0])},ro=${f(S.sable[1])},dp=.035;if(bi.y>q){q=bi.y;A=${L.neige};s=${f(1 / S.neige[0])};ro=${f(S.neige[1])};dp=.045;}if(bi.z>q){q=bi.z;A=${L.basalte};s=${f(1 / S.basalte[0])};ro=6.3;dp=.11;}if(bi.w>q){q=bi.w;A=${L.boue};s=${f(1 / S.boue[0])};ro=6.3;dp=.04;}if(vCry>q){q=vCry;A=${L.cristal};s=${f(1 / S.cristal[0])};ro=6.3;dp=.09;}if(foret>q){q=foret;A=${L.herbe};s=${f(1 / S.herbe[0])};ro=6.3;dp=.040;if(pre<.5){A=${L.sol};s=${f(1 / S.sol[0])};}}if(route>.5){A=${L.chemin};s=${f(1 / S.chemin[0])};ro=6.3;dp=.035;q=1.;}
-      float k=gK+A*.618,i=floor(k),g=k-i-.5;if(g>0.)i+=1.;float Y=max(dot(V,wn),.22);dp*=smoothstep(15.,7.,gD)*smoothstep(0.,.22,abs(g))*smoothstep(.55,.85,q)*(1.-st0)*(1.-plage);if(dp>.002){int n=int(mix(16.,7.,Y));float dz=1./float(n),z=1.,hp=0.,h=0.,zp=1.;vec2 st=-V.xz/Y*dp*dz,p=gP;for(int j=0;j<17;j++){h=haut(A,s,ro,p,i);if(h>=z||j>=n)break;hp=h;zp=z;z-=dz;p+=st;}float a=h-z,b=zp-hp;p-=st*clamp(a/max(a+b,1e-3),0.,1.);gP=p;
+      float k=gK+A*.618,i=floor(k),g=k-i-.5;if(g>0.)i+=1.;float Y=max(dot(V,wn),.22);mat2 R;vec2 o;dp*=smoothstep(15.,7.,gD)*smoothstep(0.,.22,abs(g))*smoothstep(.55,.85,q)*(1.-st0)*(1.-plage);if(dp>.002){R=tourne(A,ro,i,o)*s;float ni=.5*log2(max(abs(gX.x*gY.y-gX.y*gY.x),1e-12))+log2(s*float(textureSize(mTB,0).x));
+        #define haut(P) textureLod(mTB,vec3(R*(P)+o,A),ni).a
+        int n=int(mix(16.,7.,Y));float dz=1./float(n),z=1.,hp=0.,h=0.,zp=1.;vec2 st=-V.xz/Y*dp*dz,p=gP;for(int j=0;j<17;j++){h=haut(p);if(h>=z||j>=n)break;hp=h;zp=z;z-=dz;p+=st;}float a=h-z,b=zp-hp;p-=st*clamp(a/max(a+b,1e-3),0.,1.);gP=p;
         // Ombre fine du relief sur lui-même
-        vec2 l=sunD.xz/max(sunD.y,.15)*dp;float h0=haut(A,s,ro,p,i),oc=0.;for(int j=1;j<4;j++){float t=float(j)*.16;oc=max(oc,haut(A,s,ro,p+l*t,i)-h0-t);}gO=1.-smoothstep(.0,.20,oc)*smoothstep(12.,6.,gD)*.8;}}
+        vec2 l=sunD.xz/max(sunD.y,.15)*dp;float h0=haut(p),oc=0.;for(int j=1;j<4;j++){float t=float(j)*.16;oc=max(oc,haut(p+l*t)-h0-t);}gO=1.-smoothstep(.0,.20,oc)*smoothstep(12.,6.,gD)*.8;}}
     #endif
     float gz=nz(m1.g);
     if(st0<.995&&route<.995){

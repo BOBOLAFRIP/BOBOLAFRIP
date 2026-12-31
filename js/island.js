@@ -69,7 +69,7 @@
     await repos();
     // ---- Relief
     const hot = { value: Array.from({ length: 6 }, () => new T3.Vector4(0, 0, 1, 0)) }, wave = { value: new T3.Vector4() }; { // hot = cratères encore brûlants (x, z, rayon, chaleur), wave = onde du séisme
-      landM = HO.makeSol(matter, tex, HO.niveau(g3), I.WATER, { hot, wave, sunD: { value: SUN } });
+      landM = HO.makeSol(matter, tex, HO.niveau(g3), I.WATER, { hot, wave, sunD: { value: SUN } }); landM.userData.rang = 1; // js/gpu.js
     }
 
     // ---- Lac : réflexion planaire, profondeur, écume et vaguelettes
