@@ -1,6 +1,6 @@
 // Bruitages : quel son pour quel geste, quelle matière et quel lieu, puis les ambiances et la musique. Le moteur est dans js/audio.js.
 (function (HO) {
-  const A = HO.audio, { clamp } = HO, J = A.joue, FX = A.sons, hyp = Math.hypot, rnd = Math.random, S = Math.sin, C = Math.cos; let G = null, P = null; // partie en cours, joueur
+  const A = HO.audio, { clamp } = HO, J = A.joue, FX = A.sons, hyp = HO.hyp, rnd = Math.random, S = Math.sin, C = Math.cos; let G = null, P = null; // partie en cours, joueur
 
   // ---------------------------------------------------------------- Matières : ce qu'on touche, casse ou foule
   const NATURE = { tree: 'bois', pine: 'bois', dead: 'bois', cactus: 'plante', shroom: 'plante', buisson: 'plante', massif: 'plante', crystal: 'cristal', prism: 'cristal', crate: 'bois', mast: 'bois', ship: 'bois', lamp: 'metal', blade: 'metal', gate: 'pierre' }, NOMS = { wood: 'bois', stone: 'pierre', metal: 'metal', verre: 'verre', beton: 'pierre', earth: 'terre', leaf: 'plante', glass: 'verre' }, ROLES = { mur: 'bois', toit: 'bois', ponton: 'bois', marche: 'bois' };

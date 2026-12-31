@@ -1,6 +1,6 @@
 // Règles de la destruction, des projectiles et de la magie, sans affichage. Testé par tests/sand.js.
 (function (HO) {
-  const hyp = Math.hypot, { clamp } = HO, { ease, mix } = HO.maths, rnd = () => Math.random() - 0.5;
+  const hyp = HO.hyp, { clamp } = HO, { ease, mix } = HO.maths, rnd = () => Math.random() - 0.5;
   // Résistance de chaque objet ; en aventure, ce qui sert à la quête est protégé
   const HP = { tree: 2, pine: 2, dead: 1.5, cactus: 1.5, shroom: 1, rock: 3, spire: 6, crystal: 1.5, pillar: 4, crate: 1, mast: 2, lamp: 0.5, altar: 5, stele: 5, rune: 4, gate: 7, ship: 6, isle: 4, flame: 1, block: 3, drum: 5, cone: 2, prism: 2, blade: 6, rib: 3 };
   const KEEP = { altar: 1, stele: 1, rune: 1, gate: 1, isle: 1, floor: 1, flame: 1, npc: 1 }, TALL = { tree: 1, pine: 1, dead: 1, cactus: 1, pillar: 1, mast: 1, lamp: 1, rune: 1, gate: 1, blade: 1, rib: 1, spire: 1 }, WOOD = { tree: 1, pine: 1, dead: 1, cactus: 1, shroom: 1, prism: 1 };
@@ -11,7 +11,7 @@
   HO.ruined = (G) => Math.round(G.broken);
 
   // ---- Terrain
-  function setH(G, i, j, h, road) { const I = G.I, c = I.edit(i, j), q = (j & 31) * 32 + (i & 31), D = G.dirty || (G.dirty = new Set()); if (h !== null) c.H[q] = h; if (road !== undefined) c.road[q] = Math.max(c.road[q], road); D.add(c); const a = i & 31, b = j & 31; if (a < 2 || b < 2 || a > 29 || b > 29) for (const u of a < 2 ? [-1, 0] : a > 29 ? [1, 0] : [0]) for (const v of b < 2 ? [-1, 0] : b > 29 ? [1, 0] : [0]) if (u || v) D.add(I.chunk(clamp(c.i + u, 0, I.NC - 1), clamp(c.j + v, 0, I.NC - 1))); }
+  function setH(G, i, j, h, road) { const I = G.I, c = I.edit(i, j), q = (j & 31) * 32 + (i & 31), D = G.dirty || (G.dirty = new Set()); if (h !== null) c.H[q] = h; if (road !== undefined) c.road[q] = Math.max(c.road[q], road); D.add(c); const a = i & 31, b = j & 31; if (a < 2 || b < 2 || a > 29 || b > 29) for (let i_2 = 0, l_3 = a < 2 ? [-1, 0] : a > 29 ? [1, 0] : [0]; i_2 < l_3.length; i_2++) { const u = l_3[i_2]; for (let i_0 = 0, l_1 = b < 2 ? [-1, 0] : b > 29 ? [1, 0] : [0]; i_0 < l_1.length; i_0++) { const v = l_1[i_0]; if (u || v) D.add(I.chunk(clamp(c.i + u, 0, I.NC - 1), clamp(c.j + v, 0, I.NC - 1))); } } }
   const zone = (I, x, z, R, f) => { const i0 = Math.floor((x - R + I.HALF) / I.cell), i1 = Math.ceil((x + R + I.HALF) / I.cell), j0 = Math.floor((z - R + I.HALF) / I.cell), j1 = Math.ceil((z + R + I.HALF) / I.cell); for (let j = Math.max(0, j0); j <= Math.min(I.n - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(I.n - 1, i1); i++) f(i, j, i * I.cell - I.HALF, j * I.cell - I.HALF); };
   const dug = (I, i, j) => { const c = I.full(i, j); return !!c.hole && c.hole[(j & 31) * 32 + (i & 31)] === 1; };
   // Creuse le sol. Au-delà de l'épaisseur du continent, le trou débouche dans le vide
@@ -68,11 +68,11 @@
     for (let i = 0; i < n; i++) { const e = (i - (n - 1) / 2) * 0.13, c = Math.cos(e), s = Math.sin(e); HO.shell(G, k, x, y, z, (dx * c + dz * s) * K.v, dy * K.v, (dz * c - dx * s) * K.v); } G.ev.push(['fire', k]);
   };
   function shells(G, dt) {
-    const p = G.p, I = G.I; for (const o of G.shells) {
+    const p = G.p, I = G.I; for (let i_8 = 0, l_9 = G.shells; i_8 < l_9.length; i_8++) { const o = l_9[i_8];
       const K = SHELL[o.k]; o.t += dt; if (K.back && (o.ret || o.t > K.back)) { if (!o.ret) { o.ret = true; o.hits.clear(); } const dx = p.x - o.x, dy = p.y + 1.2 - o.y, dz = p.z - o.z, d = hyp(dx, dy, dz) || 1, v = K.v * 1.25, e = Math.min(1, dt * 9); o.vx += (dx / d * v - o.vx) * e; o.vy += (dy / d * v - o.vy) * e; o.vz += (dz / d * v - o.vz) * e; if (d < 1.3) { o.gone = true; G.ev.push(['catch', o]); continue; } } else o.vy -= K.g * dt;
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.t > K.life || o.y < -90) { o.gone = true; continue; }
-      let boom = false; for (const f of G.foes) if (f.hp > 0 && !o.hits.has(f) && hyp(f.x - o.x, f.y - o.y, f.z - o.z) < f.r + 0.55) { o.hits.add(f); if (K.r) boom = true; else { const l = hyp(o.vx, o.vz) || 1; HO.hitFoe(G, f, K.max * (G.ups > 1 ? 2 : 1) * HO.poids(G, f), o.vx / l, o.vz / l, 10); } }
-      if (!boom) for (const s of I.touch(o.x, o.z)) if (!s.dead && !s.ball && !s.gone && s.kind !== 'npc' && !o.hits.has(s) && o.y > s.y0 && o.y < s.y1 + 0.2 && hyp(s.x - o.x, s.z - o.z) < span(s, o.x, o.z) + 0.35) { o.hits.add(s); if (K.r) { boom = true; break; } const dx = s.x - o.x, dz = s.z - o.z; G.ev.push(['clash', { x: o.x, y: o.y, z: o.z }]); wound(G, s, K.n, o.vx, o.vz, 3); if (!s.dead && !o.ret) { const l = hyp(dx, dz) || 1, k = (o.vx * dx + o.vz * dz) / l; if (k > 0) { o.vx -= 2 * k * dx / l; o.vz -= 2 * k * dz / l; } } }
+      let boom = false; for (let i_4 = 0, l_5 = G.foes; i_4 < l_5.length; i_4++) { const f = l_5[i_4]; if (f.hp > 0 && !o.hits.has(f) && hyp(f.x - o.x, f.y - o.y, f.z - o.z) < f.r + 0.55) { o.hits.add(f); if (K.r) boom = true; else { const l = hyp(o.vx, o.vz) || 1; HO.hitFoe(G, f, K.max * (G.ups > 1 ? 2 : 1) * HO.poids(G, f), o.vx / l, o.vz / l, 10); } } }
+      if (!boom) for (let i_6 = 0, l_7 = I.touch(o.x, o.z); i_6 < l_7.length; i_6++) { const s = l_7[i_6]; if (!s.dead && !s.ball && !s.gone && s.kind !== 'npc' && !o.hits.has(s) && o.y > s.y0 && o.y < s.y1 + 0.2 && hyp(s.x - o.x, s.z - o.z) < span(s, o.x, o.z) + 0.35) { o.hits.add(s); if (K.r) { boom = true; break; } const dx = s.x - o.x, dz = s.z - o.z; G.ev.push(['clash', { x: o.x, y: o.y, z: o.z }]); wound(G, s, K.n, o.vx, o.vz, 3); if (!s.dead && !o.ret) { const l = hyp(dx, dz) || 1, k = (o.vx * dx + o.vz * dz) / l; if (k > 0) { o.vx -= 2 * k * dx / l; o.vz -= 2 * k * dz / l; } } } }
       const h = I.height(o.x, o.z), w = I.wet(o.x, o.z) && h < I.WATER ? I.WATER : h; if (o.y < w + 0.1) { if (K.r) boom = true; else { o.y = w + 0.3; o.vy = Math.abs(o.vy) * 0.5; } }
       if (boom) { o.gone = true; HO.blast(G, o.x, o.y, o.z, K.r, K.n, { dig: o.y < h + K.r * 0.7 ? K.dig : 0, burn: K.burn, k: 30 + Object.keys(SHELL).indexOf(o.k), max: K.max, mine: K.r < 5 }); }
     } if (G.shells.some((o) => o.gone)) G.shells = G.shells.filter((o) => !o.gone);
@@ -128,7 +128,7 @@
       if (w.hold) { if (c.done) { p.mana -= (G.sand ? 0 : 31) * dt; c.tick = (c.tick || 0) - dt; if (c.tick <= 0) { const a = p.aim; if (c.k === 2) { c.tick = 0.07; HO.blast(G, a.x, a.y, a.z, 1.5, 1.1, { quiet: true, dig: I.height(a.x, a.z) > a.y - 1.5 ? 0.42 : 0, burn: 1 }); } else { c.tick = 0.1; const dx = a.x - p.x, dy = a.y - p.y - 1.4, dz = a.z - p.z, d = hyp(dx, dy, dz) || 1; for (const q of [3, 6.5, 10.5, 15]) if (q < d + 3) HO.blast(G, p.x + dx / d * q, p.y + 1.4 + dy / d * q, p.z + dz / d * q, 1.1 + q * 0.17, 1.15, { quiet: true, dig: 0.05, burn: 1 }); } } } if (c.t > 0.3 && (!inp.beam || p.mana <= 0 || p.dead || c.t > w.T)) p.cast = null; } else if (c.t >= w.T || p.dead) p.cast = null;
     }
 
-    for (const s of G.spells) {
+    for (let i_a = 0, l_b = G.spells; i_a < l_b.length; i_a++) { const s = l_b[i_a];
       s.t += dt; const h = I.height(s.x, s.z), g = h < -100 ? s.y : h;
       if (s.k === 0 && s.t >= s.T) { s.gone = true; HO.blast(G, s.x, h < -100 ? s.y : Math.max(h, Math.min(s.y, h + 9)), s.z, 6.4 * s.size, 9, { k: 0, dig: 3.1 * s.size * s.size, burn: 1 }); }
       if (s.k === 1) { // attire tout, puis implose
@@ -157,18 +157,18 @@
     }
     if (G.spells.some((s) => s.gone)) G.spells = G.spells.filter((s) => !s.gone);
     if (G.dome > 0) { G.domeN = (G.domeN || 0) - dt; const R = 4; if (G.domeN <= 0) { G.domeN = 0.12; for (const o of I.near(p.x, p.z, R)) if (loose1(G, o) && hyp(o.x - p.x, o.z - p.z) - span(o) < R && o.y0 < p.y + 4 && o.y1 > p.y + 0.3) wound(G, o, 2.4, o.x - p.x, o.z - p.z, 6); } foesIn(G, p.x, p.z, R, (f, dx, dz) => { if (f.kind === 'boss' || Math.abs(f.y - p.y) > 4) return; if ((f.orb || 0) < G.t) { f.orb = G.t + 0.5; HO.hitFoe(G, f, 1, dx, dz, 16); } }); for (const q of G.shots) if (!q.mine && hyp(q.x - p.x, q.y - p.y - 1, q.z - p.z) < R) { q.mine = true; q.vx *= -1.5; q.vz *= -1.5; q.vy = 0; G.ev.push(['parry', q]); } }
-    for (const l of G.lifts) { l.t += dt; const e = ease(0, 1, l.t / l.T); for (let i = 0; i < l.v.length; i += 4) setH(G, l.v[i], l.v[i + 1], mix(l.v[i + 2], l.v[i + 3], e), l.burn ? 0.6 + l.burn : undefined); if (l.t >= l.T) l.gone = true; } if (G.lifts.some((l) => l.gone)) G.lifts = G.lifts.filter((l) => !l.gone);
+    for (let i_c = 0, l_d = G.lifts; i_c < l_d.length; i_c++) { const l = l_d[i_c]; l.t += dt; const e = ease(0, 1, l.t / l.T); for (let i = 0; i < l.v.length; i += 4) setH(G, l.v[i], l.v[i + 1], mix(l.v[i + 2], l.v[i + 3], e), l.burn ? 0.6 + l.burn : undefined); if (l.t >= l.T) l.gone = true; } if (G.lifts.some((l) => l.gone)) G.lifts = G.lifts.filter((l) => !l.gone);
     shells(G, dt);
 
     // Objets qui basculent
-    for (const f of G.falls) {
+    for (let i_e = 0, l_f = G.falls; i_e < l_f.length; i_e++) { const f = l_f[i_e];
       const s = f.s, g = I.height(s.x, s.z), low = g - s.y0 - f.dy; if (low < -0.6) { f.vy -= 21 * dt; f.dy = Math.max(f.dy + f.vy * dt, g > -100 ? g - s.y0 : -999); }
       f.w += 1.5 * 21 / f.L * Math.sin(Math.max(f.th, 0.05)) * dt; f.th += f.w * dt; const h = Math.sin(f.th) * f.L, tx = s.x + f.dx * h, tz = s.z + f.dz * h, ty = s.y0 + f.dy + Math.cos(f.th) * f.L; if (f.dy < -90) { f.gone = true; continue; }
       if ((f.th > 0.5 && ty <= I.height(tx, tz) + 0.25) || f.th > 2.6) { f.gone = true; G.ev.push(['shatter', s, f.dx, f.dz, 2, f.th, f.dy]); const big = f.L > 20 ? 4 : 1.3; for (let k = 0.35; k <= 1; k += big > 2 ? 0.13 : 0.32) HO.blast(G, s.x + f.dx * h * k, ty + 0.5, s.z + f.dz * h * k, big, big > 2 ? 6 : 1.7, { quiet: big < 2, dig: big > 2 ? 0.7 : 0 }); }
     }
     if (G.falls.some((f) => f.gone)) G.falls = G.falls.filter((f) => !f.gone);
     // Objets qui volent : attirés, portés ou lancés
-    for (const o of G.loose) {
+    for (let i_i = 0, l_j = G.loose; i_i < l_j.length; i_i++) { const o = l_j[i_i];
       if (o.wait > 0) { o.wait -= dt; continue; } o.t += dt; o.ang += o.w * dt;
       if (o.st === 'held') { const up = 2.2 + o.size, x = p.x + Math.sin(p.face) * (1.9 + o.size), z = p.z + Math.cos(p.face) * (1.9 + o.size), k = Math.min(1, dt * 5); o.x += (x - o.x) * k; o.y += (p.y + up + Math.sin(o.t * 2) * 0.15 - o.y) * k; o.z += (z - o.z) * k; continue; }
       if (o.st === 'suck') { const s = o.to; if (s.gone) { o.st = 'fall'; continue; } const dx = s.x - o.x, dy = s.y - o.y, dz = s.z - o.z, d = hyp(dx, dy, dz) || 1, a = 34 + 60 / d; o.vx += (dx / d * a - dz / d * 15) * dt; o.vy += dy / d * a * dt; o.vz += (dz / d * a + dx / d * 15) * dt; const e = Math.exp(-1.3 * dt); o.vx *= e; o.vy *= e; o.vz *= e; o.w += dt * 3; if (d < 1.3) { o.gone = true; G.ev.push(['gulp', o]); } }
@@ -176,7 +176,7 @@
       else o.vy -= (o.st === 'thrown' ? 18 : 21) * dt;
       o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < -90) o.gone = true; if (o.gone || o.st === 'suck' || o.st === 'whirl') continue;
       let hit = o.y - o.size * 0.4 < I.height(o.x, o.z); if (!hit && o.st === 'thrown') { hit = G.foes.some((f) => f.hp > 0 && hyp(f.x - o.x, f.y - o.y, f.z - o.z) < f.r + o.size + 0.3) || I.touch(o.x, o.z).some((s) => !s.dead && !s.ball && !s.gone && s.kind !== 'npc' && o.y > s.y0 && o.y < s.y1 && hyp(s.x - o.x, s.z - o.z) < span(s, o.x, o.z) + o.size * 0.6); }
-      if (!hit && o.st === 'fall' && o.s && o.s.bat !== undefined && o.vy < -4) for (const s of I.touch(o.x, o.z)) if (!s.dead && s.bat !== undefined && s.y1 - s.y0 > 2 && s.y1 > o.y - (o.s.y1 - o.s.y0) * 0.5 && s.y0 < o.y && HO.dansMur(s, o.x, o.z)) { hit = true; wound(G, s, o.size > 3 ? 1.4 : 0.3, o.vx, o.vz, 3); break; } // un étage s'écrase sur ce qui tient encore dessous, et l'abîme
+      if (!hit && o.st === 'fall' && o.s && o.s.bat !== undefined && o.vy < -4) for (let i_g = 0, l_h = I.touch(o.x, o.z); i_g < l_h.length; i_g++) { const s = l_h[i_g]; if (!s.dead && s.bat !== undefined && s.y1 - s.y0 > 2 && s.y1 > o.y - (o.s.y1 - o.s.y0) * 0.5 && s.y0 < o.y && HO.dansMur(s, o.x, o.z)) { hit = true; wound(G, s, o.size > 3 ? 1.4 : 0.3, o.vx, o.vz, 3); break; } } // un étage s'écrase sur ce qui tient encore dessous, et l'abîme
       if (!hit && HO.percute && o.vx * o.vx + o.vy * o.vy + o.vz * o.vz > 30) hit = HO.percute(G, o); // un véhicule sur la trajectoire
       if (hit) { o.gone = true; G.ev.push(['smash', o]); if (o.st === 'fall' && o.size > 1.2 && HO.fracas) HO.fracas(G, o); if (o.st === 'thrown') HO.blast(G, o.x, o.y, o.z, 2.6 + o.size, 5, { dig: 0.8 + o.size * 0.4, k: 4 }); }
     }

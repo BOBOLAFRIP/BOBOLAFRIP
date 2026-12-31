@@ -3,6 +3,7 @@
 (function (HO) {
   const clamp = HO.clamp = (x, a, b) => Math.max(a, Math.min(b, x)); HO.mod = (a, n) => ((a % n) + n) % n;
   const hyp = (a, b) => Math.sqrt(a * a + b * b), WATER = 1.2, S = Math.sin, K = Math.cos;
+  HO.hyp = (a, b, c) => Math.sqrt(c === undefined ? a * a + b * b : a * a + b * b + c * c); // Math.hypot est bien plus lent et réserve un tableau à chaque appel : on calcule des milliers de distances par image
   const ease = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t;
   const rng = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const hash = (i, j) => { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -35,16 +36,16 @@
     if (d > 0.004) h += d * (6 + 24 * Math.pow(ridge(x * 0.009, z * 0.009 + 31), 3) + 5 * (F - 0.4));
     if (e > 0.004) h += e * (0.75 + 7.5 * (fbm(x * 0.021 + 13, z * 0.021) - 0.47));
     if (f > 0.004) { const q = F * 6.2, i = Math.floor(q); h += f * (2.5 + 4.6 * (i + ease(0.72, 1, q - i)) - 6); }
-    for (const p of PEAKS) { const D = hyp(x - p[0], z - p[1]) / p[2]; if (D >= 1) continue; const n = 0.8 + 0.4 * fbm(x * 0.022, z * 0.022); if (p[4]) { const C = 0.17; h += D > C ? p[3] * Math.pow(1 - (D - C) / (1 - C), 1.7) * mix(1, n, ease(C, 0.5, D)) : p[3] * mix(0.66, 1, ease(0.55, 1, D / C)); } else h += p[3] * Math.pow(1 - D, 1.45) * n * (0.75 + 0.5 * ridge(x * 0.013, z * 0.013)); }
+    for (let i_0 = 0, l_1 = PEAKS; i_0 < l_1.length; i_0++) { const p = l_1[i_0]; const D = hyp(x - p[0], z - p[1]) / p[2]; if (D >= 1) continue; const n = 0.8 + 0.4 * fbm(x * 0.022, z * 0.022); if (p[4]) { const C = 0.17; h += D > C ? p[3] * Math.pow(1 - (D - C) / (1 - C), 1.7) * mix(1, n, ease(C, 0.5, D)) : p[3] * mix(0.66, 1, ease(0.55, 1, D / C)); } else h += p[3] * Math.pow(1 - D, 1.45) * n * (0.75 + 0.5 * ridge(x * 0.013, z * 0.013)); }
     return h + fine;
   }
-  const lava = HO.lavaAt = (x, z) => { for (const p of PEAKS) if (p[4] && hyp(x - p[0], z - p[1]) < p[2] * 0.125 + 2 * vn(x * 0.3, z * 0.3)) return true; return false; };
+  const lava = HO.lavaAt = (x, z) => { for (let i_2 = 0, l_3 = PEAKS; i_2 < l_3.length; i_2++) { const p = l_3[i_2]; if (p[4] && hyp(x - p[0], z - p[1]) < p[2] * 0.125 + 2 * vn(x * 0.3, z * 0.3)) return true; } return false; };
 
   // ---- Bords : le continent flotte, et quelques gouffres le percent. rim > 0 sur la terre ferme
   const coast = (a) => 2190 + 62 * S(a * 3 + 1) + 34 * S(a * 7) + 16 * S(a * 13 + 2) + 7 * S(a * 31), oldEdge = (x, z) => { const a = Math.atan2(z, x); return 106 + 7 * S(a * 3 + 1) + 4 * S(a * 7) + 2 * S(a * 13 + 2); }, PITS = [];
   function rim(x, z) {
     const r = hyp(x, z); let k = r < 1900 ? 200 : coast(Math.atan2(z, x)) - r; if (r < 240) { const d = 66 - hyp(x - 118, z - 98); if (d > -200) k = Math.min(k, -Math.min(r - oldEdge(x, z), d)); } // le gouffre des îlots garde l'ancien rivage
-    else for (const p of PITS) { const dx = x - p[0], dz = z - p[1], d = hyp(dx, dz); if (d < p[2] + 200) { const a = Math.atan2(dz, dx); k = Math.min(k, d - p[2] * (1 + 0.13 * S(a * 3 + p[3]) + 0.07 * S(a * 7 + p[3] * 2))); } } return k;
+    else for (let i_4 = 0, l_5 = PITS; i_4 < l_5.length; i_4++) { const p = l_5[i_4]; const dx = x - p[0], dz = z - p[1], d = hyp(dx, dz); if (d < p[2] + 200) { const a = Math.atan2(dz, dx); k = Math.min(k, d - p[2] * (1 + 0.13 * S(a * 3 + p[3]) + 0.07 * S(a * 7 + p[3] * 2))); } } return k;
   }
 
   // ---- Lieux du continent : chacun abrite un sanctuaire, qui offre une arme ou un pouvoir
@@ -62,7 +63,7 @@
     [[[76, 3], 8], [[13, 71], 4.5], [[-13, 71], 4.5], [[-76, 6], 7], [[-22, -76], 14], [[22, -76], 14]].forEach(([p, y], i) => road(p, [C[i].x, C[i].z], y)); C.forEach((c, i) => { const n = C[(i + 1) % 6]; road([c.x, c.z], [n.x, n.z]); });
     D.forEach((d, i) => { const c = C.slice().sort((a, b) => hyp(a.x - d.x, a.z - d.z) - hyp(b.x - d.x, b.z - d.z))[0], p = road([c.x, c.z], [d.x, d.z]); if (i < 10) { const m = p[p.length >> 1], q = p[(p.length >> 1) + 1], l = hyp(q[0] - m[0], q[1] - m[1]); add([m[0] - (q[1] - m[1]) / l * 17, m[1] + (q[0] - m[0]) / l * 17], 'altar', `Sanctuaire ${MIDS[i]}`, 11); } });
     for (const r of ROADS) for (const q of [r[0], r[r.length - 1]]) for (const s of sites) if (hyp(q[0] - s.x, q[1] - s.z) < 1) q[2] = s.y;
-    for (let n = 0; PITS.length < 9 && n < 900; n++) { const [x, z] = polar(r1() * 360, 380 + r1() * 1560), R = 48 + r1() * 62; let ok = PITS.every((p) => hyp(p[0] - x, p[1] - z) > p[2] + R + 160) && sites.every((s) => hyp(s.x - x, s.z - z) > s.R + R + 45) && PEAKS.every((s) => hyp(s[0] - x, s[1] - z) > s[2] + R); for (const r of ROADS) for (const q of r) if (hyp(q[0] - x, q[1] - z) < R * 1.25 + 40) ok = false; if (ok) PITS.push([x, z, R, r1() * 6]); }
+    for (let n = 0; PITS.length < 9 && n < 900; n++) { const [x, z] = polar(r1() * 360, 380 + r1() * 1560), R = 48 + r1() * 62; let ok = PITS.every((p) => hyp(p[0] - x, p[1] - z) > p[2] + R + 160) && sites.every((s) => hyp(s.x - x, s.z - z) > s.R + R + 45) && PEAKS.every((s) => hyp(s[0] - x, s[1] - z) > s[2] + R); for (const r of ROADS) for (let i_6 = 0, l_7 = r; i_6 < l_7.length; i_6++) { const q = l_7[i_6]; if (hyp(q[0] - x, q[1] - z) < R * 1.25 + 40) ok = false; } if (ok) PITS.push([x, z, R, r1() * 6]); }
     // La ville vient en dernier : le hasard des autres lieux ne bouge pas
     { const c = add([CITE.x, CITE.z], 'ville', CITE.name, CITE.R); CITE.y = c.y; for (const [p, s] of [[[CITE.x + 20, CITE.z + CITE.demi + 30], sites[1]], [[CITE.x + CITE.demi + 30, CITE.z - 20], sites[0]]]) { const r = road(p, [s.x, s.z], c.y); r[r.length - 1][2] = s.y; } }
   })();
@@ -77,15 +78,20 @@
     let rh = 0; const roadD = (q, x, z) => { let best = 1e9; const s = q.s; for (let i = 0; i < s.length; i += 2) { const a = s[i], b = s[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1), d = hyp(x - a[0] - dx * t, z - a[1] - dz * t); if (d < best) { best = d; rh = mix(a[2], b[2], t); } } return best; };
     function height0(x, z) { // hauteur d'origine en tout point
       const r = hyp(x, z), w = ease(86, 138, r); let h = w < 1 ? home.shape(x, z) : 0; if (w > 0) h = mix(h, wild(x, z), w);
-      if (r > 72) { const q = segs.get(key(cc(x), cc(z))); if (q) { const d = roadD(q, x, z); if (d < 11) h = mix(rh + 0.18 * vn(x * 0.3, z * 0.3), h, ease(3, 11, d)); for (const s of q.p) h = mix(s.y, h, ease(s.R, s.R + 15, hyp(x - s.x, z - s.z))); } }
+      if (r > 72) { const q = segs.get(key(cc(x), cc(z))); if (q) { const d = roadD(q, x, z); if (d < 11) h = mix(rh + 0.18 * vn(x * 0.3, z * 0.3), h, ease(3, 11, d)); for (let i_8 = 0, l_9 = q.p; i_8 < l_9.length; i_8++) { const s = l_9[i_8]; h = mix(s.y, h, ease(s.R, s.R + 15, hyp(x - s.x, z - s.z))); } } }
       const e = rim(x, z); if (e < 45) { h = mix(Math.max(h, WATER + 2.4), h, ease(14, 45, e)); h -= 3 * ease(9, -1, e); if (e < 0) h = mix(h, -96, Math.pow(clamp(-e / 15, 0, 1), 0.8)) + 7 * (vn(x * 0.25, z * 0.25) - 0.5) * clamp(-e / 4, 0, 1); } return h;
     }
-    function road0(x, z) { const rue = HO.routeVille && HO.routeVille(x, z); if (rue !== undefined) return rue; if (HO.CITE && !HO.routeVille && Math.max(Math.abs(x - HO.CITE.x), Math.abs(z - HO.CITE.z)) < HO.CITE.demi) return 0.9; const r = hyp(x, z); let v = r < 104 ? home.road(x, z) : 0; if (r > 72) { const q = segs.get(key(cc(x), cc(z))), j = 1.6 * (vn(x * 0.4, z * 0.4) - 0.5); if (q) { v = Math.max(v, 1 - ease(1.6, 3.8, roadD(q, x, z) + j)); for (const s of q.p) { const d = hyp(x - s.x, z - s.z); v = Math.max(v, 0.85 * (1 - ease(s.R * 0.55, s.R * 0.8, d + j * 4)) * (1 - 0.95 * ease(0.42, 0.56, vn(x * 0.13 + 7, z * 0.13) * 0.75 + j * 0.08 + 0.13) * ease(6, 10, d))); } } if (lava(x, z)) v = 3; } return v; }
+    function road0(x, z) { const rue = HO.routeVille && HO.routeVille(x, z); if (rue !== undefined) return rue; if (HO.CITE && !HO.routeVille && Math.max(Math.abs(x - HO.CITE.x), Math.abs(z - HO.CITE.z)) < HO.CITE.demi) return 0.9; const r = hyp(x, z); let v = r < 104 ? home.road(x, z) : 0; if (r > 72) { const q = segs.get(key(cc(x), cc(z))), j = 1.6 * (vn(x * 0.4, z * 0.4) - 0.5); if (q) { v = Math.max(v, 1 - ease(1.6, 3.8, roadD(q, x, z) + j)); for (let i_a = 0, l_b = q.p; i_a < l_b.length; i_a++) { const s = l_b[i_a]; const d = hyp(x - s.x, z - s.z); v = Math.max(v, 0.85 * (1 - ease(s.R * 0.55, s.R * 0.8, d + j * 4)) * (1 - 0.95 * ease(0.42, 0.56, vn(x * 0.13 + 7, z * 0.13) * 0.75 + j * 0.08 + 0.13) * ease(6, 10, d))); } } if (lava(x, z)) v = 3; } return v; }
 
     // Parcelle : hauteurs (H, H0 partagée tant que rien n'est creusé), chemin, trous, obstacles possédés et obstacles à portée
     const cell = (i, j) => { const k = key(i, j); return grid[k] || (grid[k] = { i, j, x: i * CW - HALF, z: j * CW - HALF, H: null, H0: null, road: null, hole: null, wet: 0, far: rimSafe(i, j), own: [], touch: [], gen: false, ready: false }); };
     const rimSafe = (i, j) => rim((i + 0.5) * CW - HALF, (j + 0.5) * CW - HALF) > 95;
-    function fill(c) { const H = new Float32Array(C * C), R = new Float32Array(C * C); c.wet = 0; for (let j = 0; j < C; j++) for (let i = 0; i < C; i++) { const q = j * C + i, x = c.x + i * CELL, z = c.z + j * CELL; H[q] = height0(x, z); R[q] = road0(x, z); if (H[q] < WATER) c.wet++; } c.H = c.H0 = H; c.road = c.road0 = R; return c; }
+    // Une parcelle se calcule en quelques millisecondes : rangée par rangée si on s'y prend d'avance (devance), d'un coup si quelqu'un la demande tout de suite
+    function rangs(c, n) { const e = c.pre || (c.pre = { H: new Float32Array(C * C), R: new Float32Array(C * C), j: 0, wet: 0 }), H = e.H, R = e.R; for (; n > 0 && e.j < C; n--, e.j++) for (let i = 0; i < C; i++) { const q = e.j * C + i, x = c.x + i * CELL, z = c.z + e.j * CELL; H[q] = height0(x, z); R[q] = road0(x, z); if (H[q] < WATER) e.wet++; } if (e.j < C) return false; c.wet = e.wet; c.H = c.H0 = H; c.road = c.road0 = R; c.pre = null; return true; }
+    const fill = (c) => { rangs(c, C); return c; };
+    // Prépare le sol autour de (x, z), quatre rangées par image, du plus proche au plus lointain : animaux, foule et relief n'ont plus à l'attendre
+    const ANNEAU = []; for (let j = -5; j <= 5; j++) for (let i = -5; i <= 5; i++) if (hyp(i, j) < 5.6) ANNEAU.push([i, j]); ANNEAU.sort((a, b) => hyp(a[0], a[1]) - hyp(b[0], b[1])); let da = -1, dn = 0;
+    function devance(x, z, n) { const a = cc(x), b = cc(z), k = key(a, b); if (k !== da) { da = k; dn = 0; } for (; dn < ANNEAU.length; dn++) { const i = a + ANNEAU[dn][0], j = b + ANNEAU[dn][1]; if (i < 0 || j < 0 || i >= NC || j >= NC) continue; const c = cell(i, j); if (!c.H) { rangs(c, n || 4); return true; } } return false; }
     const ci = (v) => (v < 0 ? 0 : v >= NC * C ? NC * C - 1 : v), full = (i, j) => { const c = cell(i >> 5, j >> 5); return c.H ? c : fill(c); };
     const vert = (F, i, j) => { i = ci(i); j = ci(j); return full(i, j)[F][(j & 31) * C + (i & 31)]; };
     function at(F, x, z) { // interpolation sur les deux triangles de la maille
@@ -97,7 +103,7 @@
     const nearV = (x, z) => [ci(Math.round((x + HALF) / CELL)), ci(Math.round((z + HALF) / CELL))], holeAt = (x, z) => { const c = grid[key(cc(x), cc(z))]; if (c && !c.hole && !c.edgeHole) return false; const [i, j] = nearV(x, z), d = full(i, j); return !!d.hole && d.hole[(j & 31) * C + (i & 31)] === 1; };
     const height = (x, z) => (inside(x, z) && !holeAt(x, z) ? hAt(x, z) : -500), slope = (x, z) => hyp(hAt(x + 0.6, z) - hAt(x - 0.6, z), hAt(x, z + 0.6) - hAt(x, z - 0.6)) / 1.2;
     const PROF = [[0, -0.4], [1.5, -5], [10, -14], [28, -27], [50, -40], [75, -54], [95, -70], [1e9, -72]], bottom = (x, z) => { const e = Math.max(0, rim(x, z)); let i = 1; while (PROF[i][0] < e) i++; const a = PROF[i - 1], b = PROF[i]; return a[1] + (b[1] - a[1]) * (e - a[0]) / (b[0] - a[0]); };
-    const wet = (x, z) => { const r = hyp(x, z); if (r < 100 && hyp(x - 3, z - 14) >= 42) return false; const [i, j] = nearV(x, z), c = full(i, j); return c.wet > 0 && c.H0[(j & 31) * C + (i & 31)] < WATER + 0.3; };
+    const wet = (x, z) => { const r = hyp(x, z); if (r < 100 && hyp(x - 3, z - 14) >= 42) return false; const q_c = nearV(x, z), i = q_c[0], j = q_c[1], c = full(i, j); return c.wet > 0 && c.H0[(j & 31) * C + (i & 31)] < WATER + 0.3; };
     // Modifie un sommet : la parcelle garde alors une copie de l'original
     function edit(i, j) { const c = full(i, j); if (c.H === c.H0) { I.edited.add(c); c.H = c.H0.slice(); c.road = c.road0.slice(); } return c; }
 
@@ -130,7 +136,7 @@
       const L = hyp(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 3.4)), w = L / n / 2, a = -Math.atan2(z1 - z0, x1 - x0);
       for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = mix(x0, x1, t), z = mix(z0, z1, t); let low = null; if (!offRoad(x, z, 2.2)) continue; // la route garde sa brèche
         for (let r = 0; r < rows; r++) { const b = box('block', x, y + 1 + r * 2.4 - (r ? 0 : 0.2), z, w - 0.01, r ? 1.18 : 1.4, th || 0.62, a, col, Object.assign({ role: 'rempart', sty, rang: r, haut: r === rows - 1, no: i, v: rnd() }, o)); if (low) on(low, b); low = b; }
-        for (const k of [-0.5, 0.5]) { const [X, Z] = loc(x, z, a, k * w, 0); on(low, box('block', X, low.y1 + 0.38, Z, w * 0.27, 0.4, (th || 0.62) * 0.9, a, col, { role: 'merlon', sty })); } } }
+        for (const k of [-0.5, 0.5]) { const q_d = loc(x, z, a, k * w, 0), X = q_d[0], Z = q_d[1]; on(low, box('block', X, low.y1 + 0.38, Z, w * 0.27, 0.4, (th || 0.62) * 0.9, a, col, { role: 'merlon', sty })); } } }
     function tower(x, z, y, r, n, col, top, o) {
       let low = null; take(x, z, r + 0.6); for (let i = 0; i < n; i++) { const d = cyl('drum', x, z, r * (1 - i * 0.035), y - (i ? 0 : 0.8) + i * 2.9, y + (i + 1) * 2.9, col, Object.assign({ role: 'tour', sty, rang: i, haut: i === n - 1, v: rnd() }, o)); if (low) on(low, d); low = d; }
       const Y = low.y1, R = low.r; if (top) on(low, cyl('cone', x, z, R * (top === 'dome' ? 1.08 : 1.3), Y, Y + (top === 'dome' ? R * 1.25 : top === 'cristal' ? r * 2.6 : r * 2.3), col, { role: top === 'cone' ? 'fleche' : top, sty, v: rnd() }));
@@ -140,7 +146,7 @@
     function house(x, z, y, a, o) {
       const { w, d, h } = o, c = TINT[sty], v = rnd(), T = 0.22, g = 0.72, e = { sty, v, h, toit: o.toit }, stilt = o.pilotis || 0, base = y + stilt; let floor = null; take(x, z, Math.max(w, d) + 0.6);
       if (stilt) { floor = box('block', x, y + stilt / 2 - 0.4, z, w + 0.9, stilt / 2 + 0.4, d + 0.9, a, WOOD, { role: 'ponton', sty, v }); for (let i = 1; i < Math.round(stilt / 0.4); i++) { const [X, Z] = loc(x, z, a, 0, d + 0.9 + 0.42 * (Math.round(stilt / 0.4) - i) - 0.2); box('block', X, y - 0.2 + i * 0.2, Z, 0.8, 0.2 + i * 0.2, 0.22, a, WOOD, { role: 'marche', sty }); } }
-      const B = (u, q, hx, hz, y0, y1, f, more) => { const [X, Z] = loc(x, z, a, u, q), b = box('block', X, base + (y0 + y1) / 2, Z, hx, (y1 - y0) / 2, hz, a, c, Object.assign({ role: 'mur', f }, e, more)); if (floor) on(floor, b); return b; };
+      const B = (u, q, hx, hz, y0, y1, f, more) => { const q_e = loc(x, z, a, u, q), X = q_e[0], Z = q_e[1], b = box('block', X, base + (y0 + y1) / 2, Z, hx, (y1 - y0) / 2, hz, a, c, Object.assign({ role: 'mur', f }, e, more)); if (floor) on(floor, b); return b; };
       const dh = Math.min(2.3, h - 0.4), f = (w - g) / 2, back = B(0, -d, w, T, -0.3, h, 2), l = B(-w + T, 0, T, d - T, -0.3, h, 3), r = B(w - T, 0, T, d - T, -0.3, h, 1), a1 = B(-g - f, d, f, T, -0.3, h, 0, { porte: 1 }); B(g + f, d, f, T, -0.3, h, 0, { porte: 2 }); on(a1, B(0, d, g, T, dh, h, 0, { linteau: 1 }));
       const k = PENTE[sty] * w / 2, flat = o.toit === 'plat', t = flat ? box('block', x, base + h + 0.15, z, w + 0.12, 0.15, d + 0.12, a, c, { role: 'terrasse', sty, v }) : box('prism', x, base + h + k, z, w + 0.3, k, d + 0.45, a, [[0.36, 0.13, 0.07], [0.5, 0.3, 0.2], [0.6, 0.65, 0.75], [0.12, 0.11, 0.12], [0.3, 0.24, 0.1], [0.3, 0.22, 0.45]][sty], { role: 'toit', sty, v, w, d }); on(l, t); on(r, t); on(back, t);
       if (o.coupole) on(t, cyl('cone', x, z, Math.min(w, d) * 0.74, t.y1 - 0.05, t.y1 + Math.min(w, d) * 0.86, c, { role: 'dome', sty, v })); return t; }
@@ -246,14 +252,14 @@
       many(w[0] * 0.6 + w[4] * 0.3 + w[3] * 0.3 + w[2] * 0.2, 0.8, dry, (x, z, y) => { const k = 0.7 + R() * 0.7; cyl('souche', x, z, 0.42 * k, y - 0.2, y + 0.55 * k, [0.2, 0.13, 0.1], { k, turn: R() * 6.28, v: R(), sty: main }); });
     }
 
-    const I = { edited: new Set(), n: C * NC, C, NC, CW, HALF, cell: CELL, WATER, sites, solids, put, touch, near, along, height, slope, inside, rim, bottom, wet, hAt, roadAt, height0, road0, biome, vert, edit, holeAt, full, chunk: (i, j) => cell(i, j), peek: (i, j) => grid[key(i, j)], cc, grow, lavaAt: lava, lava: (x, z) => roadAt(x, z) > 2.4 && hyp(x, z) > 200,
+    const I = { edited: new Set(), n: C * NC, C, NC, CW, HALF, cell: CELL, WATER, sites, solids, put, touch, near, along, height, slope, inside, rim, bottom, wet, hAt, roadAt, height0, road0, biome, vert, edit, holeAt, full, devance, chunk: (i, j) => cell(i, j), peek: (i, j) => grid[key(i, j)], cc, grow, lavaAt: lava, lava: (x, z) => roadAt(x, z) > 2.4 && hyp(x, z) > 200,
       // hauteur actuelle d'un sommet, sans fabriquer la parcelle si elle n'existe pas encore (pour le relief lointain)
       peekH(i, j) { i = ci(i); j = ci(j); const c = grid[key(i >> 5, j >> 5)]; return c && c.H ? c.H[(j & 31) * C + (i & 31)] : height0(i * CELL - HALF, j * CELL - HALF); }, peekR(i, j) { i = ci(i); j = ci(j); const c = grid[key(i >> 5, j >> 5)]; return c && c.H ? c.road[(j & 31) * C + (i & 31)] : road0(i * CELL - HALF, j * CELL - HALF); },
       hole(i, j) { const c = edit(i, j); if (!c.hole) { c.hole = new Uint8Array(C * C); for (const [a, b] of [[-1, 0], [0, -1], [-1, -1], [1, 0], [0, 1], [1, 1], [1, -1], [-1, 1]]) cell(clamp(c.i + a, 0, NC - 1), clamp(c.j + b, 0, NC - 1)).edgeHole = true; } c.hole[(j & 31) * C + (i & 31)] = 1; },
       // Oublie les hauteurs intactes des parcelles lointaines
-      trim(x, z, r) { let n = 0; for (const c of grid) if (c && c.H && c.H === c.H0 && hyp(c.x + CW / 2 - x, c.z + CW / 2 - z) > r) { c.H = c.H0 = c.road = c.road0 = null; n++; } return n; },
+      trim(x, z, r) { let n = 0; da = -1; for (const c of grid) if (c && c.H && c.H === c.H0 && hyp(c.x + CW / 2 - x, c.z + CW / 2 - z) > r) { c.H = c.H0 = c.road = c.road0 = null; n++; } return n; },
       // Remet le terrain et les objets d'origine, partout ou dans un cercle
-      heal(x, z, r) { const back = []; for (const c of grid) { if (!c) continue; const all = r === undefined, d = all ? 0 : hyp(c.x + CW / 2 - x, c.z + CW / 2 - z); if (!all && d > r + 28) continue; if (c.H !== c.H0) { if (all) { c.H = c.H0;  c.road = c.road0; c.hole = null; } else for (let q = 0; q < C * C; q++) if (hyp(c.x + (q & 31) * CELL - x, c.z + (q >> 5) * CELL - z) < r) { c.H[q] = c.H0[q]; c.road[q] = c.road0[q]; if (c.hole) c.hole[q] = 0; } } if (all) c.edgeHole = false; for (const s of c.own) if (all || hyp(s.x - x, s.z - z) < r) { if (s.dead || (s.gone && s.gone.size)) back.push(s); s.dead = false; s.hurt = 0; if (s.gone) s.gone.clear(); } } if (r === undefined) I.edited = new Set(); return back; } };
+      heal(x, z, r) { const back = []; for (const c of grid) { if (!c) continue; const all = r === undefined, d = all ? 0 : hyp(c.x + CW / 2 - x, c.z + CW / 2 - z); if (!all && d > r + 28) continue; if (c.H !== c.H0) { if (all) { c.H = c.H0;  c.road = c.road0; c.hole = null; } else for (let q = 0; q < C * C; q++) if (hyp(c.x + (q & 31) * CELL - x, c.z + (q >> 5) * CELL - z) < r) { c.H[q] = c.H0[q]; c.road[q] = c.road0[q]; if (c.hole) c.hole[q] = 0; } } if (all) c.edgeHole = false; for (let i_f = 0, l_g = c.own; i_f < l_g.length; i_f++) { const s = l_g[i_f]; if (all || hyp(s.x - x, s.z - z) < r) { if (s.dead || (s.gone && s.gone.size)) back.push(s); s.dead = false; s.hurt = 0; if (s.gone) s.gone.clear(); } } } if (r === undefined) I.edited = new Set(); return back; } };
     return I;
   };
 })(typeof window !== 'undefined' ? (window.HO = window.HO || {}) : (globalThis.HO = globalThis.HO || {}));

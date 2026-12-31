@@ -7,7 +7,7 @@
     { name: 'Givre', a: '#c9d3da', b: '#5d7f9c', c: '#2b3138', lum: '#8ffcff' },
     { name: 'Jade', a: '#12463a', b: '#a98a4a', c: '#1a1d1c', lum: '#8dffb0' },
   ];
-  const { clamp } = HO, hyp = Math.hypot, NEXUS = 27, MET = 1.7, OTE = 1.2; // durées, en secondes
+  const { clamp } = HO, hyp = HO.hyp, NEXUS = 27, MET = 1.7, OTE = 1.2; // durées, en secondes
   // coups encaissés, repos après une rupture, délai avant réparation, réparation complète (s) ; rayon : charge, tir, extinction, énergie, intégrité, recharge, portée
   const A = HO.ARMURE = { coups: 6, repos: 12, delai: 5, repare: 14, charge: 0.4, tir: 1.1, fin: 0.2, mana: 30, use: 0.08, recharge: 3.5, portee: 48 };
   // p.arm : on = voulue, k = part du corps couverte (0 à 1), e = intégrité (0 à 1), ray = rayon de poitrine (0 à 1), teinte
@@ -64,7 +64,7 @@
   }
 
   HO.stepArmure = function (G, inp, dt) {
-    const p = G.p, a = p.arm || (p.arm = HO.newArmure()), say = (t) => G.ev.push(['deny'], ['say', t]); let lutte = false; for (const f of G.foes) if (f.hp > 0 && f.aware) lutte = true;
+    const p = G.p, a = p.arm || (p.arm = HO.newArmure()), say = (t) => G.ev.push(['deny'], ['say', t]); let lutte = false; for (let i_0 = 0, l_1 = G.foes; i_0 < l_1.length; i_0++) { const f = l_1[i_0]; if (f.hp > 0 && f.aware) lutte = true; }
     const nx = G.found.has(NEXUS); if (nx && a.nexus === false) { a.e = 1; a.cd = 0; G.ev.push(['nexus'], ['say', 'Nexus : armure renforcée']); } a.nexus = nx;
     if (inp.suit) { // l'appui ne compte qu'une fois, même si l'image est découpée en plusieurs pas
       inp.suit = false; if (p.dead || G.talk) { /* sans effet */ } else if (!a.on && a.cd > 0) say(`Armure prête dans ${Math.ceil(a.cd)}\u00a0s`); else { a.on = !a.on; if (!a.on) a.tir = 0; G.ev.push(['armure', a.on], ['save']); } }
